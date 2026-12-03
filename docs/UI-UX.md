@@ -26,14 +26,21 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 
 ---
 
-## 4. Visual System & Accessibility
+## 4. Brand Identity, Color System & Cricket Theme
 
-- **Typography:** Clean sans-serif (`Inter` / `Noto Sans Devanagari` fallback) + `tabular-nums` for all balances, odds, and ledger rows.
-- **Semantic Color Coding:**
-  - **Credit / Profit / Receivable:** Emerald green (`#10B981` / accessible dark contrast)
-  - **Debit / Loss / Payable:** Rose/Crimson (`#EF4444`)
-  - **Coins / Primary Brand Action:** Indigo / Slate-Navy
-  - **Pending / Exposure / Warning:** Amber
+- **Official Brand Logo (`public/images/odfun-logo.png`):**
+  - **Website Headers:** Placed in the public landing header, authentication pages header, portal desktop sidebar header, and mobile sticky top header.
+  - **Uncropped Square Favicons (`src/app/icon.png`, `src/app/favicon.ico`, `src/app/apple-icon.png`):** Centered inside a padded square canvas so zero parts of the crown, batsman, ball, or bottom icons are cropped.
+  - **Branded Loader (`BrandLoader`):** Used for route loading (`loading.tsx`) and async view loading states with an animated gold/crimson ring around the OD Fun logo.
+  - **10% Center Back-Layer Watermark (`BackgroundWatermark`):** Rendered globally at viewport center, large scale, `10%` opacity (`opacity-10`), `z-0`, `pointer-events-none` on the lowest layer behind all pages.
+- **Logo-Derived Energetic Color Palette:**
+  - **Midnight Stadium Navy:** `#06122E` / `#0A1D47`
+  - **Electric Royal Blue:** `#0D47A1` / `#1D6BFF`
+  - **Championship Gold / Amber:** `#FFD12E` / `#F59E0B`
+  - **Cricket Leather Crimson:** `#DC2626` / `#EF4444`
+  - **Stadium Pitch Emerald (Credit / Profit / Receivable):** `#059669` / `#10B981`
+- **Typography:** Athletic display headings (`Outfit`), clean body (`Plus Jakarta Sans`), crisp Hindi support (`Noto Sans Devanagari`), plus `tabular-nums` for all balances, odds, and ledger rows.
+- **Cricket Industry Visual Elements (`CricketElements.tsx`):** Stitched cricket ball, crossed cricket bats, wooden wickets/stumps with bails, cricket kit helmet, and subtle stadium pitch boundary lines integrated across headers, hero cards, and dashboard banners.
 - **Touch Targets & Ergonomics:** Minimum `44×44px` tap targets on all buttons, toggles, pagination controls, and drawer items.
 - **Color Independence:** Debit/Credit and Profit/Loss always show explicit `+` / `-` signs and `CR` / `DR` badges alongside color for color-blind accessibility.
 

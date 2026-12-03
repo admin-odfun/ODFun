@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import type { UserRole, UserStatus } from "@prisma/client";
 import { Plus, Search, UserPlus } from "lucide-react";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, Input, Label, Skeleton } from "@/components/ui/primitives";
+import { Badge, Input, Label } from "@/components/ui/primitives";
 
 interface DownlineItem {
   id: string;
@@ -219,12 +220,7 @@ export function UsersManagementView({
         />
       </div>
 
-      {loading && (
-        <div className="space-y-3" aria-label={dict.users.loadingText}>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      )}
+      {loading && <BrandLoader compact label={dict.users.loadingText} />}
 
       {!loading && error && (
         <Card className="border-red-200 bg-red-50">

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState } from "react";
@@ -14,6 +15,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { CricketBallSvg, CricketBatsCrossedSvg } from "@/components/brand/CricketElements";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
@@ -83,17 +85,20 @@ export function PortalShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-transparent text-[#06122E] flex flex-col lg:flex-row">
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-700 text-sm font-extrabold text-white">
-            OD
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold truncate">{dict.brand}</p>
-            <p className="text-[11px] text-slate-500 truncate">{dict.roles[user.role]}</p>
-          </div>
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-20 border-r border-slate-200/90 bg-[#06122E] text-white">
+        <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-4">
+          <Link href={user.dashboardPath} className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/images/odfun-logo.png"
+              alt="OD Fun Logo"
+              className="h-10 w-auto object-contain shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-amber-300 truncate">{dict.roles[user.role]}</p>
+            </div>
+          </Link>
         </div>
 
         <nav className="flex-1 space-y-1 p-3" aria-label="Sidebar Navigation">
@@ -105,10 +110,10 @@ export function PortalShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition-colors",
+                  "flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-bold transition-colors",
                   active
-                    ? "bg-indigo-50 text-indigo-800"
-                    : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] text-[#06122E]"
+                    : "text-slate-200 hover:bg-white/10 hover:text-white"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -118,20 +123,24 @@ export function PortalShell({
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-3 space-y-2">
+        <div className="border-t border-white/10 p-3 space-y-2">
+          <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-[11px] text-slate-300">
+            <span className="font-semibold">Cricket Arena Mode</span>
+            <CricketBatsCrossedSvg className="h-5 w-5" />
+          </div>
           <button
             type="button"
             onClick={toggleLocale}
-            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-white/15 px-3.5 text-sm font-semibold text-slate-100 hover:bg-white/10 cursor-pointer"
           >
-            <Languages className="h-4 w-4" />
+            <Languages className="h-4 w-4 text-amber-300" />
             <span>{locale === "hi-en" ? "Switch to English" : "हिंदी-English"}</span>
           </button>
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-red-300 hover:bg-red-500/20 cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
             <span>{dict.nav.logout}</span>
@@ -141,19 +150,26 @@ export function PortalShell({
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col lg:pl-64 pb-20 lg:pb-6">
-        {/* Sticky Mobile & Desktop Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Sticky Mobile & Desktop Top Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#06122E] hover:bg-slate-100 lg:hidden cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
             </button>
+            <Link href={user.dashboardPath} className="lg:hidden shrink-0">
+              <img
+                src="/images/odfun-logo.png"
+                alt="OD Fun Logo"
+                className="h-9 w-auto object-contain"
+              />
+            </Link>
             <div className="min-w-0">
-              <p className="text-sm font-bold truncate">{user.fullName}</p>
+              <p className="text-sm font-extrabold truncate text-[#06122E]">{user.fullName}</p>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500">@{user.username}</span>
                 <Badge>{dict.roles[user.role]}</Badge>
@@ -162,42 +178,47 @@ export function PortalShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <CricketBallSvg className="hidden sm:block h-6 w-6" />
             <button
               type="button"
               onClick={toggleLocale}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:hidden cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#06122E] hover:bg-slate-50 lg:hidden cursor-pointer"
             >
-              <Languages className="h-4 w-4" />
+              <Languages className="h-4 w-4 text-[#0D47A1]" />
               {locale === "hi-en" ? "EN" : "हिं/EN"}
             </button>
           </div>
         </header>
 
         {/* Phase 3 Scope Banner */}
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-medium text-indigo-900">
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+          <div className="rounded-xl border border-amber-300/70 bg-amber-50/90 px-4 py-2.5 text-xs font-semibold text-[#06122E]">
             {dict.phaseNote}
           </div>
         </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">{children}</main>
+        <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">{children}</main>
       </div>
 
       {/* Mobile Slide-Over Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-[#06122E]/60"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
-              <span className="font-bold text-slate-900">{dict.nav.menu}</span>
+          <div className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[#06122E] text-white shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+              <img
+                src="/images/odfun-logo.png"
+                alt="OD Fun Logo"
+                className="h-9 w-auto object-contain"
+              />
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-200 hover:bg-white/10 cursor-pointer"
                 aria-label="Close navigation menu"
               >
                 <X className="h-5 w-5" />
@@ -213,8 +234,10 @@ export function PortalShell({
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
                     className={cn(
-                      "flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-semibold",
-                      active ? "bg-indigo-50 text-indigo-800" : "text-slate-700 hover:bg-slate-100"
+                      "flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-bold",
+                      active
+                        ? "bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] text-[#06122E]"
+                        : "text-slate-200 hover:bg-white/10"
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -223,12 +246,12 @@ export function PortalShell({
                 );
               })}
             </nav>
-            <div className="border-t border-slate-200 p-3">
+            <div className="border-t border-white/10 p-3">
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3.5 text-sm font-bold text-red-300 hover:bg-red-500/20 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
                 <span>{dict.nav.logout}</span>
@@ -241,7 +264,7 @@ export function PortalShell({
       {/* Mobile Fixed Bottom Navigation */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white px-2 py-1 lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur px-2 py-1 lg:hidden"
       >
         {navItems.slice(0, 4).map((item) => {
           const Icon = item.icon;
@@ -251,8 +274,8 @@ export function PortalShell({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-[48px] min-w-[64px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-semibold",
-                active ? "text-indigo-700" : "text-slate-600"
+                "flex min-h-[48px] min-w-[64px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-bold",
+                active ? "text-[#0D47A1]" : "text-slate-600"
               )}
             >
               <Icon className="h-5 w-5 mb-0.5" />
@@ -263,7 +286,7 @@ export function PortalShell({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex min-h-[48px] min-w-[64px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-semibold text-slate-600 cursor-pointer"
+          className="flex min-h-[48px] min-w-[64px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-bold text-slate-600 cursor-pointer"
         >
           <Menu className="h-5 w-5 mb-0.5" />
           <span>{dict.nav.more.split("/")[0].trim()}</span>

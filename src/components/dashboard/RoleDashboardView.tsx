@@ -1,6 +1,13 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
 import { GitFork, ShieldCheck, UserCheck, Users } from "lucide-react";
+import {
+  CricketBallSvg,
+  CricketBatsCrossedSvg,
+  CricketKitHelmetSvg,
+  CricketStadiumPitchOverlay,
+  CricketWicketsSvg,
+} from "@/components/brand/CricketElements";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { getAllowedChildRole } from "@/server/rbac/hierarchy";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,47 +34,66 @@ export function RoleDashboardView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            {dict.roles[role]}
-          </h1>
-          <p className="text-sm text-slate-600">
-            Signed in as <span className="font-semibold">@{username}</span>
-          </p>
+      {/* Energetic Stadium Role Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-stadium-hero p-5 text-white shadow-md sm:p-6">
+        <CricketStadiumPitchOverlay />
+        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1">
+              <CricketBallSvg className="h-4 w-4" />
+              <span>OD Fun Command Arena</span>
+            </div>
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{dict.roles[role]}</h1>
+            <p className="text-sm text-slate-200 mt-0.5">
+              Signed in as <span className="font-bold text-amber-300">@{username}</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <CricketWicketsSvg className="h-9 w-9" />
+            <Badge variant={mfaEnabled ? "success" : "warning"}>
+              {mfaEnabled ? "2FA Active / सुरक्षित" : "2FA Optional / बंद"}
+            </Badge>
+          </div>
         </div>
-        <Badge variant={mfaEnabled ? "success" : "warning"}>
-          {mfaEnabled ? "2FA Active / सुरक्षित" : "2FA Optional / बंद"}
-        </Badge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {!isClient && (
           <>
-            <Card>
+            <Card className="border-t-4 border-t-[#0D47A1]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-semibold text-slate-600">
+                <CardTitle className="text-sm font-bold text-slate-600">
                   Direct Children / सीधे यूज़र्स
                 </CardTitle>
-                <UserCheck className="h-4 w-4 text-indigo-700" />
+                <div className="flex items-center gap-1.5">
+                  <CricketBatsCrossedSvg className="h-5 w-5" />
+                  <UserCheck className="h-4 w-4 text-[#0D47A1]" />
+                </div>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-extrabold tabular-nums">{directChildrenCount}</p>
+                <p className="text-3xl font-black tabular-nums text-[#06122E]">
+                  {directChildrenCount}
+                </p>
                 <p className="mt-1 text-xs text-slate-500">
                   Allowed child role: {childRole ? dict.roles[childRole] : "None"}
                 </p>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="border-t-4 border-t-emerald-600">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-semibold text-slate-600">
+                <CardTitle className="text-sm font-bold text-slate-600">
                   Total Branch Users / कुल डाउनलाइन
                 </CardTitle>
-                <Users className="h-4 w-4 text-emerald-700" />
+                <div className="flex items-center gap-1.5">
+                  <CricketKitHelmetSvg className="h-5 w-5" />
+                  <Users className="h-4 w-4 text-emerald-700" />
+                </div>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-extrabold tabular-nums">{totalDescendantCount}</p>
+                <p className="text-3xl font-black tabular-nums text-[#06122E]">
+                  {totalDescendantCount}
+                </p>
                 <p className="mt-1 text-xs text-slate-500">
                   Strict branch isolation enforced on server
                 </p>
@@ -76,18 +102,23 @@ export function RoleDashboardView({
           </>
         )}
 
-        <Card>
+        <Card className="border-t-4 border-t-amber-400">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-semibold text-slate-600">
+            <CardTitle className="text-sm font-bold text-slate-600">
               Security / खाता सुरक्षा
             </CardTitle>
-            <ShieldCheck className="h-4 w-4 text-indigo-700" />
+            <div className="flex items-center gap-1.5">
+              <CricketBallSvg className="h-5 w-5" />
+              <ShieldCheck className="h-4 w-4 text-[#0D47A1]" />
+            </div>
           </CardHeader>
           <CardContent>
-            <p className="text-lg font-bold">{mfaEnabled ? "TOTP 2FA Enabled" : "TOTP 2FA Available"}</p>
+            <p className="text-lg font-extrabold text-[#06122E]">
+              {mfaEnabled ? "TOTP 2FA Enabled" : "TOTP 2FA Available"}
+            </p>
             <Link
               href="/settings/security"
-              className="mt-2 inline-flex min-h-[40px] items-center text-sm font-semibold text-indigo-700 hover:underline"
+              className="mt-2 inline-flex min-h-[40px] items-center text-sm font-bold text-[#0D47A1] hover:underline"
             >
               Manage 2FA & Active Sessions →
             </Link>
@@ -107,7 +138,7 @@ export function RoleDashboardView({
             <CardContent>
               <Link
                 href="/users"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white hover:bg-indigo-800"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-4 text-sm font-extrabold text-[#06122E] hover:brightness-95"
               >
                 <Users className="h-4 w-4" />
                 Open Users / यूज़र्स खोलें
@@ -125,7 +156,7 @@ export function RoleDashboardView({
             <CardContent>
               <Link
                 href="/hierarchy"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-[#06122E] hover:bg-slate-50"
               >
                 <GitFork className="h-4 w-4" />
                 View Network Tree

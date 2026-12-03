@@ -1,31 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f4f7fc;
+  --foreground: #06122e;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --primary: #3730a3;
+  --card-foreground: #06122e;
+  --primary: #0d47a1;
   --primary-foreground: #ffffff;
+  --od-navy: #06122e;
+  --od-royal: #1d6bff;
+  --od-gold: #ffd12e;
+  --od-amber: #f59e0b;
+  --od-crimson: #dc2626;
+  --od-pitch: #059669;
   --secondary: #e2e8f0;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
+  --secondary-foreground: #06122e;
+  --muted: #eef2f9;
   --muted-foreground: #475569;
   --border: #cbd5e1;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --success: #059669;
 }
 
 @layer base {
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-inter), var(--font-devanagari), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans), var(--font-devanagari), system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), var(--font-devanagari), system-ui, sans-serif;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.bg-stadium-hero {
+  background: radial-gradient(circle at 80% 15%, rgba(220, 38, 38, 0.25), transparent 45%),
+    radial-gradient(circle at 15% 20%, rgba(255, 209, 46, 0.2), transparent 40%),
+    linear-gradient(135deg, #06122e 0%, #0a1f4d 55%, #071433 100%);
 }

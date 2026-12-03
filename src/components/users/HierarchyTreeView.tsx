@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import type { UserRole, UserStatus } from "@prisma/client";
 import { GitFork } from "lucide-react";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, Skeleton } from "@/components/ui/primitives";
+import { Badge } from "@/components/ui/primitives";
 
 interface TreeNode {
   id: string;
@@ -52,7 +53,7 @@ export function HierarchyTreeView() {
         </p>
       </div>
 
-      {loading && <Skeleton className="h-32 w-full" />}
+      {loading && <BrandLoader compact label="Loading Network Tree..." />}
       {!loading && error && (
         <Card className="border-red-200 bg-red-50">
           <CardContent className="p-4 text-sm text-red-800">{error}</CardContent>

@@ -2,6 +2,8 @@
 
 ## 1. Responsive Shell Architecture
 
+- **Global Brand Layer:** Centered `10%` opacity OD Fun logo watermark on the lowest back layer (`z-0`), official OD Fun logo in headers & sidebars, uncropped square favicon, `BrandLoader` transitions, and cricket industry accents (ball, bats, wickets, kit helmet, pitch boundary).
+
 ```mermaid
 flowchart TB
     Auth{"Authenticated?"} -- No --> Pub["Public Entry (/ , /login , /login/mfa , /forgot-password , /reset-password)"]
