@@ -5,6 +5,7 @@ import { Decimal, formatINR } from "@/lib/decimal";
 import { sanitizeAuditState } from "@/server/audit/audit.service";
 import { decryptAesGcm, encryptAesGcm, sha256Hex } from "@/server/auth/crypto-utils";
 import { createGoogleAuthorizationRequest } from "@/server/auth/google";
+import { GET as googleAuthGet } from "@/app/api/v1/auth/google/route";
 import { verifyTotpCode } from "@/server/auth/mfa";
 import {
   hashPasswordArgon2id,
@@ -62,7 +63,15 @@ describe("Phase 3 Unit Tests — Security, Crypto, Hierarchy & Precision", () =>
     expect(verifyTotpCode("masteradmin", secret.base32, "123")).toBe(false);
   });
 
-  it("builds Google OAuth 2.0 PKCE request when configured", () => {
+  it("builds Google OAuth 2.0 PKCE request when configured and returns 503 when unconfigured", async () => {
+    process.env.GOOGLE_CLIENT_ID = "";
+    process.env.GOOGLE_CLIENT_SECRET = "";
+    resetServerEnvCacheForTests();
+
+    const unconfiguredRes = await googleAuthGet(new Request("http://localhost:3000/api/v1/auth/google"));
+    expect(unconfiguredRes.status).toBe(503);
+    expect((await unconfiguredRes.json()).error.code).toBe("GOOGLE_OAUTH_NOT_CONFIGURED");
+
     process.env.GOOGLE_CLIENT_ID = "test-google-client-id";
     process.env.GOOGLE_CLIENT_SECRET = "test-google-client-secret";
     resetServerEnvCacheForTests();
@@ -72,6 +81,10 @@ describe("Phase 3 Unit Tests — Security, Crypto, Hierarchy & Precision", () =>
     expect(url.origin).toBe("https://accounts.google.com");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("state")).toBe(req.statePayload.state);
+
+    const configuredRes = await googleAuthGet(new Request("http://localhost:3000/api/v1/auth/google"));
+    expect(configuredRes.status).toBe(307);
+    expect(configuredRes.headers.get("location")).toContain("https://accounts.google.com/o/oauth2/v2/auth");
   });
 
   it("redacts sensitive credentials from audit log payloads", () => {
