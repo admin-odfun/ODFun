@@ -1,0 +1,96 @@
+# Business Logic Specification — OD Fun
+
+This document separates **Confirmed Rules**, **Architectural Invariants**, and **Unresolved Questions** so no undocumented rules are invented silently.
+
+---
+
+## 1. Confirmed Financial Systems (Must Remain Separate)
+
+### 1.1 Coins System
+- **1 Coin = 1 INR** (exact numerical parity; stored in fixed-point decimal, never floating-point).
+- **Parent-to-Child Allocation:** A parent allocates Coins strictly from their `available_coins` balance to a **direct child**.
+- **Balance Conservation:** On allocation of amount $A > 0$:
+  - Parent `available_coins` decreases by $A$.
+  - Child `available_coins` (or `wallet_balance` for Client/Player) increases by $A$.
+  - `A <= parent.available_coins` is strictly enforced atomically on the server.
+- **Traceability:** Every allocation generates a unique `transaction_ref`, an immutable `coin_allocations` record, corresponding `ledger_entries` (Debit parent, Credit child), and an audit log.
+- **Separation of Balances:** Player `wallet_balance` (spendable/bettable funds) and other obligations (exposure, pending bets, cash receivables/payables, commissions) must remain cleanly distinguishable.
+
+---
+
+### 1.2 Profit & Loss (P&L) Share Distribution
+- Share percentages represent participation in **both profit and loss**.
+- **Cumulative Entitlement Model:** A parent grants a cumulative share entitlement $E_{\text{child}}$ to a direct child, constrained by:
+  $$0 \le E_{\text{child}} \le E_{\text{parent}} \le 100$$
+- **Differential Retention Formula:** Each level's actual retained share is:
+  $$\text{Retained}(\text{node}) = E_{\text{node}} - E_{\text{direct\_child}}$$
+  (For the Agent directly above a Client/Player, $E_{\text{player}} = 0$, so Agent retains $E_{\text{agent}}$.)
+
+#### Illustrative Example (Confirmed Pattern, **Not Hardcoded**)
+| Role | Cumulative Entitlement Received | Passed to Direct Child | Actual Differential Retained |
+|---|---|---|---|
+| Master Admin | 100% (system root) | 90% (to Sub Admin) | **10%** |
+| Sub Admin | 90% | 70% (to Master) | **20%** |
+| Master | 70% | 50% (to Super Agent) | **20%** |
+| Super Agent | 50% | 30% (to Agent) | **20%** |
+| Agent | 30% | 0% (Client/Player) | **30%** |
+| **Total** | — | — | **100%** |
+
+- **Zero-Entitlement Guard:** If a parent does not grant share entitlement ($E_{\text{node}} = 0$), that child **cannot** grant any share further down ($E_{\text{grandchild}}$ must remain $0$).
+- **Unallocated Share:** Any unallocated differential ($E_{\text{parent}} - E_{\text{child}}$) remains with the parent/appropriate upper-level account.
+
+---
+
+### 1.3 Match Commission
+- **Trigger Condition:** Applies **only when the Player loses** a settled Match Bet.
+- **Win Condition:** **Zero Match Commission** is generated when the Player wins.
+- **Granularity:** Calculated and recorded at the **individual Match Bet / settlement level** using the applicable configured percentage.
+- **Hierarchy Distribution:** Distributed across eligible hierarchy levels according to granted Match Commission entitlements.
+- **Separation:** Completely separate from Session Commission and P&L Share.
+
+---
+
+### 1.4 Session Commission
+- **Trigger Condition:** Applies to **every eligible Session Bet**, regardless of whether the Player **wins or loses**.
+- **Calculation Basis:** Calculated using the configured percentage and the applicable **Bet Amount** (must **not** be calculated only from Player net profit or loss).
+- **Granularity:** Every eligible Session Bet produces its own traceable commission record linked to that bet.
+- **Separation:** Completely separate from Match Commission and P&L Share.
+
+---
+
+### 1.5 Commission Entitlements & Casino Module
+- **Top-Down Authorization Chain:**
+  - `Master Admin` configures entitlement for `Sub Admin`.
+  - `Sub Admin` grants a permitted portion to `Master`.
+  - `Master` grants a permitted portion to `Super Agent`.
+  - `Super Agent` grants a permitted portion to `Agent`.
+- **Upper-Bound Rule:** A user can **never** grant more commission entitlement than they possess:
+  $$0 \le C_{\text{child}} \le C_{\text{parent}}$$
+- **Zero-Entitlement Guard:** If a level receives `0` entitlement, it cannot grant that commission type further down.
+- **Casino Commission:** Must be architected as a **separate configurable module** (`commission_type = 'CASINO'`) for later rule specification without refactoring Match/Session tables.
+
+---
+
+## 2. Ledger & Cross-Connection Rules
+- Every financial event is visible up the authorized ancestor chain (`Client → Agent → Super Agent → Master → Sub Admin → Master Admin`), while sibling and unrelated branches remain strictly isolated.
+- Financial entries are **append-only**: silent edits or deletions are prohibited. Errors are corrected strictly via traceable **Reversal** or **Adjustment** entries referencing the original record.
+
+---
+
+## 3. Unresolved Questions & Pending Business Decisions
+
+> [!IMPORTANT]
+> The following questions must be finalized with the stakeholder before implementing financial settlement code in Phase 3/4. No undocumented assumptions will be hardcoded.
+
+| ID | Topic | Question to Confirm | Impacted Modules |
+|---|---|---|---|
+| **Q1** | **Coin Reclaim / Withdrawal** | Can a parent reclaim/deduct Coins back from a direct child (or only allocate)? Can a child request withdrawal? | Coins, Wallet, Ledger |
+| **Q2** | **Master Admin Coins Supply** | Does Master Admin mint/add Coins arbitrarily (with audit log) or start from a fixed treasury balance? | Coins, Master Admin Dashboard |
+| **Q3** | **Match Commission Base & Formula** | On a losing Match Bet, is Match Commission calculated on the **stake** or on the **net loss amount**? And is the hierarchy split **differential** (like P&L share: parent% minus child%) or **fixed/additive per level**? | Match Commission, Ledger |
+| **Q4** | **Session Commission Base & Formula** | For Session Bets (especially lay/back or fancy markets), is "applicable Bet Amount" the **stake** or **max liability/risk**, and is the hierarchy distribution **differential** (`parent% - child%`) or **per-tier additive**? | Session Commission, Ledger |
+| **Q5** | **Void / Cancelled / Draw Bets** | If a Match or Session Bet is voided, cancelled, or abandoned, are commissions strictly `0` and exposures released? | Bets, Commissions, Ledger |
+| **Q6** | **Skipped Hierarchy Levels** | Must users always follow the strict 6-step path (`Master Admin → Sub Admin → Master → Super Agent → Agent → Client`), or can an upper role (e.g., Master Admin or Sub Admin) create a Client/Agent directly? If allowed, how does unallocated share roll up? | User Hierarchy, P&L Share |
+| **Q7** | **Cash vs. Coin Settlement** | How are "Cash transactions" and "Receivable / Payable balances" settled between parent and child? Does a Cash settlement clear P&L/Commission dues separately from Coins, or also adjust Coin balances? | Cash Ledger, Receivable/Payable |
+| **Q8** | **Mid-Bet Entitlement Edits** | If a parent changes a child's P&L share or Commission % while bets are open, do open bets use the **snapshot at bet placement** or the **rate at settlement**? *(Recommended: snapshot or explicit rule)* | Bet Settlement, Audit |
+| **Q9** | **Games & Odds Source** | Are Match/Session games simulated/manual admin-settled initially, or integrated with an external sports/odds feed API? | Games, Integrations |
+| **Q10** | **Player Self-Registration vs. Agent-Only** | Can Clients/Players self-register (with Google/Email) under a referral/agent code, or are all accounts strictly created by their parent? | Auth, Onboarding |

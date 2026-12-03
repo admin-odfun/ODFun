@@ -1,0 +1,35 @@
+# Audit Log & Compliance Specification — OD Fun
+
+## 1. Purpose
+
+Every security-sensitive and financial-configuration action in OD Fun must produce an **immutable, tamper-evident audit record** (`audit_logs`) so Master Admin and compliance reviewers can trace *who did what, to whom, when, from where, and what changed*.
+
+---
+
+## 2. Mandatory Audited Events
+
+| Category | Audited Actions |
+|---|---|
+| **Authentication** | Login success/failure, Google OAuth link/unlink, MFA enabled/disabled/failed, password change/reset, session revocation |
+| **User & Hierarchy** | User created, profile updated, status changed (`ACTIVE`, `SUSPENDED`, `LOCKED`, `BET_LOCKED`) |
+| **Entitlements** | P&L share % updated, Match Commission % updated, Session Commission % updated, Casino Commission config updated |
+| **Financial Actions** | Coin allocation, Coin reclaim, Cash transaction, Manual reversal/adjustment, Market settlement trigger |
+| **System / Security** | Role/permission configuration change, reconciliation failure alert, data export generated |
+
+---
+
+## 3. Audit Record Schema & Guarantees
+
+Each record stores:
+- `id` (`UUID`), `created_at` (`TIMESTAMPTZ`)
+- `actor_user_id`, `actor_role`, `impersonated_by` (if ever applicable, default `NULL`)
+- `action` (standardized enum/string, e.g., `ENTITLEMENT_UPDATED`, `COIN_ALLOCATED`, `USER_LOCKED`)
+- `target_type` (`USER`, `ACCOUNT`, `MARKET`, `LEDGER_ENTRY`, `SESSION`), `target_id`
+- `before_state` (`JSONB` — sanitized, secrets/passwords redacted)
+- `after_state` (`JSONB` — sanitized)
+- `ip_address`, `user_agent`, `request_id`
+
+### Immutability & Privacy Rules
+- Database trigger forbids `UPDATE` and `DELETE` on `audit_logs`.
+- Passwords, password hashes, TOTP secrets, OAuth tokens, and session tokens must **never** be written into `before_state` or `after_state`.
+- **Visibility Scoping:** `Master Admin` can query all audit logs; `Sub Admin` / `Master` / `Super Agent` / `Agent` can view only branch-scoped operational audit events for their authorized descendants (and never another branch's logs).

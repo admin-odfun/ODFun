@@ -1,0 +1,101 @@
+# Financial Architecture — OD Fun
+
+## 1. Core Architectural Principles
+
+1. **Append-Only Ledger (No Silent Mutations):** Financial records in `ledger_entries` are immutable. Database triggers/permissions forbid `UPDATE` and `DELETE`. Mistakes are corrected exclusively via `REVERSAL` or `ADJUSTMENT` entries referencing the original `ledger_entry_id`.
+2. **Exact Fixed-Point Arithmetic:** All monetary values (Coins, INR, stakes, P&L, commissions, receivables/payables) use `NUMERIC(18, 4)` (or `NUMERIC(18, 2)` for display). Floating-point types (`FLOAT`, `DOUBLE`, JS `Number` for final ledger math) are prohibited; backend calculations use arbitrary-precision decimals (e.g., `decimal.js` / PostgreSQL numeric) with deterministic rounding (`ROUND_HALF_EVEN` or explicit rule confirmed in Phase 1).
+3. **Atomic Transactions & Row Locking:** Every Coin transfer, bet placement, settlement, or cash transaction executes inside a single ACID database transaction using `SELECT ... FOR UPDATE` ordered deterministically by `user_id` (ascending) to prevent deadlocks and race conditions.
+4. **Idempotency Guarantees:** Every mutating financial endpoint requires an `Idempotency-Key` (and unique `transaction_ref` / `settlement_key`) stored with a `UNIQUE` database constraint so retries never double-credit or double-debit.
+5. **Strict Separation of Buckets:**
+   - **Coins (`available_coins` / `allocated_coins`)**
+   - **Player Wallet (`wallet_balance` vs. `exposure_locked`)**
+   - **P&L Share Balances (`receivable_balance` / `payable_balance`)**
+   - **Match Commission**
+   - **Session Commission**
+   - **Casino Commission (isolated module)**
+   - **Cash Settlement Ledger**
+
+---
+
+## 2. End-to-End Financial Flows
+
+### 2.1 Coin Allocation Flow (Parent → Direct Child)
+```mermaid
+sequenceDiagram
+    participant P as Parent User
+    participant API as Backend API
+    participant DB as PostgreSQL (ACID Tx)
+
+    P->>API: POST /api/coins/allocate (childId, amount, idempotencyKey)
+    API->>API: Verify Session + RBAC + Direct-Child Check
+    API->>DB: BEGIN TRANSACTION
+    API->>DB: Check idempotencyKey (abort if duplicate)
+    API->>DB: Lock Parent & Child coin_accounts FOR UPDATE (sorted by ID)
+    API->>DB: Verify amount > 0 AND parent.available_coins >= amount
+    API->>DB: parent.available_coins -= amount; parent.allocated_coins += amount
+    API->>DB: child.available_coins += amount (or player wallet_balance += amount)
+    API->>DB: Insert coin_allocations (unique transaction_ref)
+    API->>DB: Insert 2 ledger_entries (DEBIT Parent, CREDIT Child)
+    API->>DB: Insert audit_logs entry
+    API->>DB: COMMIT
+    API-->>P: 201 Created (transaction_ref, updated balances)
+```
+
+---
+
+### 2.2 Differential P&L Share Calculation Flow
+Suppose a Player settles a bet resulting in Player Net Outcome $P$ (if Player loses ₹1,000, Player P&L = `-1000`, House/Upline Gross Profit = `+1000`; if Player wins ₹1,000, Player P&L = `+1000`, House/Upline Gross Loss = `-1000`):
+
+1. Load hierarchy chain from Player's `Agent` up to `Master Admin` (`Agent → Super Agent → Master → Sub Admin → Master Admin`), using the **entitlement snapshot** applicable to the bet.
+2. Compute each node's **differential share**:
+   - $R_{\text{Agent}} = E_{\text{Agent}}$
+   - $R_{\text{SuperAgent}} = E_{\text{SuperAgent}} - E_{\text{Agent}}$
+   - $R_{\text{Master}} = E_{\text{Master}} - E_{\text{SuperAgent}}$
+   - $R_{\text{SubAdmin}} = E_{\text{SubAdmin}} - E_{\text{Master}}$
+   - $R_{\text{MasterAdmin}} = 100\% - E_{\text{SubAdmin}}$
+3. Verify invariant:
+   $$\sum_{i} R_i = 100.0000\%$$
+4. Allocate $\text{ShareAmount}_i = (-P) \times \frac{R_i}{100}$ (with deterministic remainder handling on the last cent so sum of rounded shares equals exact $-P$).
+5. Record individual `pl_share_distributions` and corresponding `ledger_entries` (`ENTRY_CATEGORY = 'PL_SHARE'`).
+
+---
+
+### 2.3 Match Commission vs. Session Commission Flows
+
+| Dimension | Match Commission | Session Commission |
+|---|---|---|
+| **When Triggered** | **Only** when Player **loses** a settled Match Bet | On **every** eligible settled Session Bet (win or lose) |
+| **When NOT Triggered** | Player wins (or void/cancelled bet) | Void/cancelled bet *(to confirm in Q5)* |
+| **Granularity** | Individual `match_bet_id` settlement | Individual `session_bet_id` settlement |
+| **Calculation Basis** | Configured Match Commission % *(base: stake vs. net loss — Q3)* | Configured Session Commission % × applicable Bet Amount *(Q4)* |
+| **Entitlement Cap** | `0 <= child <= parent`, zero = cannot grant further | `0 <= child <= parent`, zero = cannot grant further |
+| **Ledger Category** | `MATCH_COMMISSION` | `SESSION_COMMISSION` |
+
+### 2.4 Casino Commission Module (Future-Ready)
+- Isolated `casino_commission_configs` and `casino_commission_records` (or unified `commission_distributions` with `commission_type = 'CASINO'`) keyed by `game_provider`, `game_category`, and hierarchy entitlement.
+- Zero coupling with Match/Session calculation strategies via a Strategy interface (`CommissionCalculator`).
+
+---
+
+## 3. Parent-Child Receivable / Payable & Cash Settlement
+*(Detailed sequence diagrams in [FINANCIAL-FLOWS.md](./FINANCIAL-FLOWS.md).)*
+
+- Every parent-child pair has a traceable net position stored in `parent_child_balances` (and derived authoritatively from `ledger_entries`) across:
+  - Allocated Coins (`COINS` -> `COINS` for agents/admins, `COINS` -> `WALLET` for Clients/Players)
+  - P&L Share obligations (`PL_SHARE`)
+  - Match & Session Commissions (`MATCH_COMM`, `SESSION_COMM`)
+  - Cash Transactions (`CASH_RECEIVED` / `CASH_PAID`)
+- **Receivable (`Lena`):** Amount owed *by* child *to* parent.
+- **Payable (`Dena`):** Amount owed *by* parent *to* child.
+- Cash settlement entries reduce or clear receivable/payable obligations via `ledger_entries` (`bucket = 'CASH'`, `category = 'CASH_SETTLEMENT'`) with receipt/reference metadata and audit trail.
+- Reversals enforce `UNIQUE (reverses_entry_id)` so a single ledger entry can never be reversed twice.
+
+---
+
+## 4. Daily & On-Demand Reconciliation Checks
+
+Automated reconciliation job verifies:
+1. $\sum \text{Credits} - \sum \text{Debits}$ matches expected system conservation invariants per currency/bucket.
+2. For every `account_user_id` and `(parent_user_id, child_user_id)`, `accounts` and `parent_child_balances` match `SUM(ledger_entries)` within that bucket.
+3. For every settled bet, sum of distributed P&L shares equals `100%` of upline net P&L.
+4. No negative `available_coins`, `wallet_balance`, or `exposure_locked` exists anywhere in the database.
