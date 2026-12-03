@@ -4,9 +4,35 @@ OD Fun website project.
 
 ---
 
-## Phase 2 Status: Architecture Review & Finalization
+## Phase 3 Status: Foundation, Database, Auth & RBAC Core
 
 **OD Fun** is a role-based, multi-level management platform with interconnected **Users/Hierarchy**, **Coins (1 Coin = 1 INR)**, **Differential P&L Share Distribution**, **Match & Session Commissions**, **Wallet & Append-Only Ledger**, **Cash Settlements**, **Games/Bets**, and **Reports** modules, built with a **mobile-first Hindi-English mixed UI**.
+
+### Implemented in Phase 3
+- **Application Stack:** Next.js 15 App Router (TypeScript), Tailwind CSS v4, shadcn/ui-style primitives, Zod, Prisma (`@prisma/client`), `ioredis`, `decimal.js`, Vitest, Playwright, Docker Compose (`postgres:16-alpine`, `redis:7-alpine`).
+- **Database Schema & Protections:** Complete `prisma/schema.prisma`, initial SQL migration (`prisma/migrations/0001_init/migration.sql`) with `CHECK` constraints, partial unique index on `user_entitlements`, append-only triggers blocking `UPDATE`/`DELETE` on `ledger_entries` & `audit_logs`, and dev/test seed (`prisma/seed.ts`).
+- **Authentication & Security:** Native Node 26 `Argon2id` password hashing, HTTP-only `odfun_session` cookies, Google OAuth 2.0 PKCE + state flow, TOTP 2-Step Verification (`setup`/`enable`/`verify`/`disable` + backup codes), password reset lifecycle, active device/session revocation, login history, Redis sliding-window rate limiting, and sanitized `audit_logs`.
+- **6-Level Hierarchy & Server-Side RBAC:** `Master Admin → Sub Admin → Master → Super Agent → Agent → Client/Player` via `user_hierarchy_paths` closure table with strict downward visibility and `403` cross-branch/privilege-escalation protection.
+- **Mobile-First Bilingual UI (`hi-en` / `en`):** Landing, Login, MFA, Forgot/Reset Password, responsive role shell (bottom nav + drawer on mobile, sidebar on desktop), role dashboards, downline user management, network tree, and security/session settings.
+
+### Local Quick Start
+```bash
+# 1. Start PostgreSQL 16 & Redis 7
+docker compose up -d
+
+# 2. Configure local environment
+cp .env.example .env
+
+# 3. Install dependencies, apply migrations & seed dev/test hierarchy
+cmd /c npm install
+cmd /c npm run db:migrate:deploy
+cmd /c npm run db:seed
+
+# 4. Run development server & tests
+cmd /c npm run dev
+cmd /c npm test
+cmd /c npm run test:e2e
+```
 
 ### Documentation Index (`/docs`)
 

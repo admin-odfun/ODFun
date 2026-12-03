@@ -1,0 +1,18 @@
+import { redirect } from "next/navigation";
+import { UsersManagementView } from "@/components/users/UsersManagementView";
+import type { AppLocale } from "@/lib/i18n/dictionaries";
+import { getAllowedChildRole, ROLE_DASHBOARD_PATH } from "@/server/rbac/hierarchy";
+import { requirePortalActor } from "@/server/rbac/page-auth";
+
+export default async function UsersPage() {
+  const actor = await requirePortalActor();
+  if (actor.role === "CLIENT") {
+    redirect(ROLE_DASHBOARD_PATH.CLIENT);
+  }
+  return (
+    <UsersManagementView
+      locale={actor.preferredLocale === "en" ? "en" : ("hi-en" as AppLocale)}
+      allowedChildRole={getAllowedChildRole(actor.role)}
+    />
+  );
+}

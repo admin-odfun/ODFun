@@ -1,0 +1,556 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MASTER_ADMIN
+  SUB_ADMIN
+  MASTER
+  SUPER_AGENT
+  AGENT
+  CLIENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  LOCKED
+  BET_LOCKED
+}
+
+enum AuthMethod {
+  PASSWORD
+  GOOGLE
+  MFA
+}
+
+enum MfaType {
+  TOTP
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerBucket {
+  COINS
+  WALLET
+  EXPOSURE
+  PL_SHARE
+  MATCH_COMM
+  SESSION_COMM
+  CASINO_COMM
+  CASH
+}
+
+enum LedgerCategory {
+  COIN_ALLOCATION
+  COIN_RECLAIM
+  BET_LOCK
+  BET_SETTLEMENT
+  PL_SHARE
+  MATCH_COMMISSION
+  SESSION_COMMISSION
+  CASINO_COMMISSION
+  CASH_SETTLEMENT
+  REVERSAL
+  ADJUSTMENT
+}
+
+enum CoinDirection {
+  ALLOCATE
+  RECLAIM
+}
+
+enum CashDirection {
+  CHILD_TO_PARENT
+  PARENT_TO_CHILD
+}
+
+enum MarketType {
+  MATCH
+  SESSION
+  CASINO
+}
+
+enum MarketStatus {
+  OPEN
+  SUSPENDED
+  SETTLED
+  VOID
+}
+
+enum BetType {
+  MATCH
+  SESSION
+  CASINO
+}
+
+enum BetSide {
+  BACK
+  LAY
+  YES
+  NO
+}
+
+enum BetStatus {
+  OPEN
+  WON
+  LOST
+  VOID
+  CANCELLED
+}
+
+enum CommissionType {
+  MATCH
+  SESSION
+  CASINO
+}
+
+enum ReconciliationStatus {
+  PASS
+  DISCREPANCY
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  username        String     @unique @db.VarChar(64)
+  email           String?    @unique @db.VarChar(255)
+  phone           String?    @db.VarChar(20)
+  fullName        String     @map("full_name") @db.VarChar(120)
+  role            UserRole
+  parentId        String?    @map("parent_id") @db.Uuid
+  status          UserStatus @default(ACTIVE)
+  preferredLocale String     @default("hi-en") @map("preferred_locale") @db.VarChar(10)
+  createdBy       String?    @map("created_by") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent               User?                    @relation("UserHierarchy", fields: [parentId], references: [id])
+  children             User[]                   @relation("UserHierarchy")
+  creator              User?                    @relation("UserCreator", fields: [createdBy], references: [id])
+  createdUsers         User[]                   @relation("UserCreator")
+  ancestorPaths        UserHierarchyPath[]      @relation("AncestorUser")
+  descendantPaths      UserHierarchyPath[]      @relation("DescendantUser")
+  credential           UserCredential?
+  oauthAccounts        OAuthAccount[]
+  mfaFactors           MfaFactor[]
+  mfaChallenges        MfaChallenge[]
+  authSessions         AuthSession[]
+  passwordResetTokens  PasswordResetToken[]
+  loginHistory         LoginHistory[]
+  entitlements         UserEntitlement[]        @relation("EntitlementOwner")
+  configuredEntitlements UserEntitlement[]      @relation("EntitlementConfigurator")
+  account              Account?
+  parentChildAsParent  ParentChildBalance[]     @relation("BalanceParent")
+  parentChildAsChild   ParentChildBalance[]     @relation("BalanceChild")
+  coinAllocationsFrom  CoinAllocation[]         @relation("CoinFrom")
+  coinAllocationsTo    CoinAllocation[]         @relation("CoinTo")
+  coinAllocationsActor CoinAllocation[]         @relation("CoinCreator")
+  cashAsParent         CashTransaction[]        @relation("CashParent")
+  cashAsChild          CashTransaction[]        @relation("CashChild")
+  cashAsActor          CashTransaction[]        @relation("CashCreator")
+  ledgerAccountEntries LedgerEntry[]            @relation("LedgerAccountUser")
+  ledgerCounterparties LedgerEntry[]            @relation("LedgerCounterpartyUser")
+  marketSettlements    MarketSettlement[]
+  bets                 Bet[]
+  plShareDistributions PLShareDistribution[]
+  commissionDistribs   CommissionDistribution[]
+  idempotencyRecords   IdempotencyRecord[]
+  auditLogs            AuditLog[]
+
+  @@index([parentId])
+  @@index([role, status])
+  @@map("users")
+}
+
+model UserHierarchyPath {
+  ancestorId   String @map("ancestor_id") @db.Uuid
+  descendantId String @map("descendant_id") @db.Uuid
+  depth        Int    @db.SmallInt
+
+  ancestor   User @relation("AncestorUser", fields: [ancestorId], references: [id], onDelete: Cascade)
+  descendant User @relation("DescendantUser", fields: [descendantId], references: [id], onDelete: Cascade)
+
+  @@id([ancestorId, descendantId])
+  @@index([ancestorId, depth, descendantId])
+  @@index([descendantId])
+  @@map("user_hierarchy_paths")
+}
+
+model UserCredential {
+  userId              String    @id @map("user_id") @db.Uuid
+  passwordHash        String    @map("password_hash")
+  passwordUpdatedAt   DateTime  @default(now()) @map("password_updated_at") @db.Timestamptz(6)
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_credentials")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  provider          String   @db.VarChar(32)
+  providerAccountId String   @map("provider_account_id") @db.VarChar(255)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model MfaFactor {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  type            MfaType  @default(TOTP)
+  encryptedSecret String   @map("encrypted_secret")
+  isVerified      Boolean  @default(false) @map("is_verified")
+  backupCodesHash Json?    @map("backup_codes_hash")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isVerified])
+  @@map("mfa_factors")
+}
+
+model MfaChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("mfa_challenges")
+}
+
+model AuthSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash") @db.VarChar(128)
+  deviceName   String?   @map("device_name") @db.VarChar(160)
+  userAgent    String?   @map("user_agent")
+  ipAddress    String?   @map("ip_address") @db.VarChar(64)
+  lastActiveAt DateTime  @default(now()) @map("last_active_at") @db.Timestamptz(6)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@map("auth_sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model LoginHistory {
+  id                  String     @id @default(uuid()) @db.Uuid
+  userId              String?    @map("user_id") @db.Uuid
+  identifierAttempted String     @map("identifier_attempted") @db.VarChar(255)
+  authMethod          AuthMethod @map("auth_method")
+  success             Boolean
+  failureReason       String?    @map("failure_reason") @db.VarChar(120)
+  ipAddress           String?    @map("ip_address") @db.VarChar(64)
+  userAgent           String?    @map("user_agent")
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("login_history")
+}
+
+model UserEntitlement {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  plSharePct    Decimal   @default(0) @map("pl_share_pct") @db.Decimal(7, 4)
+  matchCommPct  Decimal   @default(0) @map("match_comm_pct") @db.Decimal(7, 4)
+  sessionCommPct Decimal  @default(0) @map("session_comm_pct") @db.Decimal(7, 4)
+  casinoCommPct Decimal   @default(0) @map("casino_comm_pct") @db.Decimal(7, 4)
+  effectiveFrom DateTime  @default(now()) @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime? @map("effective_to") @db.Timestamptz(6)
+  configuredBy  String    @map("configured_by") @db.Uuid
+
+  user         User @relation("EntitlementOwner", fields: [userId], references: [id], onDelete: Cascade)
+  configurator User @relation("EntitlementConfigurator", fields: [configuredBy], references: [id])
+
+  @@index([userId, effectiveTo])
+  @@map("user_entitlements")
+}
+
+model Account {
+  userId              String   @id @map("user_id") @db.Uuid
+  availableCoins      Decimal  @default(0) @map("available_coins") @db.Decimal(18, 4)
+  allocatedCoinsTotal Decimal  @default(0) @map("allocated_coins_total") @db.Decimal(18, 4)
+  walletBalance       Decimal  @default(0) @map("wallet_balance") @db.Decimal(18, 4)
+  exposureLocked      Decimal  @default(0) @map("exposure_locked") @db.Decimal(18, 4)
+  version             BigInt   @default(0)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("accounts")
+}
+
+model ParentChildBalance {
+  parentUserId   String   @map("parent_user_id") @db.Uuid
+  childUserId    String   @map("child_user_id") @db.Uuid
+  coinNet        Decimal  @default(0) @map("coin_net") @db.Decimal(18, 4)
+  plNet          Decimal  @default(0) @map("pl_net") @db.Decimal(18, 4)
+  matchCommNet   Decimal  @default(0) @map("match_comm_net") @db.Decimal(18, 4)
+  sessionCommNet Decimal  @default(0) @map("session_comm_net") @db.Decimal(18, 4)
+  casinoCommNet  Decimal  @default(0) @map("casino_comm_net") @db.Decimal(18, 4)
+  cashNet        Decimal  @default(0) @map("cash_net") @db.Decimal(18, 4)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent User @relation("BalanceParent", fields: [parentUserId], references: [id], onDelete: Cascade)
+  child  User @relation("BalanceChild", fields: [childUserId], references: [id], onDelete: Cascade)
+
+  @@id([parentUserId, childUserId])
+  @@index([childUserId])
+  @@map("parent_child_balances")
+}
+
+model CoinAllocation {
+  id             String        @id @default(uuid()) @db.Uuid
+  transactionRef String        @unique @map("transaction_ref") @db.VarChar(64)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
+  fromUserId     String        @map("from_user_id") @db.Uuid
+  toUserId       String        @map("to_user_id") @db.Uuid
+  amount         Decimal       @db.Decimal(18, 4)
+  direction      CoinDirection
+  remarks        String?
+  createdBy      String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  fromUser User @relation("CoinFrom", fields: [fromUserId], references: [id])
+  toUser   User @relation("CoinTo", fields: [toUserId], references: [id])
+  creator  User @relation("CoinCreator", fields: [createdBy], references: [id])
+
+  @@index([fromUserId, createdAt(sort: Desc)])
+  @@index([toUserId, createdAt(sort: Desc)])
+  @@map("coin_allocations")
+}
+
+model CashTransaction {
+  id             String        @id @default(uuid()) @db.Uuid
+  transactionRef String        @unique @map("transaction_ref") @db.VarChar(64)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
+  parentUserId   String        @map("parent_user_id") @db.Uuid
+  childUserId    String        @map("child_user_id") @db.Uuid
+  amount         Decimal       @db.Decimal(18, 4)
+  direction      CashDirection
+  paymentMode    String?       @map("payment_mode") @db.VarChar(40)
+  notes          String?
+  createdBy      String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  parent  User @relation("CashParent", fields: [parentUserId], references: [id])
+  child   User @relation("CashChild", fields: [childUserId], references: [id])
+  creator User @relation("CashCreator", fields: [createdBy], references: [id])
+
+  @@index([parentUserId, childUserId, createdAt(sort: Desc)])
+  @@map("cash_transactions")
+}
+
+model LedgerEntry {
+  id                 BigInt          @id @default(autoincrement())
+  entryGroupId       String          @map("entry_group_id") @db.Uuid
+  accountUserId      String          @map("account_user_id") @db.Uuid
+  counterpartyUserId String?         @map("counterparty_user_id") @db.Uuid
+  direction          LedgerDirection
+  bucket             LedgerBucket
+  category           LedgerCategory
+  amount             Decimal         @db.Decimal(18, 4)
+  bucketBalanceAfter Decimal         @map("bucket_balance_after") @db.Decimal(18, 4)
+  referenceType      String          @map("reference_type") @db.VarChar(40)
+  referenceId        String          @map("reference_id") @db.Uuid
+  reversesEntryId    BigInt?         @unique @map("reverses_entry_id")
+  idempotencyKey     String          @map("idempotency_key") @db.VarChar(128)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  accountUser      User          @relation("LedgerAccountUser", fields: [accountUserId], references: [id])
+  counterpartyUser User?         @relation("LedgerCounterpartyUser", fields: [counterpartyUserId], references: [id])
+  reversesEntry    LedgerEntry?  @relation("LedgerReversal", fields: [reversesEntryId], references: [id])
+  reversedByEntry  LedgerEntry?  @relation("LedgerReversal")
+
+  @@index([accountUserId, createdAt(sort: Desc)])
+  @@index([entryGroupId])
+  @@index([referenceType, referenceId])
+  @@map("ledger_entries")
+}
+
+model Market {
+  id              String       @id @default(uuid()) @db.Uuid
+  sportOrCategory String       @map("sport_or_category") @db.VarChar(64)
+  eventName       String       @map("event_name") @db.VarChar(200)
+  marketType      MarketType   @map("market_type")
+  status          MarketStatus @default(OPEN)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  settledAt       DateTime?    @map("settled_at") @db.Timestamptz(6)
+
+  settlements MarketSettlement[]
+  bets        Bet[]
+
+  @@index([marketType, status])
+  @@map("markets")
+}
+
+model MarketSettlement {
+  id             String   @id @default(uuid()) @db.Uuid
+  marketId       String   @map("market_id") @db.Uuid
+  settlementKey  String   @unique @map("settlement_key") @db.VarChar(128)
+  declaredResult String   @map("declared_result") @db.VarChar(160)
+  settledBy      String   @map("settled_by") @db.Uuid
+  settledAt      DateTime @default(now()) @map("settled_at") @db.Timestamptz(6)
+
+  market  Market @relation(fields: [marketId], references: [id])
+  settler User   @relation(fields: [settledBy], references: [id])
+
+  @@index([marketId])
+  @@map("market_settlements")
+}
+
+model Bet {
+  id                  String    @id @default(uuid()) @db.Uuid
+  playerId            String    @map("player_id") @db.Uuid
+  marketId            String    @map("market_id") @db.Uuid
+  betType             BetType   @map("bet_type")
+  selection           String    @db.VarChar(160)
+  side                BetSide
+  oddsOrRun           Decimal   @map("odds_or_run") @db.Decimal(12, 4)
+  stake               Decimal   @db.Decimal(18, 4)
+  liability           Decimal   @db.Decimal(18, 4)
+  potentialProfit     Decimal   @map("potential_profit") @db.Decimal(18, 4)
+  status              BetStatus @default(OPEN)
+  playerNetPl         Decimal?  @map("player_net_pl") @db.Decimal(18, 4)
+  entitlementSnapshot Json?     @map("entitlement_snapshot")
+  placedAt            DateTime  @default(now()) @map("placed_at") @db.Timestamptz(6)
+  settledAt           DateTime? @map("settled_at") @db.Timestamptz(6)
+
+  player                  User                     @relation(fields: [playerId], references: [id])
+  market                  Market                   @relation(fields: [marketId], references: [id])
+  plShareDistributions    PLShareDistribution[]
+  commissionDistributions CommissionDistribution[]
+
+  @@index([playerId, status, placedAt(sort: Desc)])
+  @@index([marketId, status])
+  @@map("bets")
+}
+
+model PLShareDistribution {
+  id                      String   @id @default(uuid()) @db.Uuid
+  betId                   String   @map("bet_id") @db.Uuid
+  beneficiaryUserId       String   @map("beneficiary_user_id") @db.Uuid
+  role                    UserRole
+  cumulativePct           Decimal  @map("cumulative_pct") @db.Decimal(7, 4)
+  retainedDifferentialPct Decimal  @map("retained_differential_pct") @db.Decimal(7, 4)
+  amount                  Decimal  @db.Decimal(18, 4)
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  bet         Bet  @relation(fields: [betId], references: [id])
+  beneficiary User @relation(fields: [beneficiaryUserId], references: [id])
+
+  @@unique([betId, beneficiaryUserId])
+  @@index([beneficiaryUserId, createdAt(sort: Desc)])
+  @@map("pl_share_distributions")
+}
+
+model CommissionDistribution {
+  id                String         @id @default(uuid()) @db.Uuid
+  betId             String         @map("bet_id") @db.Uuid
+  commissionType    CommissionType @map("commission_type")
+  beneficiaryUserId String         @map("beneficiary_user_id") @db.Uuid
+  role              UserRole
+  ratePct           Decimal        @map("rate_pct") @db.Decimal(7, 4)
+  basisAmount       Decimal        @map("basis_amount") @db.Decimal(18, 4)
+  commissionAmount  Decimal        @map("commission_amount") @db.Decimal(18, 4)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  bet         Bet  @relation(fields: [betId], references: [id])
+  beneficiary User @relation(fields: [beneficiaryUserId], references: [id])
+
+  @@unique([betId, commissionType, beneficiaryUserId])
+  @@index([beneficiaryUserId, commissionType, createdAt(sort: Desc)])
+  @@map("commission_distributions")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  endpoint       String   @db.VarChar(120)
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  requestHash    String   @map("request_hash") @db.VarChar(128)
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@unique([actorUserId, endpoint, idempotencyKey])
+  @@map("idempotency_records")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorRole   String?  @map("actor_role") @db.VarChar(32)
+  action      String   @db.VarChar(80)
+  targetType  String   @map("target_type") @db.VarChar(40)
+  targetId    String?  @map("target_id") @db.VarChar(64)
+  beforeState Json?    @map("before_state")
+  afterState  Json?    @map("after_state")
+  ipAddress   String?  @map("ip_address") @db.VarChar(64)
+  userAgent   String?  @map("user_agent")
+  requestId   String?  @map("request_id") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model ReconciliationRun {
+  id                 String               @id @default(uuid()) @db.Uuid
+  status             ReconciliationStatus
+  discrepanciesCount Int                  @default(0) @map("discrepancies_count")
+  summary            Json
+  runAt              DateTime             @default(now()) @map("run_at") @db.Timestamptz(6)
+
+  @@index([runAt(sort: Desc)])
+  @@map("reconciliation_runs")
+}

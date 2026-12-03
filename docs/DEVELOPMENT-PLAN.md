@@ -13,12 +13,14 @@
 
 ---
 
-## Phase 3: Foundation, Database, Auth & Hierarchy Core
-**Execution Order:**
-1. Initialize Next.js (TypeScript) + Tailwind CSS + shadcn/ui + ESLint/Vitest/Playwright + Docker Compose (PostgreSQL 16 + Redis) using `npm`.
-2. Implement PostgreSQL schema, `user_hierarchy_paths` closure table, `accounts`, `parent_child_balances`, `user_entitlements`, append-only `ledger_entries` & `audit_logs` triggers, and seed `Master Admin`.
-3. Implement Auth & Security module: Email/Username + Argon2id login, Google Sign-In, TOTP 2FA/MFA, password reset, active session/device management, Redis rate limiting.
-4. Implement Hierarchy & User Management API + server-side RBAC/branch-isolation middleware + automated security tests.
+## Phase 3: Foundation, Database, Auth & Hierarchy Core *(Implemented — Live DB Run Pending Docker Startup)*
+**Completed Foundation:**
+1. Initialized Next.js 15 App Router (TypeScript), Tailwind CSS v4, shadcn/ui-style primitives, Zod, `decimal.js`, Vitest, Playwright, and `docker-compose.yml` (PostgreSQL 16 + Redis 7).
+2. Implemented `prisma/schema.prisma` and `prisma/migrations/0001_init/migration.sql` with `user_hierarchy_paths` closure table, `accounts`, `parent_child_balances`, `user_entitlements`, `CHECK` constraints, append-only triggers on `ledger_entries` & `audit_logs`, `/api/health`, and dev/test `prisma/seed.ts`.
+3. Implemented Auth & Security (`src/server/auth/*`, `/api/v1/auth/*`): Argon2id login, HTTP-only sessions, Google OAuth 2.0 PKCE, TOTP 2FA/MFA + backup codes, password reset tokens, device/session revocation, login history, and Redis rate limiting.
+4. Implemented 6-level Hierarchy & Server-Side RBAC (`src/server/rbac/*`, `/api/v1/users/*`, `/api/v1/hierarchy/*`) and mobile-first bilingual (`hi-en`/`en`) UI shell (`src/components/layout/PortalShell.tsx`, role dashboards, `/users`, `/hierarchy`, `/settings/security`).
+5. **Verification Note:** Typecheck, ESLint, Next.js production build, 24 Vitest unit/RBAC-HTTP tests, and Playwright mobile/desktop smoke tests passed; `prisma migrate deploy`, `prisma/seed.ts`, and DB-backed integration/E2E tests require Docker Desktop running (`docker compose up -d`).
+6. **Phase 3 Boundary Preserved:** No Coin minting/allocation, P&L share calculations, Match/Session/Casino commissions, or betting settlements implemented yet.
 
 ---
 
