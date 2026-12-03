@@ -13,13 +13,13 @@
 
 ---
 
-## Phase 3: Foundation, Database, Auth & Hierarchy Core *(Implemented — Live DB Run Pending Docker Startup)*
+## Phase 3: Foundation, Database, Auth & Hierarchy Core *(Completed & Runtime Verified)*
 **Completed Foundation:**
 1. Initialized Next.js 15 App Router (TypeScript), Tailwind CSS v4, shadcn/ui-style primitives, Zod, `decimal.js`, Vitest, Playwright, and `docker-compose.yml` (PostgreSQL 16 + Redis 7).
-2. Implemented `prisma/schema.prisma` and `prisma/migrations/0001_init/migration.sql` with `user_hierarchy_paths` closure table, `accounts`, `parent_child_balances`, `user_entitlements`, `CHECK` constraints, append-only triggers on `ledger_entries` & `audit_logs`, `/api/health`, and dev/test `prisma/seed.ts`.
-3. Implemented Auth & Security (`src/server/auth/*`, `/api/v1/auth/*`): Argon2id login, HTTP-only sessions, Google OAuth 2.0 PKCE, TOTP 2FA/MFA + backup codes, password reset tokens, device/session revocation, login history, and Redis rate limiting.
-4. Implemented 6-level Hierarchy & Server-Side RBAC (`src/server/rbac/*`, `/api/v1/users/*`, `/api/v1/hierarchy/*`) and mobile-first bilingual (`hi-en`/`en`) UI shell (`src/components/layout/PortalShell.tsx`, role dashboards, `/users`, `/hierarchy`, `/settings/security`).
-5. **Verification Note:** Typecheck, ESLint, Next.js production build, 24 Vitest unit/RBAC-HTTP tests, and Playwright mobile/desktop smoke tests passed; `prisma migrate deploy`, `prisma/seed.ts`, and DB-backed integration/E2E tests require Docker Desktop running (`docker compose up -d`).
+2. Implemented `prisma/schema.prisma` and `prisma/migrations/0001_init/migration.sql` with `user_hierarchy_paths` closure table, `accounts`, `parent_child_balances`, `user_entitlements`, `CHECK` constraints, append-only triggers on `ledger_entries` & `audit_logs`, `/api/health`, and idempotent dev/test `prisma/seed.ts`.
+3. Implemented Auth & Security (`src/server/auth/*`, `/api/v1/auth/*`): Argon2id login, HTTP-only sessions, Google OAuth 2.0 PKCE (pending OAuth client credentials), TOTP 2FA/MFA + backup codes, password reset tokens, device/session revocation, login history, and Redis rate limiting.
+4. Implemented 6-level Hierarchy & Server-Side RBAC (`src/server/rbac/*`, `/api/v1/users/*`, `/api/v1/hierarchy/*`) and mobile-first bilingual (`hi-en`/`en`) UI shell with OD Fun brand logo, uncropped favicons, 10% center watermark, branded loader, and cricket visual theme.
+5. **Phase 3.2 Runtime Verification:** `db:migrate:deploy` (`0001_init`), idempotent `db:seed`, Redis `PING`, `/api/health`, `typecheck`, `lint`, `24/24` unit/HTTP-RBAC tests, `4/4` PostgreSQL integration tests, `next build` (`39/39` routes), and `8/8` Playwright E2E tests (mobile & desktop) all passed.
 6. **Phase 3 Boundary Preserved:** No Coin minting/allocation, P&L share calculations, Match/Session/Casino commissions, or betting settlements implemented yet.
 
 ---

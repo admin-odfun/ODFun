@@ -64,5 +64,12 @@ test.describe("OD Fun Phase 3 — Mobile & Desktop Public/Auth Smoke & Branding 
     const robotsText = await robotsRes.text();
     expect(robotsText).toContain("Disallow: /admin/");
     expect(robotsText).toContain("Disallow: /api/");
+
+    const healthRes = await page.request.get("/api/health");
+    expect(healthRes.status()).toBe(200);
+    const healthJson = await healthRes.json();
+    expect(healthJson.status).toBe("ok");
+    expect(healthJson.checks.postgres).toBe("up");
+    expect(healthJson.checks.redis).toBe("up");
   });
 });

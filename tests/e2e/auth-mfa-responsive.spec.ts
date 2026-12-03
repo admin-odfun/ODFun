@@ -27,12 +27,12 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
     await page.click("button[type='submit']");
 
     await page.waitForURL("**/admin/dashboard");
-    await expect(page.getByText("@masteradmin")).toBeVisible();
+    await expect(page.getByText("@masteradmin").first()).toBeVisible();
 
     // Navigate to Users & Hierarchy
     await page.goto("/users");
-    await expect(page.getByText("subadmin_a")).toBeVisible();
-    await expect(page.getByText("subadmin_b")).toBeVisible();
+    await expect(page.locator("text=subadmin_a >> visible=true").first()).toBeVisible();
+    await expect(page.locator("text=subadmin_b >> visible=true").first()).toBeVisible();
 
     await page.goto("/hierarchy");
     await expect(page.getByText("Scoped Nodes")).toBeVisible();
@@ -97,7 +97,7 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
 
     // On /users, subadmin_a sees master_a (downline) but NEVER subadmin_b (sibling branch)
     await page.goto("/users");
-    await expect(page.getByText("master_a")).toBeVisible();
+    await expect(page.locator("text=master_a >> visible=true").first()).toBeVisible();
     await expect(page.getByText("subadmin_b")).toHaveCount(0);
 
     // Direct API check: privilege escalation (trying to create SUB_ADMIN as SUB_ADMIN) -> 403
