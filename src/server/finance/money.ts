@@ -68,7 +68,7 @@ export function formatMoney(value: Decimal.Value, decimalPlaces = 2): string {
 }
 
 export function generateTransactionRef(
-  prefix: "COIN" | "OPEN" | "REV" | "SUP" | "CASH" | "BET" | "PLS"
+  prefix: "COIN" | "OPEN" | "REV" | "SUP" | "CASH" | "BET" | "PLS" | "COMM" | "COM"
 ): string {
   const now = new Date();
   const datePart = [

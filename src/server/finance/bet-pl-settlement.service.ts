@@ -41,6 +41,11 @@ import {
   type LedgerPostingLineInput,
 } from "./ledger.service";
 import { PL_POLICY_METADATA } from "./pl-share.service";
+import {
+  captureBetCommissionSnapshot,
+  processBetCommissionInTx,
+  type CommissionSnapshotNode,
+} from "./commission.service";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -659,6 +664,25 @@ export async function placePlayerBetWithSnapshot(
         },
       });
 
+      const commSnapshot = await captureBetCommissionSnapshot(
+        tx,
+        player.id,
+        createdBet.betType
+      );
+      if (commSnapshot) {
+        await tx.betCommissionSnapshot.create({
+          data: {
+            betId: createdBet.id,
+            playerId: player.id,
+            commissionType: commSnapshot.commissionType,
+            rootCeilingPct: commSnapshot.rootCeilingPct,
+            chain: commSnapshot.chain as unknown as Prisma.InputJsonValue,
+            policyVersionIds: commSnapshot.policyVersionIds as unknown as Prisma.InputJsonValue,
+            snapshotHash: commSnapshot.snapshotHash,
+          },
+        });
+      }
+
       const lockTxRef = generateTransactionRef("BET");
       await postBalancedLedgerTransaction(tx, {
         transactionRef: lockTxRef,
@@ -896,6 +920,7 @@ export async function settleMarketAndPostPl(
             orderBy: { id: "asc" },
             include: {
               plSnapshot: true,
+              commissionSnapshot: true,
               plSettlement: { select: { id: true } },
             },
           })
@@ -919,11 +944,18 @@ export async function settleMarketAndPostPl(
             for (const node of chain) userIdsToLock.add(node.userId);
           }
         }
+        if (b.commissionSnapshot) {
+          const commChain = b.commissionSnapshot.chain as unknown as CommissionSnapshotNode[];
+          if (Array.isArray(commChain)) {
+            for (const node of commChain) userIdsToLock.add(node.userId);
+          }
+        }
       }
       const lockedAccounts = await lockAccountsForUsers(tx, Array.from(userIdsToLock));
 
-      // Preload running PL_SHARE balances per user inside tx after locking accounts
+      // Preload running PL_SHARE and Commission balances per user inside tx after locking accounts
       const plRunningMap = new Map<string, Decimal>();
+      const commRunningMap = new Map<string, Decimal>();
       if (userIdsToLock.size > 0) {
         const userUuidList = Array.from(userIdsToLock);
         const plRows = await tx.$queryRaw<
@@ -940,6 +972,23 @@ export async function settleMarketAndPostPl(
         `);
         for (const row of plRows) {
           plRunningMap.set(row.account_user_id, toMoneyDecimal(row.net_pl));
+        }
+
+        const commRows = await tx.$queryRaw<
+          Array<{ account_user_id: string; bucket: string; net_comm: Prisma.Decimal }>
+        >(Prisma.sql`
+          SELECT
+            account_user_id,
+            bucket::text AS bucket,
+            COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_comm
+          FROM ledger_entries
+          WHERE account_scope = 'USER'
+            AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
+            AND account_user_id IN (${Prisma.join(userUuidList.map((id) => Prisma.sql`${id}::uuid`))})
+          GROUP BY account_user_id, bucket
+        `);
+        for (const row of commRows) {
+          commRunningMap.set(`${row.account_user_id}:${row.bucket}`, toMoneyDecimal(row.net_comm));
         }
       }
 
@@ -1200,6 +1249,23 @@ export async function settleMarketAndPostPl(
             plSettlementStatus: "ZERO_NOOP",
             distributions: [],
           });
+
+          await processBetCommissionInTx(tx, {
+            actorUserId: actor.userId,
+            actorRole: actor.role,
+            marketSettlementId: marketSettlement.id,
+            settlementKey,
+            bet: {
+              id: bet.id,
+              betRef: bet.betRef,
+              betType: bet.betType,
+              status: targetStatus,
+              stake: bet.stake,
+              playerNetPl: new Prisma.Decimal("0.0000"),
+              commissionSnapshot: bet.commissionSnapshot,
+            },
+            commRunningMap,
+          });
           continue;
         }
 
@@ -1353,6 +1419,23 @@ export async function settleMarketAndPostPl(
             retainedDifferentialPct: formatMoney(d.retainedDifferentialPct, 2),
             amount: formatMoney(d.amount, 4),
           })),
+        });
+
+        await processBetCommissionInTx(tx, {
+          actorUserId: actor.userId,
+          actorRole: actor.role,
+          marketSettlementId: marketSettlement.id,
+          settlementKey,
+          bet: {
+            id: bet.id,
+            betRef: bet.betRef,
+            betType: bet.betType,
+            status: targetStatus,
+            stake: bet.stake,
+            playerNetPl: new Prisma.Decimal(playerNetPl.toFixed(4)),
+            commissionSnapshot: bet.commissionSnapshot,
+          },
+          commRunningMap,
         });
       }
 

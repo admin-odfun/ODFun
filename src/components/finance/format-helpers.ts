@@ -53,6 +53,9 @@ export function getCategoryLabel(category: string, _locale: "hi-en" | "en" = "hi
     BET_LOCK: "बेट लॉक",
     BET_SETTLEMENT: "बेट सेटलमेंट",
     PL_SHARE: "P&L वितरण",
+    MATCH_COMMISSION: "मैच कमीशन",
+    SESSION_COMMISSION: "सेशन कमीशन",
+    CASINO_COMMISSION: "कैसीनो कमीशन",
     REVERSAL: "रिवर्सल",
     ADJUSTMENT: "समायोजन",
   };

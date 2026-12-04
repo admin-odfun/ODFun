@@ -74,6 +74,8 @@ const REVERSIBLE_PHASE4_CATEGORIES = new Set<LedgerCategory>([
   "COIN_SUPPLY",
   "CASH_SETTLEMENT",
   "PL_SHARE",
+  "MATCH_COMMISSION",
+  "SESSION_COMMISSION",
 ]);
 
 const PL_SETTLEMENT_ROLE_ORDER: Record<UserRole, number> = {
@@ -677,6 +679,7 @@ export async function reverseFinancialTransaction(
               distributions: true,
             },
           },
+          commissionSettlement: true,
           ledgerEntries: {
             orderBy: { id: "asc" },
           },
@@ -724,6 +727,7 @@ export async function reverseFinancialTransaction(
       const touchedOperationalUsers = new Set<string>();
       const workingCashBalances = new Map<string, Decimal>();
       const workingPlShareBalances = new Map<string, Decimal>();
+      const workingCommBalances = new Map<string, Decimal>();
 
       for (const [uid, acc] of lockedAccounts.entries()) {
         const role = roleByUserId.get(uid);
@@ -777,6 +781,32 @@ export async function reverseFinancialTransaction(
         }
         for (const row of plNetRows) {
           workingPlShareBalances.set(row.account_user_id, toMoneyDecimal(row.net_pl));
+        }
+      }
+
+      if (
+        involvedUserIds.length > 0 &&
+        original.ledgerEntries.some(
+          (entry) =>
+            (entry.bucket === "MATCH_COMM" || entry.bucket === "SESSION_COMM") &&
+            entry.accountScope === "USER"
+        )
+      ) {
+        const commNetRows = await tx.$queryRaw<
+          Array<{ account_user_id: string; bucket: string; net_comm: Prisma.Decimal }>
+        >(Prisma.sql`
+          SELECT
+            account_user_id,
+            bucket::text AS bucket,
+            COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_comm
+          FROM ledger_entries
+          WHERE account_scope = 'USER'
+            AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
+            AND account_user_id IN (${Prisma.join(involvedUserIds.map((id) => Prisma.sql`${id}::uuid`))})
+          GROUP BY account_user_id, bucket
+        `);
+        for (const row of commNetRows) {
+          workingCommBalances.set(`${row.account_user_id}:${row.bucket}`, toMoneyDecimal(row.net_comm));
         }
       }
 
@@ -837,6 +867,26 @@ export async function reverseFinancialTransaction(
             bucket: "PL_SHARE",
             amount: amt,
             bucketBalanceAfter: nextPl,
+            reversesEntryId: origEntry.id,
+          });
+          continue;
+        }
+
+        if (origEntry.bucket === "MATCH_COMM" || origEntry.bucket === "SESSION_COMM") {
+          const commKey = `${uid}:${origEntry.bucket}`;
+          const currentComm = workingCommBalances.get(commKey) ?? ZERO_DECIMAL;
+          const nextComm =
+            reverseDir === "CREDIT" ? currentComm.plus(amt) : currentComm.minus(amt);
+          workingCommBalances.set(commKey, nextComm);
+
+          reversalLines.push({
+            accountScope: "USER",
+            accountUserId: uid,
+            counterpartyUserId: origEntry.counterpartyUserId,
+            direction: reverseDir,
+            bucket: origEntry.bucket,
+            amount: amt,
+            bucketBalanceAfter: nextComm,
             reversesEntryId: origEntry.id,
           });
           continue;
@@ -982,6 +1032,44 @@ export async function reverseFinancialTransaction(
               plNet: { increment: cumulativePassUp.negated().toFixed(4) },
             },
           });
+        }
+      }
+
+      if (original.commissionSettlement) {
+        await tx.commissionSettlement.update({
+          where: { id: original.commissionSettlement.id },
+          data: { status: "REVERSED" },
+        });
+
+        for (const origEntry of original.ledgerEntries) {
+          if (
+            (origEntry.bucket === "MATCH_COMM" || origEntry.bucket === "SESSION_COMM") &&
+            origEntry.direction === "DEBIT" &&
+            origEntry.accountUserId &&
+            origEntry.counterpartyUserId
+          ) {
+            const deltaRestore = toMoneyDecimal(origEntry.amount).toFixed(4);
+            await tx.parentChildBalance.upsert({
+              where: {
+                parentUserId_childUserId: {
+                  parentUserId: origEntry.accountUserId,
+                  childUserId: origEntry.counterpartyUserId,
+                },
+              },
+              create: {
+                parentUserId: origEntry.accountUserId,
+                childUserId: origEntry.counterpartyUserId,
+                ...(origEntry.bucket === "MATCH_COMM"
+                  ? { matchCommNet: deltaRestore }
+                  : { sessionCommNet: deltaRestore }),
+              },
+              update: {
+                ...(origEntry.bucket === "MATCH_COMM"
+                  ? { matchCommNet: { increment: deltaRestore } }
+                  : { sessionCommNet: { increment: deltaRestore } }),
+              },
+            });
+          }
         }
       }
 

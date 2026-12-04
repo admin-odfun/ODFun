@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { UserRole } from "@prisma/client";
 import {
+  BadgePercent,
   Banknote,
   Coins,
   GitFork,
@@ -67,6 +68,7 @@ export function PortalShell({
           { href: "/cash-transactions", label: dict.nav.cash, icon: Banknote },
           { href: "/pl-shares", label: dict.nav.plShares, icon: Percent },
           { href: "/pl-settlements", label: dict.nav.plSettlements, icon: TrendingUp },
+          { href: "/commissions", label: dict.nav.commissions, icon: BadgePercent },
           { href: "/users", label: dict.nav.users, icon: Users },
           { href: "/hierarchy", label: dict.nav.hierarchy, icon: GitFork },
         ]

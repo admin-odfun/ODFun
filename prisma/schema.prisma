@@ -145,6 +145,12 @@ enum PLSettlementStatus {
   REVERSED
 }
 
+enum CommissionSettlementStatus {
+  POSTED
+  ZERO_NOOP
+  REVERSED
+}
+
 enum ReconciliationStatus {
   PASS
   DISCREPANCY
@@ -198,7 +204,9 @@ model User {
   marketSettlements    MarketSettlement[]
   bets                 Bet[]
   betPlSnapshots       BetPlSnapshot[]
+  betCommSnapshots     BetCommissionSnapshot[]
   plSettlementsSettled PLSettlement[]           @relation("PLSettlementSettler")
+  commSettlementsSettled CommissionSettlement[] @relation("CommissionSettlementSettler")
   plShareDistributions PLShareDistribution[]
   commissionDistribs   CommissionDistribution[]
   idempotencyRecords           IdempotencyRecord[]
@@ -449,6 +457,7 @@ model FinancialTransaction {
   coinAllocation        CoinAllocation?
   cashTransaction       CashTransaction?
   plSettlement          PLSettlement?
+  commissionSettlement  CommissionSettlement?
 
   @@index([category, createdAt(sort: Desc)])
   @@index([referenceType, referenceId])
@@ -546,9 +555,10 @@ model MarketSettlement {
   settledBy      String   @map("settled_by") @db.Uuid
   settledAt      DateTime @default(now()) @map("settled_at") @db.Timestamptz(6)
 
-  market        Market         @relation(fields: [marketId], references: [id])
-  settler       User           @relation(fields: [settledBy], references: [id])
+  market        Market                 @relation(fields: [marketId], references: [id])
+  settler       User                   @relation(fields: [settledBy], references: [id])
   plSettlements PLSettlement[]
+  commSettlements CommissionSettlement[]
 
   @@index([marketId])
   @@map("market_settlements")
@@ -576,8 +586,10 @@ model Bet {
   player                  User                     @relation(fields: [playerId], references: [id])
   market                  Market                   @relation(fields: [marketId], references: [id])
   plSnapshot              BetPlSnapshot?
+  commissionSnapshot      BetCommissionSnapshot?
   plSettlement            PLSettlement?
   plShareDistributions    PLShareDistribution[]
+  commissionSettlements   CommissionSettlement[]
   commissionDistributions CommissionDistribution[]
 
   @@index([playerId, status, placedAt(sort: Desc)])
@@ -648,22 +660,68 @@ model PLShareDistribution {
 }
 
 model CommissionDistribution {
-  id                String         @id @default(uuid()) @db.Uuid
-  betId             String         @map("bet_id") @db.Uuid
-  commissionType    CommissionType @map("commission_type")
-  beneficiaryUserId String         @map("beneficiary_user_id") @db.Uuid
-  role              UserRole
-  ratePct           Decimal        @map("rate_pct") @db.Decimal(7, 4)
-  basisAmount       Decimal        @map("basis_amount") @db.Decimal(18, 4)
-  commissionAmount  Decimal        @map("commission_amount") @db.Decimal(18, 4)
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                     String         @id @default(uuid()) @db.Uuid
+  betId                  String         @map("bet_id") @db.Uuid
+  commissionSettlementId String?        @map("commission_settlement_id") @db.Uuid
+  commissionType         CommissionType @map("commission_type")
+  beneficiaryUserId      String         @map("beneficiary_user_id") @db.Uuid
+  role                   UserRole
+  ratePct                Decimal        @map("rate_pct") @db.Decimal(7, 4)
+  basisAmount            Decimal        @map("basis_amount") @db.Decimal(18, 4)
+  commissionAmount       Decimal        @map("commission_amount") @db.Decimal(18, 4)
+  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  bet         Bet  @relation(fields: [betId], references: [id])
-  beneficiary User @relation(fields: [beneficiaryUserId], references: [id])
+  bet                  Bet                   @relation(fields: [betId], references: [id])
+  commissionSettlement CommissionSettlement? @relation(fields: [commissionSettlementId], references: [id], onDelete: Restrict)
+  beneficiary          User                  @relation(fields: [beneficiaryUserId], references: [id])
 
   @@unique([betId, commissionType, beneficiaryUserId])
   @@index([beneficiaryUserId, commissionType, createdAt(sort: Desc)])
+  @@index([commissionSettlementId])
   @@map("commission_distributions")
+}
+
+model BetCommissionSnapshot {
+  id               String         @id @default(uuid()) @db.Uuid
+  betId            String         @unique @map("bet_id") @db.Uuid
+  playerId         String         @map("player_id") @db.Uuid
+  commissionType   CommissionType @map("commission_type")
+  rootCeilingPct   Decimal        @default(100) @map("root_ceiling_pct") @db.Decimal(7, 4)
+  chain            Json
+  policyVersionIds Json           @map("policy_version_ids")
+  snapshotHash     String         @map("snapshot_hash") @db.VarChar(128)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  bet    Bet  @relation(fields: [betId], references: [id], onDelete: Restrict)
+  player User @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@index([playerId, commissionType, createdAt(sort: Desc)])
+  @@map("bet_commission_snapshots")
+}
+
+model CommissionSettlement {
+  id                     String                     @id @default(uuid()) @db.Uuid
+  settlementRef          String                     @unique @map("settlement_ref") @db.VarChar(64)
+  betId                  String                     @map("bet_id") @db.Uuid
+  commissionType         CommissionType             @map("commission_type")
+  marketSettlementId     String                     @map("market_settlement_id") @db.Uuid
+  financialTransactionId String?                    @unique @map("financial_transaction_id") @db.Uuid
+  basisAmount            Decimal                    @map("basis_amount") @db.Decimal(18, 4)
+  totalCommission        Decimal                    @map("total_commission") @db.Decimal(18, 4)
+  status                 CommissionSettlementStatus @default(POSTED)
+  settledBy              String                     @map("settled_by") @db.Uuid
+  settledAt              DateTime                   @default(now()) @map("settled_at") @db.Timestamptz(6)
+
+  bet                  Bet                      @relation(fields: [betId], references: [id], onDelete: Restrict)
+  marketSettlement     MarketSettlement         @relation(fields: [marketSettlementId], references: [id], onDelete: Restrict)
+  financialTransaction FinancialTransaction?    @relation(fields: [financialTransactionId], references: [id])
+  settler              User                     @relation("CommissionSettlementSettler", fields: [settledBy], references: [id])
+  distributions        CommissionDistribution[]
+
+  @@unique([betId, commissionType])
+  @@index([marketSettlementId])
+  @@index([commissionType, settledAt(sort: Desc)])
+  @@map("commission_settlements")
 }
 
 model IdempotencyRecord {
