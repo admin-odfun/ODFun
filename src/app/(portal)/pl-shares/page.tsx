@@ -1,0 +1,17 @@
+import { redirect } from "next/navigation";
+import { PlSharesClient } from "@/components/finance/PlSharesClient";
+import type { AppLocale } from "@/lib/i18n/dictionaries";
+import { requirePortalActor } from "@/server/rbac/page-auth";
+
+export default async function PlSharesPage() {
+  const actor = await requirePortalActor();
+  if (actor.role === "CLIENT") {
+    redirect("/player/dashboard");
+  }
+
+  return (
+    <PlSharesClient
+      locale={(actor.preferredLocale === "en" ? "en" : "hi-en") as AppLocale}
+    />
+  );
+}

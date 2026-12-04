@@ -8,7 +8,7 @@ Because OD Fun handles multi-tier money/Coin flows, P&L splits, and commissions,
 |---|---|---|
 | **Unit Tests** | Vitest / Jest | Differential P&L share math, Match Commission (loss-only), Session Commission (all eligible bets), rounding & remainder conservation, entitlement cap validation |
 | **Database & Concurrency Integration Tests** | Vitest + Testcontainers / Docker PostgreSQL | Atomic Coin allocations, concurrent double-spend race conditions (`SELECT ... FOR UPDATE`), idempotency key replay, append-only trigger enforcement |
-| **API Security & RBAC Tests** | Supertest / Playwright API | Cross-branch isolation (`403` across sibling Sub Admins/Masters/Agents), direct-child enforcement, MFA gate, rate limiting, CSRF/session revocation |
+| **API Security & RBAC Tests** | Supertest / Playwright API | Cross-branch isolation (`403` across sibling Masters/Super Agents/Agents), direct-child enforcement, MFA gate, rate limiting, CSRF/session revocation |
 | **End-to-End (E2E) Mobile & Desktop** | Playwright (Mobile `390×844` + Desktop `1280×800`) | Login + MFA flow, Hindi-English UI rendering, responsive card-table switching, full Coin → Bet → Settlement → Ledger → Report flow |
 
 ---
@@ -31,7 +31,7 @@ Because OD Fun handles multi-tier money/Coin flows, P&L splits, and commissions,
 ## Phase 4.0 Financial Core Test Suites
 
 - **Unit (`tests/unit/finance-core.unit.test.ts`)**: `decimal.js` parsing/formatting without float drift, double-entry `DEBIT == CREDIT` validation, all 10 financial endpoint `401`/`403` RBAC checks, `Idempotency-Key` validation/replay/conflict, and self-allocation guards.
-- **Integration (`tests/integration/finance-core.integration.test.ts`)**: Real PostgreSQL triggers (`trg_financial_transactions_immutable`, `trg_ledger_entries_immutable`) and `CHECK` constraints, 5-level Coin Allocation chain (`MASTER_ADMIN -> SUB_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> CLIENT`), cross-branch `403`, skip-level `403`, inactive user `422`, insufficient balance `422`, concurrent lock serialization (`Promise.allSettled`), `MASTER_ADMIN` transaction reversal & duplicate reversal prevention, upline balance masking, and `runReconciliationCheck()` `PASS` assertion (`0` discrepancies).
+- **Integration (`tests/integration/finance-core.integration.test.ts`)**: Real PostgreSQL triggers (`trg_financial_transactions_immutable`, `trg_ledger_entries_immutable`) and `CHECK` constraints, 4-level Coin Allocation chain (`MASTER_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> CLIENT`), cross-branch `403`, skip-level `403`, inactive user `422`, insufficient balance `422`, concurrent lock serialization (`Promise.allSettled`), `MASTER_ADMIN` transaction reversal & duplicate reversal prevention, upline balance masking, and `runReconciliationCheck()` `PASS` assertion (`0` discrepancies).
 - **End-to-End (`tests/e2e/finance-core.spec.ts`)**: Browser workflows for `/wallet`, `/coins` confirmation modal, `/transactions/[transactionId]`, `/ledger` reconciliation check, Branch B cross-branch `403` verification, and `390x844` mobile responsiveness.
 
 
@@ -39,9 +39,18 @@ Because OD Fun handles multi-tier money/Coin flows, P&L splits, and commissions,
 
 ## Phase 4.1 Test Suites
 
-- **Unit (`tests/unit/phase41-supply-and-users.unit.test.ts`)**: `MASTER_ADMIN`-only Coin Supply authorization (`401`/`403`), zero/negative/precision validation, `Idempotency-Key` replay/conflict, `COIN_SUPPLY` double-entry checks, all 6 role direct-child creation & skip-level blocks, `confirmPassword` mismatch, duplicate `409`, admin password-reset RBAC, `503 GOOGLE_OAUTH_NOT_CONFIGURED` (hold state), and password-change validation.
+- **Unit (`tests/unit/phase41-supply-and-users.unit.test.ts`)**: `MASTER_ADMIN`-only Coin Supply authorization (`401`/`403`), zero/negative/precision validation, `Idempotency-Key` replay/conflict, `COIN_SUPPLY` double-entry checks, all active role direct-child creation & skip-level blocks, `confirmPassword` mismatch, duplicate `409`, admin password-reset RBAC, `503 GOOGLE_OAUTH_NOT_CONFIGURED` (hold state), and password-change validation.
 - **Integration (`tests/integration/phase41-supply-and-users.integration.test.ts`)**: Live PostgreSQL + Redis execution of manual Coin Supply, concurrent supply serialization, reversal & `PASS (0 discrepancies)` reconciliation, full 5-tier user creation (`Argon2id` verification, `mustChangePassword`, duplicate & skip-level rejection), session revocation on status suspension and password reset.
 - **End-to-End (`tests/e2e/phase41-supply-and-users.spec.ts`)**: Verifies Google Sign-In hidden on `/login`, `MASTER_ADMIN` Add Coins modal -> `/ledger` reconciliation -> `/coins` allocation, non-`MASTER_ADMIN` Add Coins absence on `/wallet`, `/users` role-locked creation + first-login forced password change + User Details + Reset Link + Suspend confirmation + zero overflow on mobile `390×844`.
+
+
+---
+
+## Phase 4.3 Test Suites
+
+- **Unit (`tests/unit/phase43-hierarchy-pl.unit.test.ts`)**: Verifies `SUB_ADMIN` completely excluded from `UserRole` and hierarchy maps, `POST /api/v1/users` rejects `role: "SUB_ADMIN"` (`400`), `parsePlSharePercentage()` decimal validation (`0..100`), `AGENT`/`CLIENT` share mutation blocks (`403`), and parent cap overflow rejection (`422 PL_CAP_EXCEEDED`).
+- **Integration (`tests/integration/phase43-migration-pl.integration.test.ts`)**: Verifies all `25` legacy `SUB_ADMIN` accounts snapshotted in `legacy_sub_admin_archives`, frozen Coins (`128,950`) & Cash (`42,000` `cashNet`) preserved with `0`-discrepancy `runReconciliationCheck()`, `45` `MASTER` accounts reparented directly under `MASTER_ADMIN`, P&L configuration caps, downline reduction guards (`DOWNLINE_SHARE_EXCEEDS_NEW_PCT`), cross-branch isolation, and `PL_SHARE_CONFIG_UPDATED` audit log persistence.
+- **End-to-End (`tests/e2e/phase43-hierarchy-pl.spec.ts`)**: Mobile (`390×844`) & Desktop (`1280×800`) verification blocking legacy `subadmin_a` login, confirming `/sub-admin/dashboard` returns `404`, verifying `MASTER_ADMIN` creates direct `MASTER`, configuring `/pl-shares` for `master_a` -> `superagent_a` with parent cap checks & zero horizontal overflow.
 
 
 ---

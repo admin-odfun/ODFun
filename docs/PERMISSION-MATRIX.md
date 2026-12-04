@@ -6,7 +6,7 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 
 ## 1. Hierarchy & Scope Definitions
 
-- **Hierarchy Chain:** `Master Admin (0) → Sub Admin (1) → Master (2) → Super Agent (3) → Agent (4) → Client / Player (5)`
+- **Hierarchy Chain:** `Master Admin (0) → Master (1) → Super Agent (2) → Agent (3) → Client / Player (4)`
 - **Scope Legend:**
   - **Global:** All records across all branches (Master Admin only)
   - **Downline:** Records belonging to users where `(actor_id, target_id)` exists in `user_hierarchy_paths`
@@ -18,41 +18,40 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 
 ## 2. Granular Server-Side Permission Matrix
 
-| Module / Action | Master Admin | Sub Admin | Master | Super Agent | Agent | Client / Player |
-|---|---|---|---|---|---|---|
-| **Dashboards & Analytics** | | | | | | |
-| System-wide Dashboard | Yes (Global) | No | No | No | No | No |
-| Role-specific Branch Dashboard | Yes | Yes (Downline) | Yes (Downline) | Yes (Downline) | Yes (Downline) | Yes (Self only) |
-| View Sibling / Other Branch Data | No *(Global for Admin)* | No | No | No | No | No |
-| **User & Hierarchy Management** | | | | | | |
-| Create Direct Child User | Yes (Sub Admin) | Yes (Master) | Yes (Super Agent) | Yes (Agent) | Yes (Client) | No |
-| View User List & Tree | Global | Downline | Downline | Downline | Downline | No |
-| View Individual User Profile | Global | Downline + Self | Downline + Self | Downline + Self | Downline + Self | Self |
-| Suspend / Lock / Bet-Lock User | Global | Downline | Downline | Downline | Downline (Client) | No |
-| **Entitlements (Share & Commissions)** | | | | | | |
-| Set Sub Admin P&L Share % | Yes | No | No | No | No | No |
-| Set Direct Child P&L Share % (≤ own) | Yes | Yes | Yes | Yes | No *(Player = 0%)* | No |
-| Set Direct Child Match Comm % (≤ own) | Yes | Yes | Yes | Yes | No *(Player = 0%)* | No |
-| Set Direct Child Session Comm % (≤ own) | Yes | Yes | Yes | Yes | No *(Player = 0%)* | No |
-| Configure Casino Commission Rules | Yes (Global) | Direct Child *(≤ own, TBD)* | Direct Child *(≤ own, TBD)* | Direct Child *(≤ own, TBD)* | No *(Player = 0%)* | No |
-| **Coins & Wallet** | | | | | | |
-| Allocate Coins (`available_coins` → child) | Yes (Direct Child) | Yes (Direct Child) | Yes (Direct Child) | Yes (Direct Child) | Yes (Direct Child) | No |
-| View Coin Allocation History | Global | Downline + Self | Downline + Self | Downline + Self | Downline + Self | Self (Credits) |
-| **Games, Bets & Settlements** | | | | | | |
-| Browse Markets (Match / Session / Casino) | Yes (Admin view) | Yes (View) | Yes (View) | Yes (View) | Yes (View) | Yes (Play) |
-| Place Match / Session / Casino Bets | No | No | No | No | No | **Yes (Client only)** |
-| View Bet Lists & Open Exposure | Global | Downline | Downline | Downline | Downline | Self |
-| Create / Suspend / Settle Markets | Yes | No | No | No | No | No |
-| **Ledger, Cash & Reports** | | | | | | |
-| View Ledger Entries | Global | Downline + Self | Downline + Self | Downline + Self | Downline + Self | Self |
-| Record Cash Transaction (`Lena`/`Dena`) | Direct Child | Direct Child | Direct Child | Direct Child | Direct Child | No |
-| View Parent-Child Receivables/Payables | Global | Direct Parent & Children + Downline | Direct Parent & Children + Downline | Direct Parent & Children + Downline | Direct Parent & Clients | Self (vs. Agent) |
-| View P&L & Commission Reports | Global | Downline + Self | Downline + Self | Downline + Self | Downline + Self | Self Statement |
-| Post Ledger Reversal / Adjustment | Yes (Audited) | *(TBD — Pending Review)* | No | No | No | No |
-| Run System Reconciliation Report | Yes | No | No | No | No | No |
-| **Security & Audit** | | | | | | |
-| View Security & Financial Audit Logs | Global | Downline | Downline | Downline (Limited) | Downline (Limited) | Self Logins |
-| Manage Own 2FA, Sessions & Password | Yes | Yes | Yes | Yes | Yes | Yes |
+| Module / Action | Master Admin | Master | Super Agent | Agent | Client / Player |
+|---|---|---|---|---|---|
+| **Dashboards & Analytics** | | | | | |
+| System-wide Dashboard | Yes (Global) | No | No | No | No |
+| Role-specific Branch Dashboard | Yes | Yes (Downline) | Yes (Downline) | Yes (Downline) | Yes (Self only) |
+| View Sibling / Other Branch Data | No *(Global for Admin)* | No | No | No | No |
+| **User & Hierarchy Management** | | | | | |
+| Create Direct Child User | Yes (Master) | Yes (Super Agent) | Yes (Agent) | Yes (Client) | No |
+| View User List & Tree | Global | Downline | Downline | Downline | No |
+| View Individual User Profile | Global | Downline + Self | Downline + Self | Downline + Self | Self |
+| Suspend / Lock / Bet-Lock User | Global | Downline | Downline | Downline (Client) | No |
+| **Entitlements (Share & Commissions)** | | | | | |
+| Set Direct Child P&L Share % (≤ own) | Yes | Yes | Yes | No *(Player = 0%)* | No |
+| Set Direct Child Match Comm % (≤ own) | Yes | Yes | Yes | No *(Player = 0%)* | No |
+| Set Direct Child Session Comm % (≤ own) | Yes | Yes | Yes | No *(Player = 0%)* | No |
+| Configure Casino Commission Rules | Yes (Global) | Direct Child *(≤ own, TBD)* | Direct Child *(≤ own, TBD)* | No *(Player = 0%)* | No |
+| **Coins & Wallet** | | | | | |
+| Allocate Coins (`available_coins` → child) | Yes (Direct Child) | Yes (Direct Child) | Yes (Direct Child) | Yes (Direct Child) | No |
+| View Coin Allocation History | Global | Downline + Self | Downline + Self | Downline + Self | Self (Credits) |
+| **Games, Bets & Settlements** | | | | | |
+| Browse Markets (Match / Session / Casino) | Yes (Admin view) | Yes (View) | Yes (View) | Yes (View) | Yes (Play) |
+| Place Match / Session / Casino Bets | No | No | No | No | **Yes (Client only)** |
+| View Bet Lists & Open Exposure | Global | Downline | Downline | Downline | Self |
+| Create / Suspend / Settle Markets | Yes | No | No | No | No |
+| **Ledger, Cash & Reports** | | | | | |
+| View Ledger Entries | Global | Downline + Self | Downline + Self | Downline + Self | Self |
+| Record Cash Transaction (`Lena`/`Dena`) | Direct Child | Direct Child | Direct Child | Direct Child | No |
+| View Parent-Child Receivables/Payables | Global | Direct Parent & Children + Downline | Direct Parent & Children + Downline | Direct Parent & Clients | Self (vs. Agent) |
+| View P&L & Commission Reports | Global | Downline + Self | Downline + Self | Downline + Self | Self Statement |
+| Post Ledger Reversal / Adjustment | Yes (Audited) | No | No | No | No |
+| Run System Reconciliation Report | Yes | No | No | No | No |
+| **Security & Audit** | | | | | |
+| View Security & Financial Audit Logs | Global | Downline | Downline (Limited) | Downline (Limited) | Self Logins |
+| Manage Own 2FA, Sessions & Password | Yes | Yes | Yes | Yes | Yes |
 
 ---
 
@@ -65,43 +64,17 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 
 ---
 
-## Phase 4.0 Financial Permission Matrix
+## Phase 4.3 Updated Role Matrix (5-Tier + Configurable P&L Policy)
 
-| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| View Own Wallet Summary & History | Yes | Yes | Yes | Yes | Yes | Yes |
-| View Downline Wallet (Branch Isolated) | Global | Branch | Branch | Branch | Direct Clients | No (`403`) |
-| Allocate / Reclaim Coins (Direct Child Only) | To `SUB_ADMIN` | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `CLIENT` | No (`403`) |
-| Skip-Level or Cross-Branch Coin Allocation | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| View Scoped Immutable Ledger | Global | Branch | Branch | Branch | Branch | Self Wallet Only |
-| Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| Run & Inspect System Reconciliation | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-
-
----
-
-## Phase 4.1 Permission Matrix Additions
-
-| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Manual Coin Supply (Add Coins to Own Wallet) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| View Coin Supply History & Details | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| Create Direct-Child Account (Role Restricted) | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
-| Initiate Authorized Descendant Password Reset | Global Descendants | Branch Descendants | Branch Descendants | Branch Descendants | Direct Clients | No (`403`) |
-| Self Password Change (`/api/v1/auth/password/change`) | Yes | Yes | Yes | Yes | Yes | Yes |
-
-
----
-
-## Phase 4.2 Cash Transaction Permission Matrix Additions
-
-| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Record Cash Received / Cash Paid | Direct Child (`SUB_ADMIN`) | Direct Parent or Child | Direct Parent or Child | Direct Parent or Child | Direct Parent or Child (`CLIENT`) | No (`403`) |
-| Skip-Level / Sibling / Unrelated Branch Cash Entry | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| View Own Cash History & Opposite Perspective | Yes | Yes | Yes | Yes | Yes | Yes (Self Read-Only) |
-| View Scoped Downline Cash & Cash Reports | Global | Branch | Branch | Branch | Branch (incl. Direct Clients) | No (`403` for others) |
-| Reverse Posted Cash Transaction (`REVERSED`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| Capability | `MASTER_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Manual Coin Supply (`POST /api/v1/coins/supply`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| Create Direct-Child Account | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
+| Allocate Coins (`POST /api/v1/coins/allocate`) | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `CLIENT` | No (`403`) |
+| Record Cash Transaction (`POST /api/v1/cash/transactions`) | Direct Child (`MASTER`) | Direct Parent / Child | Direct Parent / Child | Direct Parent / Child (`CLIENT`) | No (`403`) |
+| Configure Direct Child P&L Share % (`PATCH /api/v1/shares/[userId]`) | To `MASTER` (`0–100%`) | To `SUPER_AGENT` (`≤ own`) | To `AGENT` (`≤ own`) | No (`CLIENT = 0%`, `403`) | No (`403`) |
+| Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| Run Reconciliation (`POST /api/v1/reports/reconciliation`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 
 
 ---

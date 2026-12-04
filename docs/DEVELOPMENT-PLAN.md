@@ -18,7 +18,7 @@
 1. Initialized Next.js 15 App Router (TypeScript), Tailwind CSS v4, shadcn/ui-style primitives, Zod, `decimal.js`, Vitest, Playwright, and `docker-compose.yml` (PostgreSQL 16 + Redis 7).
 2. Implemented `prisma/schema.prisma` and `prisma/migrations/0001_init/migration.sql` with `user_hierarchy_paths` closure table, `accounts`, `parent_child_balances`, `user_entitlements`, `CHECK` constraints, append-only triggers on `ledger_entries` & `audit_logs`, `/api/health`, and idempotent dev/test `prisma/seed.ts`.
 3. Implemented Auth & Security (`src/server/auth/*`, `/api/v1/auth/*`): Argon2id login, HTTP-only sessions, Google OAuth 2.0 PKCE (pending OAuth client credentials), TOTP 2FA/MFA + backup codes, password reset tokens, device/session revocation, login history, and Redis rate limiting.
-4. Implemented 6-level Hierarchy & Server-Side RBAC (`src/server/rbac/*`, `/api/v1/users/*`, `/api/v1/hierarchy/*`) and mobile-first bilingual (`hi-en`/`en`) UI shell with OD Fun brand logo, uncropped favicons, 10% center watermark, branded loader, and cricket visual theme.
+4. Implemented Hierarchy & Server-Side RBAC (`src/server/rbac/*`, `/api/v1/users/*`, `/api/v1/hierarchy/*`) and mobile-first bilingual (`hi-en`/`en`) UI shell with OD Fun brand logo, uncropped favicons, 10% center watermark, branded loader, and cricket visual theme.
 5. **Phase 3.2 Runtime Verification:** `db:migrate:deploy` (`0001_init`), idempotent `db:seed`, Redis `PING`, `/api/health`, `typecheck`, `lint`, `24/24` unit/HTTP-RBAC tests, `4/4` PostgreSQL integration tests, `next build` (`39/39` routes), and `8/8` Playwright E2E tests (mobile & desktop) all passed.
 6. **Phase 3 Boundary Preserved:** No Coin minting/allocation, P&L share calculations, Match/Session/Casino commissions, or betting settlements implemented yet.
 
@@ -38,7 +38,7 @@
 **Execution Order:**
 1. Build Match, Session & Casino (placeholder) Market & Bet placement/settlement workflows (Client/Player bet slip, exposure lock, atomic settlement triggering P&L & Commissions).
 2. Build Bilingual (`hi-en` / `en`) Mobile-First UI Shell (bottom navigation, drawer, desktop sidebar, responsive card-table components, loading/empty/error/confirm states).
-3. Build all 6 role-specific Dashboards (`Master Admin`, `Sub Admin`, `Master`, `Super Agent`, `Agent`, `Client/Player`) and Reports/Statements pages.
+3. Build all 5 active role-specific Dashboards (`Master Admin`, `Master`, `Super Agent`, `Agent`, `Client/Player`) and Reports/Statements pages.
 4. Configure SEO metadata, `robots.txt`, `noindex` headers for private portals, and `audit_logs` viewer.
 
 ---
@@ -68,6 +68,12 @@
 
 ## Phase 4.2 Status — Real Cash Transaction Engine (Implemented)
 - **Completed**: Incremental migration `0004_phase4_2_cash_transactions` (extensible `CashPaymentMethod` & `CashTransactionStatus` enums, shared payer/receiver FKs, `financial_transaction_id` link, CHECK constraints, and immutability trigger), `cash-transaction.service.ts` + `CASH_SETTLEMENT` reversal & `CASH` conservation reconciliation support, 5 RBAC-enforced REST APIs (`/api/v1/cash/*`), bilingual responsive UI (`/cash-transactions`, `/cash-transactions/new`, `/cash-transactions/[transactionId]`), unit/integration/E2E test suites, and documentation updates across all 10 affected `/docs/*.md` files.
+
+
+---
+
+## Phase 4.3 Status — Role Hierarchy Refactor & Configurable P&L Sharing (Implemented)
+- **Completed**: Non-destructive migration `0005_phase4_3_remove_subadmin_and_pl_config` removing `SUB_ADMIN` from Prisma/PostgreSQL `"UserRole"` enum, snapshotting all `25` legacy accounts in `legacy_sub_admin_archives`, freezing non-zero Coin/Cash balances without silent loss, reparenting all `45` direct `MASTER` accounts under `MASTER_ADMIN`, removing `/sub-admin/dashboard` + active `SUB_ADMIN` code references, and introducing configurable P&L sharing (`pl-share.service.ts`, `/api/v1/shares*`, `/pl-shares` UI, parent cap & downline ceiling validation, `PL_SHARE_CONFIG_UPDATED` audit trail) with settlement distribution formula deferred pending stakeholder confirmation.
 - **Unresolved Rules & Deferred Scope**: Two-party Cash Confirmation workflow (`CONFIRMED` / `REJECTED`) and `Q7` (Cash vs. Coin/P&L clearing) remain pending business confirmation (`RECORDED` disclosure enforced). P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, Payment Gateway integration, and Google OAuth remain deferred to subsequent phases.
 
 

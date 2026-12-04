@@ -356,6 +356,7 @@ export async function createCashTransaction(
             role: true,
             parentId: true,
             status: true,
+            isArchived: true,
           },
         }),
       ]);
@@ -364,7 +365,7 @@ export async function createCashTransaction(
         throw new FinanceNotFoundError("Actor user not found.", "यूज़र नहीं मिला।");
       }
 
-      if (!counterpartyUser) {
+      if (!counterpartyUser || counterpartyUser.isArchived) {
         throw new FinanceNotFoundError(
           "Counterparty user not found.",
           "प्रतिपक्ष यूज़र नहीं मिला।",

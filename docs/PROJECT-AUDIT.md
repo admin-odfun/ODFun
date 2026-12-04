@@ -69,7 +69,7 @@ Observed directly on the host machine:
 
 ### Missing (Required for OD Fun)
 1. **Authentication & Security:** Email/password auth, Google Sign-In, 2-Step Verification (MFA), session/device management, rate limiting, server-side RBAC, immutable audit log.
-2. **Hierarchy & User Management:** 6-level tree (`Master Admin → Sub Admin → Master → Super Agent → Agent → Client/Player`) with branch isolation and downward-only permissions.
+2. **Hierarchy & User Management:** 5-level tree (`Master Admin → Master → Super Agent → Agent → Client/Player`) with branch isolation and downward-only permissions.
 3. **Coins & Wallet Engine:** INR-pegged Coin allocation, balance validation, unique transaction references, wallet vs. exposure/obligation separation.
 4. **Share & Commission Engine:** Configurable differential P&L share, Match Commission (on loss only), Session Commission (on every eligible bet), separate Casino Commission extension point.
 5. **Immutable Financial Ledger:** Double-entry / append-only debit-credit ledger, receivable/payable balances, cash settlement, reversal/adjustment entries, parent-child statements.

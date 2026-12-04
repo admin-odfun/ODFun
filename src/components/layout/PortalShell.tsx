@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Percent,
   ScrollText,
   ShieldCheck,
   Users,
@@ -63,6 +64,7 @@ export function PortalShell({
       ? [
           { href: "/coins", label: dict.nav.coins, icon: Coins },
           { href: "/cash-transactions", label: dict.nav.cash, icon: Banknote },
+          { href: "/pl-shares", label: dict.nav.plShares, icon: Percent },
           { href: "/users", label: dict.nav.users, icon: Users },
           { href: "/hierarchy", label: dict.nav.hierarchy, icon: GitFork },
         ]

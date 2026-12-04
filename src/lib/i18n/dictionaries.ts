@@ -8,6 +8,7 @@ export interface Dictionary {
     wallet: string;
     coins: string;
     cash: string;
+    plShares: string;
     users: string;
     hierarchy: string;
     ledger: string;
@@ -18,7 +19,6 @@ export interface Dictionary {
   };
   roles: {
     MASTER_ADMIN: string;
-    SUB_ADMIN: string;
     MASTER: string;
     SUPER_AGENT: string;
     AGENT: string;
@@ -80,6 +80,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       wallet: "Wallet / वॉलेट",
       coins: "Coins / कॉइन्स",
       cash: "Cash / कैश",
+      plShares: "P&L Share / P&L शेयर",
       users: "Users / यूज़र्स",
       hierarchy: "Network Tree / नेटवर्क ट्री",
       ledger: "Ledger / खाता",
@@ -90,7 +91,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
     },
     roles: {
       MASTER_ADMIN: "Master Admin / मास्टर एडमिन",
-      SUB_ADMIN: "Sub Admin / सब-एडमिन",
       MASTER: "Master / मास्टर",
       SUPER_AGENT: "Super Agent / सुपर एजेंट",
       AGENT: "Agent / एजेंट",
@@ -141,7 +141,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 4.2.1 Active: Coin-Only Display (Golden Coin Icon), Direct Parent-Child Coin Wallet Transfer, Cash Record Engine & 6-Level RBAC सक्रिय हैं (P&L, Commission व Google OAuth होल्ड पर हैं)।",
+      "Phase 4.3 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Client), Configurable P&L Sharing Policy, Coin-Only Display & Cash Ledger सक्रिय हैं (P&L सेटलमेंट फ़ॉर्मूला, Commissions व Google OAuth होल्ड पर हैं)।",
   },
   en: {
     brand: "OD Fun",
@@ -151,6 +151,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       wallet: "Wallet",
       coins: "Coins",
       cash: "Cash",
+      plShares: "P&L Share",
       users: "Users",
       hierarchy: "Network Tree",
       ledger: "Ledger",
@@ -161,7 +162,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
     },
     roles: {
       MASTER_ADMIN: "Master Admin",
-      SUB_ADMIN: "Sub Admin",
       MASTER: "Master",
       SUPER_AGENT: "Super Agent",
       AGENT: "Agent",
@@ -212,6 +212,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 4.2.1 Active: Global Coin-Only Display (Golden Coin Icon), Direct Parent-Child Coin Wallet Transfer, Cash Ledger & Hierarchical RBAC active (P&L, Commissions & Google OAuth pending).",
+      "Phase 4.3 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Client), Configurable P&L Sharing Policy, Coin-Only Display & Cash Ledger active (P&L settlement payout formula, Commissions & Google OAuth pending).",
   },
 };

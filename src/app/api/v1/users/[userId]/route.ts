@@ -47,6 +47,14 @@ export async function GET(
           exposureLocked: true,
         },
       },
+      entitlements: {
+        where: { effectiveTo: null },
+        take: 1,
+        select: {
+          plSharePct: true,
+          effectiveFrom: true,
+        },
+      },
     },
   });
 

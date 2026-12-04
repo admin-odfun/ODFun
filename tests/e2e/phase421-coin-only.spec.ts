@@ -96,10 +96,9 @@ test.describe("OD Fun Phase 4.2.1 — Coin Wallet Transfer Integration & Global 
             });
           }
         };
-        await alloc("masteradmin", "subadmin_a", "1000", "1");
-        await alloc("subadmin_a", "master_a", "1000", "2");
-        await alloc("master_a", "superagent_a", "1000", "3");
-        await alloc("superagent_a", "agent_a", "1000", "4");
+        await alloc("masteradmin", "master_a", "1000", "1");
+        await alloc("master_a", "superagent_a", "1000", "2");
+        await alloc("superagent_a", "agent_a", "1000", "3");
         await fetch("/api/v1/auth/logout", { method: "POST" });
       }, DEV_PASSWORD);
 

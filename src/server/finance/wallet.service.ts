@@ -278,6 +278,7 @@ export async function listDirectChildrenCoinAccounts(actor: AuthenticatedActor) 
     where: {
       parentId: actor.userId,
       role: childRole,
+      isArchived: false,
     },
     orderBy: [{ createdAt: "desc" }],
     include: {

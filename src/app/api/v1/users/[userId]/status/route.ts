@@ -14,7 +14,6 @@ export async function PATCH(
 ): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",

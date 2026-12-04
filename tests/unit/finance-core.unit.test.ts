@@ -240,24 +240,24 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
       );
       expect(clientAllocRes.status).toBe(403);
 
-      mockActorRef.current = makeActor("SUB_ADMIN");
-      const subAdminRevRes = await ledgerReversalPost(
+      mockActorRef.current = makeActor("MASTER");
+      const masterRevRes = await ledgerReversalPost(
         new Request("http://localhost/api/v1/ledger/reversals", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Idempotency-Key": "k2" },
           body: JSON.stringify({ transactionId: UUID_3, reason: "test reversal" }),
         })
       );
-      expect(subAdminRevRes.status).toBe(403);
+      expect(masterRevRes.status).toBe(403);
 
-      const subAdminReconRes = await reconGet(
+      const masterReconRes = await reconGet(
         new Request("http://localhost/api/v1/reports/reconciliation")
       );
-      expect(subAdminReconRes.status).toBe(403);
+      expect(masterReconRes.status).toBe(403);
     });
 
     it("blocks cross-branch wallet & ledger lookups with 403 BRANCH_FORBIDDEN", async () => {
-      mockActorRef.current = makeActor("SUB_ADMIN", UUID_1);
+      mockActorRef.current = makeActor("MASTER", UUID_1);
       mockHierarchyPathFindUnique.mockResolvedValueOnce(null);
 
       const res = await walletUserGet(
@@ -354,9 +354,9 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
       // Wallet summary computes opening + received - allocated === creditTotal - debitTotal === availableBalance
       mockUserFindUnique.mockResolvedValueOnce({
         id: UUID_1,
-        username: "subadmin_a",
-        fullName: "Sub Admin Alpha",
-        role: "SUB_ADMIN",
+        username: "master_a",
+        fullName: "Master Alpha",
+        role: "MASTER",
         status: "ACTIVE",
         account: {
           availableCoins: new Decimal("40000.0000"),
@@ -385,7 +385,7 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
     });
 
     it("rejects zero/negative amounts, skip-level direct-child violations, duplicate reversals, and reversal-of-reversal via HTTP routes", async () => {
-      mockActorRef.current = makeActor("SUB_ADMIN", UUID_1);
+      mockActorRef.current = makeActor("MASTER", UUID_1);
 
       for (const badAmount of ["0", "-500", -10]) {
         const res = await coinsAllocatePost(
@@ -398,7 +398,7 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
         expect(res.status).toBe(400);
       }
 
-      // Skip-level child (SUB_ADMIN trying to allocate to AGENT) rejected inside tx
+      // Skip-level child (MASTER trying to allocate to AGENT) rejected inside tx
       mockIdempotencyFindUnique.mockResolvedValueOnce(null);
       mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
         cb({
@@ -407,9 +407,9 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
               .fn()
               .mockResolvedValueOnce({
                 id: UUID_1,
-                username: "sub_a",
-                fullName: "Sub A",
-                role: "SUB_ADMIN",
+                username: "master_a",
+                fullName: "Master A",
+                role: "MASTER",
                 status: "ACTIVE",
               })
               .mockResolvedValueOnce({

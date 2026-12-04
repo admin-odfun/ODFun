@@ -5,7 +5,6 @@ import { requireAuthGuard } from "@/server/rbac/guards";
 export async function GET(request: Request): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",
@@ -17,6 +16,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const nodes =
     actor.role === "MASTER_ADMIN"
       ? await prisma.user.findMany({
+          where: { isArchived: false },
           orderBy: [{ role: "asc" }, { createdAt: "asc" }],
           select: {
             id: true,
@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         })
       : await prisma.userHierarchyPath
           .findMany({
-            where: { ancestorId: actor.userId },
+            where: { ancestorId: actor.userId, descendant: { isArchived: false } },
             orderBy: [{ depth: "asc" }],
             include: {
               descendant: {

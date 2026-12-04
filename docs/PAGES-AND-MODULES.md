@@ -19,26 +19,22 @@ All authenticated dashboards render strictly authorized branch data only.
 
 ### 2.1 Master Admin (`/admin/dashboard`)
 - **KPI Cards:** Total System Users (by role), Master Available & Allocated Coins, System Net P&L, Match Commission Total, Session Commission Total, Global Receivables/Payables, Active Markets/Bets.
-- **Analytics & Widgets:** Branch-wise Sub Admin comparison, Daily Reconciliation health badge, Recent Critical Audit Events, Recent Transactions.
-- **Sidebar / Bottom Nav:** `Dashboard`, `Sub Admins`, `Coins & Ledger`, `Markets & Settlement`, `Commissions`, `Cash & Reconciliation`, `Audit Logs`, `Security & Settings`.
+- **Analytics & Widgets:** Branch-wise Master comparison, Daily Reconciliation health badge, Recent Critical Audit Events, Recent Transactions.
+- **Sidebar / Bottom Nav:** `Dashboard`, `Masters & Downline`, `Coins`, `Cash`, `P&L Share`, `Users`, `Network Tree`, `Ledger`, `Security`.
 
-### 2.2 Sub Admin (`/sub-admin/dashboard`)
-- **KPI Cards:** Total Branch Users + Direct Masters, Available Coins, Allocated Coins, Retained P&L Share (e.g. differential %), Match Comm Earned, Session Comm Earned, Receivable/Payable vs. Master Admin & Masters.
-- **Nav:** `Dashboard`, `Masters & Downline`, `Coins`, `P&L & Commissions`, `Ledger & Cash`, `Branch Reports`, `Security`.
-
-### 2.3 Master (`/master/dashboard`)
+### 2.2 Master (`/master/dashboard`)
 - **KPI Cards:** Branch Users + Direct Super Agents, Available & Allocated Coins, Differential P&L Share, Match & Session Commissions, Receivable/Payable, Recent Activity.
 - **Nav:** `Dashboard`, `Super Agents & Downline`, `Coins`, `P&L & Commissions`, `Ledger & Cash`, `Reports`, `Security`.
 
-### 2.4 Super Agent (`/super-agent/dashboard`)
+### 2.3 Super Agent (`/super-agent/dashboard`)
 - **KPI Cards:** Branch Users + Direct Agents, Available & Allocated Coins, Differential P&L Share, Match & Session Commissions, Receivable/Payable, Recent Transactions.
 - **Nav:** `Dashboard`, `Agents & Downline`, `Coins`, `P&L & Commissions`, `Ledger & Cash`, `Reports`, `Security`.
 
-### 2.5 Agent (`/agent/dashboard`)
+### 2.4 Agent (`/agent/dashboard`)
 - **KPI Cards:** Total & Active Clients/Players, Available Coins, Allocated Coins to Players, Agent P&L Share, Match Comm, Session Comm, Client Receivables/Payables, Recent Player Activity.
 - **Nav:** `Dashboard`, `Clients / Players`, `Allocate Coins`, `Player Bets`, `Ledger & Cash`, `Commissions`, `Security`.
 
-### 2.6 Client / Player (`/player/dashboard`)
+### 2.5 Client / Player (`/player/dashboard`)
 - **KPI Cards:** Wallet Balance (`Coins = INR`), Current Exposure (`Locked`), Today's Net P&L, Active Open Bets count, Recent Settlements.
 - **Nav (Mobile Bottom Bar):** `Home / Lobby`, `Markets (Match/Session)`, `My Bets`, `Wallet & Ledger`, `Profile & Security`.
 

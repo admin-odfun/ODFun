@@ -120,22 +120,12 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
     }
 
     const master = await prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } });
-    const subB = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_b" } });
+    const masterB = await prisma.user.findUniqueOrThrow({ where: { username: "master_b" } });
     const suffix = Date.now().toString().slice(-6);
 
-    // Create isolated 5-level test chain under masteradmin so assertions are 100% deterministic
-    const subA = await createDirectChildUser(
-      actorFromUser(master),
-      {
-        username: `f_sub_${suffix}`,
-        fullName: "Finance Test SubAdmin",
-        password: "StrongPassword123!",
-        role: "SUB_ADMIN" as UserRole,
-      },
-      TEST_META
-    );
+    // Create isolated 4-level downline chain under masteradmin so assertions are 100% deterministic
     const masterNode = await createDirectChildUser(
-      actorFromUser(subA),
+      actorFromUser(master),
       {
         username: `f_mst_${suffix}`,
         fullName: "Finance Test Master",
@@ -175,20 +165,20 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
       TEST_META
     );
 
-    // Allocate down the chain: master -> subA (5000) -> masterNode (2000) -> superNode (1500) -> agentNode (1200) -> clientNode (500)
+    // Allocate down the chain: master -> masterNode (5000) -> superNode (2000) -> agentNode (1200) -> clientNode (500.25)
     const alloc1 = await executeCoinOperation(actorFromUser(master), TEST_META, {
-      targetUserId: subA.id,
+      targetUserId: masterNode.id,
       amount: "5000.0000",
-      remarks: "Initial SubAdmin float",
+      remarks: "Initial Master float",
       idempotencyKey: `int-a1-${suffix}`,
     });
     expect(alloc1.statusCode).toBe(201);
 
     // Idempotency replay returns identical response without double deducting
     const alloc1Replay = await executeCoinOperation(actorFromUser(master), TEST_META, {
-      targetUserId: subA.id,
+      targetUserId: masterNode.id,
       amount: "5000.0000",
-      remarks: "Initial SubAdmin float",
+      remarks: "Initial Master float",
       idempotencyKey: `int-a1-${suffix}`,
     });
     expect(alloc1Replay.replayed).toBe(true);
@@ -196,40 +186,35 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
     // Idempotency key conflict throws 409
     await expect(
       executeCoinOperation(actorFromUser(master), TEST_META, {
-        targetUserId: subA.id,
+        targetUserId: masterNode.id,
         amount: "9999.0000",
         idempotencyKey: `int-a1-${suffix}`,
       })
     ).rejects.toThrow(FinanceConflictError);
 
-    // Non-direct child (skip-level MASTER_ADMIN -> masterNode) must fail 403
+    // Non-direct child (skip-level MASTER_ADMIN -> superNode) must fail 403
     await expect(
       executeCoinOperation(actorFromUser(master), TEST_META, {
-        targetUserId: masterNode.id,
+        targetUserId: superNode.id,
         amount: "100",
         idempotencyKey: `int-skip-${suffix}`,
       })
     ).rejects.toThrow(FinanceForbiddenError);
 
-    // Cross-branch SubAdmin B attempting to inspect or allocate to f_mst must fail
+    // Cross-branch Master B attempting to inspect or allocate to f_sup must fail
     await expect(
-      getWalletSummaryForActor(actorFromUser(subB), masterNode.id)
+      getWalletSummaryForActor(actorFromUser(masterB), superNode.id)
     ).rejects.toThrow(FinanceForbiddenError);
 
-    await executeCoinOperation(actorFromUser(subA), TEST_META, {
-      targetUserId: masterNode.id,
-      amount: "2000",
-      idempotencyKey: `int-a2-${suffix}`,
-    });
     await executeCoinOperation(actorFromUser(masterNode), TEST_META, {
       targetUserId: superNode.id,
-      amount: "1500",
-      idempotencyKey: `int-a3-${suffix}`,
+      amount: "2000",
+      idempotencyKey: `int-a2-${suffix}`,
     });
     await executeCoinOperation(actorFromUser(superNode), TEST_META, {
       targetUserId: agentNode.id,
       amount: "1200",
-      idempotencyKey: `int-a4-${suffix}`,
+      idempotencyKey: `int-a3-${suffix}`,
     });
     const clientAlloc = await executeCoinOperation(actorFromUser(agentNode), TEST_META, {
       targetUserId: clientNode.id,
@@ -312,7 +297,7 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
     expect(maskedUplineLeg?.isBalanceMasked).toBe(true);
     expect(maskedUplineLeg?.bucketBalanceAfter).toBeNull();
 
-    await expect(getTransactionDetailForActor(actorFromUser(subB), txId)).rejects.toThrow(
+    await expect(getTransactionDetailForActor(actorFromUser(masterB), txId)).rejects.toThrow(
       FinanceForbiddenError
     );
 
@@ -336,7 +321,7 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
             },
             {
               accountScope: "USER",
-              accountUserId: subA.id,
+              accountUserId: masterNode.id,
               direction: "CREDIT",
               bucket: "COINS",
               amount: new Decimal("11"),

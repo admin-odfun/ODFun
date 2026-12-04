@@ -125,14 +125,13 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
     ).rejects.toThrow();
   });
 
-  it("verifies 6-level hierarchy isolation, direct-child creation, privilege escalation blocks & status revocation", async () => {
+  it("verifies 5-level hierarchy isolation, direct-child creation, privilege escalation blocks & status revocation", async () => {
     if (!dbAvailable) throw new Error("PostgreSQL must be running.");
 
-    const [masterAdmin, subA, subB, masterA, superA, agentA, playerA] = await Promise.all([
+    const [masterAdmin, masterA, masterB, superA, agentA, playerA] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } }),
-      prisma.user.findUniqueOrThrow({ where: { username: "subadmin_a" } }),
-      prisma.user.findUniqueOrThrow({ where: { username: "subadmin_b" } }),
       prisma.user.findUniqueOrThrow({ where: { username: "master_a" } }),
+      prisma.user.findUniqueOrThrow({ where: { username: "master_b" } }),
       prisma.user.findUniqueOrThrow({ where: { username: "superagent_a" } }),
       prisma.user.findUniqueOrThrow({ where: { username: "agent_a" } }),
       prisma.user.findUniqueOrThrow({ where: { username: "player_a" } }),
@@ -150,12 +149,12 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
       parentId: u.parentId,
     });
 
-    // Cross-branch isolation: subadmin_a CANNOT view or manage subadmin_b or master_a? Wait: subadmin_a CAN manage master_a, CANNOT view/manage subadmin_b!
-    expect(await canViewTargetUser(toActor(subA), masterA.id)).toBe(true);
-    expect(await canViewTargetUser(toActor(subA), playerA.id)).toBe(true);
-    expect(await canViewTargetUser(toActor(subA), subB.id)).toBe(false);
-    expect(await canManageTargetUser(toActor(subA), subB.id)).toBe(false);
-    expect(await canViewTargetUser(toActor(subB), playerA.id)).toBe(false);
+    // Cross-branch isolation: master_a CAN view superagent_a & player_a, CANNOT view/manage master_b
+    expect(await canViewTargetUser(toActor(masterA), superA.id)).toBe(true);
+    expect(await canViewTargetUser(toActor(masterA), playerA.id)).toBe(true);
+    expect(await canViewTargetUser(toActor(masterA), masterB.id)).toBe(false);
+    expect(await canManageTargetUser(toActor(masterA), masterB.id)).toBe(false);
+    expect(await canViewTargetUser(toActor(masterB), playerA.id)).toBe(false);
 
     // CLIENT cannot view other users or list downline
     expect(await canViewTargetUser(toActor(playerA), agentA.id)).toBe(false);
@@ -166,12 +165,12 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
     // Privilege escalation / skipped level creation blocked
     await expect(
       createDirectChildUser(
-        toActor(subA),
+        toActor(masterA),
         {
           username: `bad_${Date.now()}`,
           fullName: "Bad Role",
           password: "StrongPass123!",
-          role: "SUB_ADMIN",
+          role: "MASTER",
         },
         TEST_META
       )
@@ -206,7 +205,7 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
 
     // Downline visibility up the chain
     expect(await canViewTargetUser(toActor(superA), createdClient.id)).toBe(true);
-    expect(await canViewTargetUser(toActor(subB), createdClient.id)).toBe(false);
+    expect(await canViewTargetUser(toActor(masterB), createdClient.id)).toBe(false);
 
     // Suspending created client revokes active sessions
     const sess = await createAuthSession({ id: createdClient.id }, TEST_META);

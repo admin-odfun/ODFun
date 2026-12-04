@@ -33,18 +33,18 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.getByTestId("run-reconciliation-btn").click();
     await expect(page.getByText(/PASS \(0 discrepancies\)/)).toBeVisible();
 
-    // Allocate 1,000 of those coins to subadmin_a on /coins
+    // Allocate 1,000 of those coins directly to master_a on /coins
     await page.goto("/coins");
     const targetSelect = page.locator("#coin-target-select");
-    const subAVal = await targetSelect.locator("option", { hasText: "@subadmin_a" }).first().getAttribute("value");
-    await targetSelect.selectOption(subAVal!);
+    const masterAVal = await targetSelect.locator("option", { hasText: "@master_a" }).first().getAttribute("value");
+    await targetSelect.selectOption(masterAVal!);
     await page.fill("#coin-amount-input", "1000");
     await page.click("button[type='submit']");
     await page.getByTestId("confirm-coin-transfer-btn").click();
     await expect(page.getByTestId("coin-allocation-success")).toBeVisible();
   });
 
-  test("subadmin_a does NOT see Add Coins on /wallet, creates a direct-child MASTER with first-login change & filters/resets cleanly on mobile & desktop", async ({
+  test("master_a does NOT see Add Coins on /wallet, creates a direct-child SUPER_AGENT with first-login change & filters/resets cleanly on mobile & desktop", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -53,12 +53,12 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     const page = await context.newPage();
 
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_a");
+    await page.fill("input[name='identifier']", "master_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
-    // Verify subadmin_a CANNOT see Add Coins on /wallet
+    // Verify master_a CANNOT see Add Coins on /wallet
     await page.goto("/wallet");
     await expect(page.getByTestId("wallet-available-balance")).toBeVisible();
     await expect(page.getByTestId("open-add-coins-btn")).toHaveCount(0);
@@ -70,16 +70,16 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     ).toBe(false);
 
-    // Open Create User form -> verify only MASTER appears in role selector
+    // Open Create User form -> verify only SUPER_AGENT appears in role selector
     await page.getByTestId("toggle-create-user-btn").click();
     const roleOptions = await page.locator("#child-role-select option").allTextContents();
     expect(roleOptions).toHaveLength(1);
-    expect(roleOptions[0]).toMatch(/Master/i);
+    expect(roleOptions[0]).toMatch(/Super Agent/i);
 
-    const uniqueUser = `e2e_mst_${Date.now().toString().slice(-6)}`;
-    const initPwd = "MasterInitPass123!";
+    const uniqueUser = `e2e_sup_${Date.now().toString().slice(-6)}`;
+    const initPwd = "SuperInitPass123!";
     await page.fill("#child-username", uniqueUser);
-    await page.fill("#child-fullname", "E2E Created Master");
+    await page.fill("#child-fullname", "E2E Created Super Agent");
     await page.fill("#child-password", initPwd);
     await page.fill("#child-confirm-password", initPwd);
     await page.check("#child-must-change-pwd");
@@ -95,7 +95,7 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
 
     await page.getByRole("button", { name: /^Details$/i }).first().click();
     await expect(page.getByRole("heading", { name: "User Details" })).toBeVisible();
-    await expect(page.getByText("@subadmin_a").first()).toBeVisible();
+    await expect(page.getByText("@master_a").first()).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("button", { name: /Reset/i }).first().click();
@@ -113,22 +113,22 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.click("button[type='submit']");
     await page.waitForURL("**/settings/security?forcePasswordChange=1");
 
-    const updatedPwd = "UpdatedMasterPass123!";
+    const updatedPwd = "UpdatedSuperPass123!";
     await page.fill("#change-current-pwd", initPwd);
     await page.fill("#change-new-pwd", updatedPwd);
     await page.fill("#change-confirm-pwd", updatedPwd);
     await page.click("button:has-text('Update Password')");
     await expect(page.getByTestId("force-password-change-banner")).toHaveCount(0);
 
-    // Log back in as subadmin_a, suspend uniqueUser via Confirmation modal, verify suspended login rejected
+    // Log back in as master_a, suspend uniqueUser via Confirmation modal, verify suspended login rejected
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_a");
+    await page.fill("input[name='identifier']", "master_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
     await page.goto("/users");
     await page.getByTestId("users-search-input").fill(uniqueUser);

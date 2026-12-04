@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
-import { Banknote, Coins, GitFork, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import { Banknote, Coins, GitFork, Percent, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
 import { CoinAmount } from "@/components/brand/CoinIcon";
 import {
   CricketBallSvg,
@@ -26,6 +26,7 @@ export function RoleDashboardView({
   coinsReceived = "0.0000",
   coinsAllocated = "0.0000",
   coinsUsed = "0.0000",
+  plSharePct = "0.00",
 }: {
   role: UserRole;
   username: string;
@@ -38,6 +39,7 @@ export function RoleDashboardView({
   coinsReceived?: string;
   coinsAllocated?: string;
   coinsUsed?: string;
+  plSharePct?: string;
 }) {
   const dict = dictionaries[locale];
   const childRole = getAllowedChildRole(role);
@@ -151,6 +153,12 @@ export function RoleDashboardView({
                 <p className="mt-1 text-xs text-slate-500">
                   Strict branch isolation enforced on server
                 </p>
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
+                  <span className="font-semibold text-slate-600">P&L Share Config:</span>
+                  <Link href="/pl-shares" className="font-black text-[#0D47A1] hover:underline">
+                    {plSharePct}%
+                  </Link>
+                </div>
               </CardContent>
             </Card>
           </>
@@ -210,6 +218,13 @@ export function RoleDashboardView({
               >
                 <ScrollText className="h-4 w-4" />
                 Ledger / खाता
+              </Link>
+              <Link
+                href="/pl-shares"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-bold text-[#06122E] hover:bg-amber-100"
+              >
+                <Percent className="h-4 w-4 text-amber-700" />
+                P&amp;L Share ({plSharePct}%)
               </Link>
             </CardContent>
           </Card>

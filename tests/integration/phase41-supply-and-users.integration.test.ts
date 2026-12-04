@@ -66,7 +66,7 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
     if (!dbAvailable) throw new Error("PostgreSQL must be running.");
 
     const master = await prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } });
-    const subA = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_a" } });
+    const masterA = await prisma.user.findUniqueOrThrow({ where: { username: "master_a" } });
     const playerA = await prisma.user.findUniqueOrThrow({ where: { username: "player_a" } });
     const suffix = Date.now().toString().slice(-6);
 
@@ -76,7 +76,7 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
 
     // Non-MASTER_ADMIN rejected
     await expect(
-      executeCoinSupply(actorFromUser(subA), TEST_META, {
+      executeCoinSupply(actorFromUser(masterA), TEST_META, {
         amount: "5000",
         idempotencyKey: `p41-unauth-${suffix}`,
       })
@@ -136,9 +136,9 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
     );
     expect(conc).toHaveLength(4);
 
-    // Master Admin allocates newly supplied coins down to subA cleanly
+    // Master Admin allocates newly supplied coins down directly to masterA cleanly
     const allocRes = await executeCoinOperation(actorFromUser(master), TEST_META, {
-      targetUserId: subA.id,
+      targetUserId: masterA.id,
       amount: "250",
       remarks: "Allocated from supplied liquidity",
       idempotencyKey: `p41-alloc-${suffix}`,
@@ -176,28 +176,23 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
     expect(recon.summary.treasuryNetIssued).toBe(recon.summary.totalUserHoldings);
   });
 
-  it("creates full 5-tier user chain with Argon2id hashes, enforces RBAC/duplicate rules, suspends sessions & completes reset", async () => {
+  it("creates full 4-tier downline user chain under MASTER_ADMIN with Argon2id hashes, enforces RBAC/duplicate rules, suspends sessions & completes reset", async () => {
     if (!dbAvailable) throw new Error("PostgreSQL must be running.");
 
     const master = await prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } });
-    const subB = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_b" } });
+    const masterB = await prisma.user.findUniqueOrThrow({ where: { username: "master_b" } });
     const suffix = Date.now().toString().slice(-6);
     const initialPwd = "InitUserPass123!";
 
-    const sub = await createDirectChildUser(
+    const mst = await createDirectChildUser(
       actorFromUser(master),
       {
-        username: `u41_sub_${suffix}`,
-        fullName: "U41 SubAdmin",
+        username: `u41_mst_${suffix}`,
+        fullName: "U41 Master",
         password: initialPwd,
-        role: "SUB_ADMIN" as UserRole,
+        role: "MASTER",
         mustChangePassword: true,
       },
-      TEST_META
-    );
-    const mst = await createDirectChildUser(
-      actorFromUser(sub),
-      { username: `u41_mst_${suffix}`, fullName: "U41 Master", password: initialPwd, role: "MASTER" },
       TEST_META
     );
     const sup = await createDirectChildUser(
@@ -238,13 +233,13 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
     await expect(
       createDirectChildUser(
         actorFromUser(master),
-        { username: `u41_sub_${suffix}`, fullName: "Dup", password: initialPwd, role: "SUB_ADMIN" },
+        { username: `u41_mst_${suffix}`, fullName: "Dup", password: initialPwd, role: "MASTER" },
         TEST_META
       )
     ).rejects.toMatchObject({ code: "P2002" });
 
     // Stored credential is Argon2id hash (never plaintext) & respects mustChangePassword
-    const cred = await prisma.userCredential.findUniqueOrThrow({ where: { userId: sub.id } });
+    const cred = await prisma.userCredential.findUniqueOrThrow({ where: { userId: mst.id } });
     expect(cred.passwordHash).not.toBe(initialPwd);
     expect(cred.passwordHash.startsWith("$argon2id$")).toBe(true);
     expect(verifyPasswordArgon2id(initialPwd, cred.passwordHash)).toBe(true);
@@ -252,22 +247,22 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
 
     // Cross-branch status mutation blocked
     await expect(
-      updateDescendantStatus(actorFromUser(subB), mst.id, "SUSPENDED", TEST_META)
+      updateDescendantStatus(actorFromUser(masterB), sup.id, "SUSPENDED", TEST_META)
     ).rejects.toThrow(HierarchyForbiddenError);
 
     // Password reset completes & revokes old sessions; suspended user session revoked
-    const sess = await createAuthSession({ id: mst.id }, TEST_META);
+    const sess = await createAuthSession({ id: sup.id }, TEST_META);
     expect(await getAuthenticatedActorFromToken(sess.rawToken)).not.toBeNull();
 
     const { createPasswordResetRequest } = await import("@/server/auth/password-reset");
-    const reqReset = await createPasswordResetRequest(mst.username, TEST_META);
+    const reqReset = await createPasswordResetRequest(sup.username, TEST_META);
     expect(reqReset.tokenCreated).toBe(true);
     const done = await completePasswordReset(reqReset.rawToken!, "ResetStrongPass123!", TEST_META);
     expect(done.success).toBe(true);
     expect(await getAuthenticatedActorFromToken(sess.rawToken)).toBeNull();
 
-    await updateDescendantStatus(actorFromUser(sub), mst.id, "SUSPENDED", TEST_META);
-    const mstRow = await prisma.user.findUniqueOrThrow({ where: { id: mst.id } });
-    expect(mstRow.status).toBe("SUSPENDED");
+    await updateDescendantStatus(actorFromUser(mst), sup.id, "SUSPENDED", TEST_META);
+    const supRow = await prisma.user.findUniqueOrThrow({ where: { id: sup.id } });
+    expect(supRow.status).toBe("SUSPENDED");
   });
 });

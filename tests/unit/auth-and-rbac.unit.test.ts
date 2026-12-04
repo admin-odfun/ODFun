@@ -105,11 +105,13 @@ describe("Phase 3 Unit Tests — Security, Crypto, Hierarchy & Precision", () =>
     expect((sanitized.nested as Record<string, unknown>).role).toBe("AGENT");
   });
 
-  it("enforces exact 6-level hierarchy ordering and dashboard routes", () => {
+  it("enforces exact 5-level hierarchy ordering and dashboard routes without SUB_ADMIN", () => {
     expect(ROLE_LEVEL.MASTER_ADMIN).toBe(0);
-    expect(ROLE_LEVEL.CLIENT).toBe(5);
-    expect(getAllowedChildRole("MASTER_ADMIN")).toBe("SUB_ADMIN");
-    expect(getAllowedChildRole("SUB_ADMIN")).toBe("MASTER");
+    expect(ROLE_LEVEL.MASTER).toBe(1);
+    expect(ROLE_LEVEL.SUPER_AGENT).toBe(2);
+    expect(ROLE_LEVEL.AGENT).toBe(3);
+    expect(ROLE_LEVEL.CLIENT).toBe(4);
+    expect(getAllowedChildRole("MASTER_ADMIN")).toBe("MASTER");
     expect(getAllowedChildRole("MASTER")).toBe("SUPER_AGENT");
     expect(getAllowedChildRole("SUPER_AGENT")).toBe("AGENT");
     expect(getAllowedChildRole("AGENT")).toBe("CLIENT");

@@ -21,7 +21,7 @@ flowchart TB
 ### 2.1 Master Admin (`/admin/*`)
 - **Desktop Sidebar / Mobile Drawer:**
   1. `Dashboard / डैशबोर्ड` (`/admin/dashboard`)
-  2. `Sub Admins / सब-एडमिन` (`/users?role=SUB_ADMIN`)
+  2. `Masters / मास्टर` (`/users?role=MASTER`)
   3. `Hierarchy Tree / नेटवर्क ट्री` (`/hierarchy`)
   4. `Coins & Wallet / कॉइन्स` (`/coins`)
   5. `Markets & Bets / मैच व सेशन` (`/markets`)
@@ -32,7 +32,7 @@ flowchart TB
   10. `Security / सुरक्षा` (`/settings/security`)
 - **Mobile Bottom Bar (5 Primary Tabs):** `Home`, `Users`, `Coins`, `Markets`, `More (Drawer)`
 
-### 2.2 Sub Admin (`/sub-admin/*`), Master (`/master/*`), Super Agent (`/super-agent/*`)
+### 2.2 Master (`/master/*`), Super Agent (`/super-agent/*`)
 - **Desktop Sidebar / Mobile Drawer:**
   1. `Dashboard / डैशबोर्ड`
   2. `Downline Users / डाउनलाइन` (`/users`)

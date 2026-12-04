@@ -54,7 +54,7 @@ function makeActor(role: UserRole, userId = `user-${role.toLowerCase()}`): Authe
   };
 }
 
-describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 6 Roles)", () => {
+describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 5 Roles)", () => {
   beforeEach(() => {
     mockActorRef.current = null;
     mockHierarchyPath.mockReset();
@@ -109,10 +109,9 @@ describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 6 Roles)", () => {
 
   it.each<[UserRole, UserRole]>([
     ["MASTER_ADMIN", "MASTER_ADMIN"],
-    ["MASTER_ADMIN", "MASTER"],
-    ["SUB_ADMIN", "SUB_ADMIN"],
-    ["SUB_ADMIN", "AGENT"],
-    ["MASTER", "SUB_ADMIN"],
+    ["MASTER_ADMIN", "SUPER_AGENT"],
+    ["MASTER_ADMIN", "AGENT"],
+    ["MASTER", "MASTER"],
     ["MASTER", "CLIENT"],
     ["SUPER_AGENT", "MASTER"],
     ["SUPER_AGENT", "CLIENT"],
@@ -137,7 +136,7 @@ describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 6 Roles)", () => {
     expect(json.error.code).toBe("ROLE_ESCALATION_FORBIDDEN");
   });
 
-  it.each<UserRole>(["SUB_ADMIN", "MASTER", "SUPER_AGENT", "AGENT"])(
+  it.each<UserRole>(["MASTER", "SUPER_AGENT", "AGENT"])(
     "returns 403 BRANCH_FORBIDDEN when %s attempts cross-branch read or status mutation",
     async (role) => {
       mockActorRef.current = makeActor(role);

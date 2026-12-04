@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/(admin|sub-admin|master|super-agent|agent|player|users|hierarchy|settings)(.*)",
+        source: "/(admin|master|super-agent|agent|player|pl-shares|users|hierarchy|settings)(.*)",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],

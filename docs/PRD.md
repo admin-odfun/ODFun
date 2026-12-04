@@ -20,12 +20,11 @@
 
 ## 2. User Personas & Hierarchy
 
-1. **Master Admin:** Platform owner/root operator. System-wide visibility, configures Sub Admins, top-level Coins, P&L share entitlements, Commission entitlements, global audit & reconciliation.
-2. **Sub Admin:** Regional/top-tier partner created by Master Admin. Manages Masters, allocates Coins, distributes permitted P&L share and Commission entitlements.
-3. **Master:** Mid-tier operator under Sub Admin. Manages Super Agents, tracks branch Coins, P&L, and commissions.
-4. **Super Agent:** Manages Agents under their branch, monitors Agent performance, receivables/payables, and commissions.
-5. **Agent:** Directly onboards and manages Clients/Players, allocates/collects Coins, views Player bets, commissions, and cash settlements.
-6. **Client / Player:** End user who holds a Player Wallet, places Match/Session/Casino bets, views wallet balance, bet history, and personal ledger/statement.
+1. **Master Admin:** Platform owner/root operator. System-wide visibility, configures Masters, top-level Coins, P&L share entitlements, Commission entitlements, global audit & reconciliation.
+2. **Master:** Regional/top-tier operator under Master Admin. Manages Super Agents, tracks branch Coins, P&L, and commissions.
+3. **Super Agent:** Manages Agents under their branch, monitors Agent performance, receivables/payables, and commissions.
+4. **Agent:** Directly onboards and manages Clients/Players, allocates/collects Coins, views Player bets, commissions, and cash settlements.
+5. **Client / Player:** End user who holds a Player Wallet, places Match/Session/Casino bets, views wallet balance, bet history, and personal ledger/statement.
 
 *(Details in [USER-ROLES.md](./USER-ROLES.md).)*
 

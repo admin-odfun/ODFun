@@ -8,11 +8,11 @@ export default function robots(): MetadataRoute.Robots {
         allow: ["/", "/login"],
         disallow: [
           "/admin/",
-          "/sub-admin/",
           "/master/",
           "/super-agent/",
           "/agent/",
           "/player/",
+          "/pl-shares",
           "/users",
           "/hierarchy",
           "/settings",

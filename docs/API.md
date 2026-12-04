@@ -74,8 +74,9 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 ### 2.5 Share & Commission Configuration (`/api/v1/shares`, `/api/v1/commissions`)
 | Method | Path | Purpose | Access |
 |---|---|---|---|
-| `GET` | `/shares/:userId` | View effective cumulative & differential P&L share % | Direct Parent / Ancestor / Self |
-| `PATCH` | `/shares/:userId` | Update direct child's P&L share % (`0 <= child <= parent`) | Direct Parent (Master Admin → Super Agent) |
+| `GET` | `/shares` | View actor effective P&L share %, configurable direct children & audit trail | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) |
+| `GET` | `/shares/:userId` | View effective P&L share %, version history & audit trail | Direct Parent / Ancestor / Self |
+| `PATCH` | `/shares/:userId` | Update direct child's P&L share % (`0 <= child <= parent`, `>= downline`) | Direct Parent (`MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`) |
 | `GET` | `/commissions/:userId` | View Match, Session, and Casino commission entitlements | Direct Parent / Ancestor / Self |
 | `PATCH` | `/commissions/:userId` | Update direct child's Match / Session / Casino commission % (`<= own`) | Direct Parent (Master Admin → Super Agent) |
 | `GET` | `/commissions/statements` | Separate Match Commission, Session Commission & Casino statements | Master Admin → Agent |

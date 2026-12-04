@@ -9,7 +9,6 @@ datasource db {
 
 enum UserRole {
   MASTER_ADMIN
-  SUB_ADMIN
   MASTER
   SUPER_AGENT
   AGENT
@@ -155,6 +154,9 @@ model User {
   parentId        String?    @map("parent_id") @db.Uuid
   status          UserStatus @default(ACTIVE)
   preferredLocale String     @default("hi-en") @map("preferred_locale") @db.VarChar(10)
+  isArchived      Boolean    @default(false) @map("is_archived")
+  archivedAt      DateTime?  @map("archived_at") @db.Timestamptz(6)
+  archivedReason  String?    @map("archived_reason") @db.VarChar(255)
   createdBy       String?    @map("created_by") @db.Uuid
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -194,10 +196,32 @@ model User {
   idempotencyRecords           IdempotencyRecord[]
   auditLogs                    AuditLog[]
   createdFinancialTransactions FinancialTransaction[]   @relation("FinancialTransactionCreator")
+  legacySubAdminArchive        LegacySubAdminArchive?
 
   @@index([parentId])
   @@index([role, status])
+  @@index([isArchived, role, status])
   @@map("users")
+}
+
+model LegacySubAdminArchive {
+  id                      String   @id @default(uuid()) @db.Uuid
+  legacyUserId            String   @unique @map("legacy_user_id") @db.Uuid
+  originalUsername        String   @map("original_username") @db.VarChar(64)
+  originalFullName        String   @map("original_full_name") @db.VarChar(120)
+  originalParentId        String?  @map("original_parent_id") @db.Uuid
+  originalRole            String   @default("SUB_ADMIN") @map("original_role") @db.VarChar(32)
+  originalStatus          String   @map("original_status") @db.VarChar(32)
+  availableCoinsAtArchive Decimal  @default(0) @map("available_coins_at_archive") @db.Decimal(18, 4)
+  cashNetAtArchive        Decimal  @default(0) @map("cash_net_at_archive") @db.Decimal(18, 4)
+  reparentedChildrenCount Int      @default(0) @map("reparented_children_count")
+  reparentedChildrenIds   Json     @map("reparented_children_ids")
+  migrationBatchId        String   @map("migration_batch_id") @db.VarChar(64)
+  archivedAt              DateTime @default(now()) @map("archived_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [legacyUserId], references: [id], onDelete: Restrict)
+
+  @@map("legacy_sub_admin_archives")
 }
 
 model UserHierarchyPath {

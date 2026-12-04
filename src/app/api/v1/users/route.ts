@@ -35,7 +35,6 @@ const createUserSchema = z
 export async function GET(request: Request): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",
@@ -77,7 +76,6 @@ export async function GET(request: Request): Promise<NextResponse> {
 export async function POST(request: Request): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",

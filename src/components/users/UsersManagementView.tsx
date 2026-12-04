@@ -26,7 +26,6 @@ import { Badge, Input, Label } from "@/components/ui/primitives";
 
 const ALL_ROLES_ORDERED: UserRole[] = [
   "MASTER_ADMIN",
-  "SUB_ADMIN",
   "MASTER",
   "SUPER_AGENT",
   "AGENT",
@@ -67,6 +66,10 @@ interface UserDetailPayload {
     walletBalance: string;
     exposureLocked: string;
   } | null;
+  entitlements?: Array<{
+    plSharePct: string;
+    effectiveFrom: string;
+  }>;
 }
 
 export function UsersManagementView({
@@ -854,17 +857,35 @@ export function UsersManagementView({
                         />
                       </div>
                     )}
+                    {detailUser.role !== "CLIENT" && (
+                      <div className="flex justify-between">
+                        <span className="font-bold text-slate-700">Configured P&amp;L Share</span>
+                        <span className="font-black text-[#06122E]">
+                          {Number(detailUser.entitlements?.[0]?.plSharePct ?? 0).toFixed(2)}%
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
                     {detailUser.parent?.username === actorUsername &&
                       detailUser.status === "ACTIVE" && (
-                        <Link
-                          href={`/coins?target=${detailUser.id}`}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-3.5 text-xs font-extrabold text-[#06122E] hover:brightness-95"
-                        >
-                          <Coins className="h-3.5 w-3.5" />
-                          Transfer Coins
-                        </Link>
+                        <>
+                          <Link
+                            href={`/coins?target=${detailUser.id}`}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-3.5 text-xs font-extrabold text-[#06122E] hover:brightness-95"
+                          >
+                            <Coins className="h-3.5 w-3.5" />
+                            {isHi ? "Transfer Coins / कॉइन भेजें" : "Transfer Coins"}
+                          </Link>
+                          {detailUser.role !== "CLIENT" && (
+                            <Link
+                              href="/pl-shares"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-[#06122E] hover:bg-slate-50"
+                            >
+                              {isHi ? "P&L Share सेट करें" : "Configure P&L Share"}
+                            </Link>
+                          )}
+                        </>
                       )}
                     <Button type="button" variant="outline" onClick={() => setDetailUser(null)}>
                       Close

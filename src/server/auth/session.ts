@@ -127,6 +127,7 @@ export async function getAuthenticatedActorFromToken(
           fullName: true,
           role: true,
           status: true,
+          isArchived: true,
           preferredLocale: true,
           parentId: true,
           credential: {
@@ -152,7 +153,7 @@ export async function getAuthenticatedActorFromToken(
     // DB revokedAt remains authoritative if Redis is offline
   }
 
-  if (session.user.status === "SUSPENDED" || session.user.status === "LOCKED") {
+  if (session.user.isArchived || session.user.status === "SUSPENDED" || session.user.status === "LOCKED") {
     return null;
   }
 

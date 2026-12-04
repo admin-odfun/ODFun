@@ -100,10 +100,10 @@ test.describe("OD Fun Phase 4.2 — Cash Transaction Engine, Opposite Perspectiv
     const page = await context.newPage();
 
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_a");
+    await page.fill("input[name='identifier']", "master_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
     await page.goto("/cash-transactions/new");
     expect(
@@ -112,11 +112,11 @@ test.describe("OD Fun Phase 4.2 — Cash Transaction Engine, Opposite Perspectiv
 
     await page.getByTestId("cash-type-received").click();
     const childSelect = page.getByTestId("cash-counterparty-select");
-    const masterVal = await childSelect
-      .locator("option", { hasText: "@master_a" })
+    const superVal = await childSelect
+      .locator("option", { hasText: "@superagent_a" })
       .first()
       .getAttribute("value");
-    await childSelect.selectOption(masterVal!);
+    await childSelect.selectOption(superVal!);
 
     await page.getByTestId("cash-amount-input").fill("2500");
     await page.getByTestId("cash-method-select").selectOption("BANK_TRANSFER");
@@ -138,15 +138,15 @@ test.describe("OD Fun Phase 4.2 — Cash Transaction Engine, Opposite Perspectiv
     await page.getByTestId("cash-method-filter").selectOption("BANK_TRANSFER");
     await expect(page.locator(`text=${sharedRef} >> visible=true`).first()).toBeVisible();
 
-    // Branch B isolation check against Master A's userId cash summary
+    // Branch B isolation check against Master A transaction
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_b");
+    await page.fill("input[name='identifier']", "master_b");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
     const branchForbiddenStatus = await page.evaluate(async (ref) => {
       const res = await fetch(`/api/v1/cash/transactions/${encodeURIComponent(ref)}`);

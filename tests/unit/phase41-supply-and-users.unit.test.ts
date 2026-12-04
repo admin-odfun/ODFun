@@ -103,7 +103,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
       (await supplyDetailGet(req, { params: Promise.resolve({ transactionId: UUID_2 }) })).status
     ).toBe(401);
 
-    for (const nonMasterRole of ["SUB_ADMIN", "MASTER", "SUPER_AGENT", "AGENT", "CLIENT"] as UserRole[]) {
+    for (const nonMasterRole of ["MASTER", "SUPER_AGENT", "AGENT", "CLIENT"] as UserRole[]) {
       mockActorRef.current = makeActor(nonMasterRole);
       expect((await supplyGet(req)).status).toBe(403);
       expect(
@@ -216,7 +216,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
 
   it("enforces direct-child user creation matrix, confirmPassword validation, duplicate 409 & password reset RBAC", async () => {
     // Mismatched confirmPassword rejected at API Zod layer
-    mockActorRef.current = makeActor("SUB_ADMIN", UUID_1);
+    mockActorRef.current = makeActor("MASTER_ADMIN", UUID_1);
     const mismatchRes = await usersPost(
       new Request("http://localhost/api/v1/users", {
         method: "POST",
@@ -233,7 +233,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
     expect(mismatchRes.status).toBe(400);
 
     // Skip-level role rejected (403 ROLE_ESCALATION_FORBIDDEN) across every parent tier
-    for (const parentRole of ["MASTER_ADMIN", "SUB_ADMIN", "MASTER", "SUPER_AGENT", "AGENT"] as UserRole[]) {
+    for (const parentRole of ["MASTER_ADMIN", "MASTER", "SUPER_AGENT", "AGENT"] as UserRole[]) {
       mockActorRef.current = makeActor(parentRole, UUID_1);
       const allowedChild = DIRECT_CHILD_ROLE[parentRole];
       const forbiddenRole: UserRole = allowedChild === "CLIENT" ? "MASTER_ADMIN" : "CLIENT";
@@ -255,7 +255,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
     }
 
     // Duplicate username returns 409
-    mockActorRef.current = makeActor("SUB_ADMIN", UUID_1);
+    mockActorRef.current = makeActor("MASTER_ADMIN", UUID_1);
     mockTransactionFn.mockRejectedValueOnce({ code: "P2002" });
     const dupRes = await usersPost(
       new Request("http://localhost/api/v1/users", {
@@ -285,7 +285,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
       ).status
     ).toBe(403);
 
-    mockActorRef.current = makeActor("SUB_ADMIN", UUID_1);
+    mockActorRef.current = makeActor("MASTER", UUID_1);
     mockHierarchyPathFindUnique.mockResolvedValueOnce(null);
     expect(
       (

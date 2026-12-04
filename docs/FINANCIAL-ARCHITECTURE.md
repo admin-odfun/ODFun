@@ -46,13 +46,12 @@ sequenceDiagram
 ### 2.2 Differential P&L Share Calculation Flow
 Suppose a Player settles a bet resulting in Player Net Outcome $P$ (if Player loses ₹1,000, Player P&L = `-1000`, House/Upline Gross Profit = `+1000`; if Player wins ₹1,000, Player P&L = `+1000`, House/Upline Gross Loss = `-1000`):
 
-1. Load hierarchy chain from Player's `Agent` up to `Master Admin` (`Agent → Super Agent → Master → Sub Admin → Master Admin`), using the **entitlement snapshot** applicable to the bet.
-2. Compute each node's **differential share**:
+1. Load hierarchy chain from Player's `Agent` up to `Master Admin` (`Agent → Super Agent → Master → Master Admin`), using the approved entitlement policy *(pending settlement formula confirmation)*.
+2. Illustrative differential example once confirmed:
    - $R_{\text{Agent}} = E_{\text{Agent}}$
    - $R_{\text{SuperAgent}} = E_{\text{SuperAgent}} - E_{\text{Agent}}$
    - $R_{\text{Master}} = E_{\text{Master}} - E_{\text{SuperAgent}}$
-   - $R_{\text{SubAdmin}} = E_{\text{SubAdmin}} - E_{\text{Master}}$
-   - $R_{\text{MasterAdmin}} = 100\% - E_{\text{SubAdmin}}$
+   - $R_{\text{MasterAdmin}} = 100\% - E_{\text{Master}}$
 3. Verify invariant:
    $$\sum_{i} R_i = 100.0000\%$$
 4. Allocate $\text{ShareAmount}_i = (-P) \times \frac{R_i}{100}$ (with deterministic remainder handling on the last cent so sum of rounded shares equals exact $-P$).
@@ -122,7 +121,7 @@ Automated reconciliation job verifies:
 
 ## Phase 4.1 Update — Master Admin Manual Coin Supply (`COIN_SUPPLY`)
 
-- **Q2 Resolution (Master Admin Coin Supply)**: Confirmed exclusive `MASTER_ADMIN` manual Coin Supply (`COIN_SUPPLY`). Only `MASTER_ADMIN` can mint Coins into their own wallet via `POST /api/v1/coins/supply`. All other roles (`SUB_ADMIN..CLIENT`) receive `403 FORBIDDEN`.
+- **Q2 Resolution (Master Admin Coin Supply)**: Confirmed exclusive `MASTER_ADMIN` manual Coin Supply (`COIN_SUPPLY`). Only `MASTER_ADMIN` can mint Coins into their own wallet via `POST /api/v1/coins/supply`. All other downstream roles (`MASTER..CLIENT`) receive `403 FORBIDDEN`.
 - **Accounting Treatment**:
   - Posts a balanced `FinancialTransaction` (`category = 'COIN_SUPPLY'`, ref prefix `TXN-SUP-...`, `idempotencyKey`) with two immutable `LedgerEntry` lines:
     1. `SYSTEM_TREASURY` (`account_scope = 'SYSTEM_TREASURY'`, `account_user_id = NULL`) — `DEBIT` (`COINS`)

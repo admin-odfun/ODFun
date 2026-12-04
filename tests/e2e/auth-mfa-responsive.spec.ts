@@ -31,10 +31,10 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
 
     // Navigate to Users & Hierarchy
     await page.goto("/users");
-    await page.getByTestId("users-search-input").fill("subadmin_a");
-    await expect(page.locator("text=subadmin_a >> visible=true").first()).toBeVisible();
-    await page.getByTestId("users-search-input").fill("subadmin_b");
-    await expect(page.locator("text=subadmin_b >> visible=true").first()).toBeVisible();
+    await page.getByTestId("users-search-input").fill("master_a");
+    await expect(page.locator("text=master_a >> visible=true").first()).toBeVisible();
+    await page.getByTestId("users-search-input").fill("master_b");
+    await expect(page.locator("text=master_b >> visible=true").first()).toBeVisible();
 
     await page.goto("/hierarchy");
     await expect(page.getByText("Scoped Nodes")).toBeVisible();
@@ -86,40 +86,40 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
   test("RBAC enforces cross-branch isolation (HTTP 403) and role dashboard isolation", async ({
     page,
   }) => {
-    // Login as subadmin_a
+    // Login as master_a (top downline tier under MASTER_ADMIN)
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_a");
+    await page.fill("input[name='identifier']", "master_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
-    // Visiting /admin/dashboard redirects to own /sub-admin/dashboard
+    // Visiting /admin/dashboard redirects to own /master/dashboard
     await page.goto("/admin/dashboard");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
-    // On /users, subadmin_a sees master_a (downline) but NEVER subadmin_b (sibling branch)
+    // On /users, master_a sees superagent_a (downline) but NEVER master_b (sibling branch)
     await page.goto("/users");
     await expect(page.getByTestId("users-search-input")).toBeVisible();
-    await expect(page.getByText("subadmin_b")).toHaveCount(0);
-    await page.getByTestId("users-search-input").fill("master_a");
-    await expect(page.locator("text=master_a >> visible=true").first()).toBeVisible();
-    const searchSubadminB = page.waitForResponse(
-      (res) => res.url().includes("/api/v1/users") && res.url().includes("search=subadmin_b")
+    await expect(page.getByText("master_b")).toHaveCount(0);
+    await page.getByTestId("users-search-input").fill("superagent_a");
+    await expect(page.locator("text=superagent_a >> visible=true").first()).toBeVisible();
+    const searchMasterB = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/users") && res.url().includes("search=master_b")
     );
-    await page.getByTestId("users-search-input").fill("subadmin_b");
-    await searchSubadminB;
-    await expect(page.getByText("subadmin_b")).toHaveCount(0);
+    await page.getByTestId("users-search-input").fill("master_b");
+    await searchMasterB;
+    await expect(page.getByText("master_b")).toHaveCount(0);
 
-    // Direct API check: privilege escalation (trying to create SUB_ADMIN as SUB_ADMIN) -> 403
+    // Direct API check: privilege escalation (trying to create MASTER as MASTER) -> 403
     const escStatus = await page.evaluate(async (pwd) => {
       const res = await fetch("/api/v1/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: "illegal_sub",
-          fullName: "Illegal Sub",
+          username: "illegal_mst",
+          fullName: "Illegal Master",
           password: pwd,
-          role: "SUB_ADMIN",
+          role: "MASTER",
         }),
       });
       return res.status;

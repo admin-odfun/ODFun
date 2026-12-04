@@ -69,8 +69,8 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
     if (!dbAvailable) throw new Error("PostgreSQL must be running.");
 
     const masterAdmin = await prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } });
-    const subA = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_a" } });
-    const subB = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_b" } });
+    const masterA = await prisma.user.findUniqueOrThrow({ where: { username: "master_a" } });
+    const masterB = await prisma.user.findUniqueOrThrow({ where: { username: "master_b" } });
     const superA = await prisma.user.findUniqueOrThrow({ where: { username: "superagent_a" } });
     const agentA = await prisma.user.findUniqueOrThrow({ where: { username: "agent_a" } });
     const playerA = await prisma.user.findUniqueOrThrow({ where: { username: "player_a" } });
@@ -191,13 +191,13 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
 
     // Cross-branch & unauthorized checks
     await expect(
-      getCashTransactionDetailForActor(actorFromUser(subB), sharedTx.id)
+      getCashTransactionDetailForActor(actorFromUser(masterB), sharedTx.id)
     ).rejects.toThrow(FinanceForbiddenError);
     await expect(
       getCashTransactionDetailForActor(actorFromUser(playerA), sharedTx.id)
     ).rejects.toThrow(FinanceForbiddenError);
     await expect(
-      createCashTransaction(actorFromUser(subA), TEST_META, {
+      createCashTransaction(actorFromUser(masterA), TEST_META, {
         perspectiveType: "CASH_PAID",
         counterpartyUserId: agentA.id, // Skip-level forbidden!
         amount: "100",
@@ -222,7 +222,7 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
       idempotencyKey: `p42-sup-sep-${suffix}`,
     });
     await executeCoinOperation(actorFromUser(masterAdmin), TEST_META, {
-      targetUserId: subA.id,
+      targetUserId: masterA.id,
       amount: "100",
       direction: "ALLOCATE",
       idempotencyKey: `p42-alloc-sep-${suffix}`,
@@ -264,7 +264,7 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
   it("handles concurrent Cash writes cleanly and rejects suspended account or invalid inputs safely", async () => {
     if (!dbAvailable) throw new Error("PostgreSQL must be running.");
 
-    const subA = await prisma.user.findUniqueOrThrow({ where: { username: "subadmin_a" } });
+    const masterAdmin = await prisma.user.findUniqueOrThrow({ where: { username: "masteradmin" } });
     const masterA = await prisma.user.findUniqueOrThrow({ where: { username: "master_a" } });
     const suffix = Date.now().toString().slice(-6);
 
@@ -275,7 +275,7 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
       [1, 2, 3, 4].map((idx) =>
         createCashTransaction(actorFromUser(masterA), TEST_META, {
           perspectiveType: "CASH_PAID",
-          counterpartyUserId: subA.id,
+          counterpartyUserId: masterAdmin.id,
           amount: "250.0000",
           paymentMethod: idx % 2 === 0 ? "BANK_TRANSFER" : "CASH",
           idempotencyKey: `p42-conc-${suffix}-${idx}`,
@@ -295,7 +295,7 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
     await expect(
       createCashTransaction(actorFromUser(masterA), TEST_META, {
         perspectiveType: "CASH_PAID",
-        counterpartyUserId: subA.id,
+        counterpartyUserId: masterAdmin.id,
         amount: "-100",
         paymentMethod: "CASH",
         idempotencyKey: `p42-neg-${suffix}`,
@@ -306,7 +306,7 @@ describe("Phase 4.2 Integration Tests — Shared Cash Ledger, Opposite Perspecti
     await prisma.user.update({ where: { id: masterA.id }, data: { status: "SUSPENDED" } });
     try {
       await expect(
-        createCashTransaction(actorFromUser(subA), TEST_META, {
+        createCashTransaction(actorFromUser(masterAdmin), TEST_META, {
           perspectiveType: "CASH_RECEIVED",
           counterpartyUserId: masterA.id,
           amount: "100",

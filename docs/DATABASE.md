@@ -50,7 +50,8 @@ erDiagram
   - `email` (`VARCHAR(255)`, `UNIQUE`, NULLABLE — if non-email username login or Google Sign-In)
   - `phone` (`VARCHAR(20)`, NULLABLE)
   - `full_name` (`VARCHAR(120)`, NOT NULL)
-  - `role` (`ENUM`: `MASTER_ADMIN`, `SUB_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT`, `CLIENT`)
+  - `role` (`ENUM`: `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT`, `CLIENT`)
+  - `is_archived`, `archived_at`, `archived_reason` (added in Phase 4.3 for frozen legacy records)
   - `parent_id` (`UUID`, FK -> `users.id`, NULLABLE only for `MASTER_ADMIN`)
   - `status` (`ENUM`: `ACTIVE`, `SUSPENDED`, `LOCKED`, `BET_LOCKED`)
   - `preferred_locale` (`VARCHAR(10)`, default `'hi-en'`)
@@ -82,6 +83,8 @@ erDiagram
   - `effective_from` (`TIMESTAMPTZ`)
   - `effective_to` (`TIMESTAMPTZ`, NULLABLE for current active row)
   - `configured_by` (`UUID`, FK -> `users.id`)
+
+- **`legacy_sub_admin_archives`** (Added in Phase 4.3 non-destructive migration): preserves snapshot (`legacy_user_id`, `original_username`, `original_parent_id`, `available_coins_at_archive`, `cash_net_at_archive`, `reparented_children_ids`) when archiving legacy `SUB_ADMIN` records while reparenting direct `MASTER` children under `MASTER_ADMIN`.
 
 ### 3.4 Accounts & Pairwise Balances (Single Source of Truth)
 *(See [ARCHITECTURE-DECISIONS.md](./ARCHITECTURE-DECISIONS.md) ADR-003 and [DATABASE-ERD.md](./DATABASE-ERD.md).)*

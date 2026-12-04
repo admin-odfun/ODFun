@@ -32,7 +32,7 @@ Each record stores:
 ### Immutability & Privacy Rules
 - Database trigger forbids `UPDATE` and `DELETE` on `audit_logs`.
 - Passwords, password hashes, TOTP secrets, OAuth tokens, and session tokens must **never** be written into `before_state` or `after_state`.
-- **Visibility Scoping:** `Master Admin` can query all audit logs; `Sub Admin` / `Master` / `Super Agent` / `Agent` can view only branch-scoped operational audit events for their authorized descendants (and never another branch's logs).
+- **Visibility Scoping:** `Master Admin` can query all audit logs; `Master` / `Super Agent` / `Agent` can view only branch-scoped operational audit events for their authorized descendants (and never another branch's logs).
 
 
 ---
@@ -51,3 +51,11 @@ Each record stores:
 
 - `CASH_TRANSACTION_RECORDED`: Target `CASH_TRANSACTION`, logs `cashTransactionId`, `financialTransactionId`, `transactionRef`, `direction`, `payerUserId`, `payerUsername`, `receiverUserId`, `receiverUsername`, `amount`, `paymentMethod`, `externalRef`, `status = 'RECORDED'`, and `recordedByPerspective` (zero credentials/secrets).
 - `LEDGER_TRANSACTION_REVERSED`: Also audits compensating `CASH_SETTLEMENT` reversals updating `cash_transactions.status = 'REVERSED'` and inverse `parent_child_balances.cash_net`.
+
+
+---
+
+## Phase 4.3 Audited Events
+
+- `LEGACY_SUB_ADMIN_ARCHIVED_AND_REPARENTED`: System migration batch record capturing total archived `SUB_ADMIN` accounts (`25`), reparented `MASTER` count (`45`), and total frozen Coins preserved (`128,950.0000`).
+- `PL_SHARE_CONFIG_UPDATED`: Target `USER_ENTITLEMENT`, logs `beforeState.plSharePct`, `afterState.{plSharePct, actorCapPct, reason}`, actor ID/role, and timestamp whenever an authorized parent configures a direct child's P&L share %.

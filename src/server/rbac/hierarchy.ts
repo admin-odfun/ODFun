@@ -6,16 +6,14 @@ import { revokeAllUserSessions, type AuthenticatedActor, type RequestMeta } from
 
 export const ROLE_LEVEL: Record<UserRole, number> = {
   MASTER_ADMIN: 0,
-  SUB_ADMIN: 1,
-  MASTER: 2,
-  SUPER_AGENT: 3,
-  AGENT: 4,
-  CLIENT: 5,
+  MASTER: 1,
+  SUPER_AGENT: 2,
+  AGENT: 3,
+  CLIENT: 4,
 };
 
 export const DIRECT_CHILD_ROLE: Record<UserRole, UserRole | null> = {
-  MASTER_ADMIN: "SUB_ADMIN",
-  SUB_ADMIN: "MASTER",
+  MASTER_ADMIN: "MASTER",
   MASTER: "SUPER_AGENT",
   SUPER_AGENT: "AGENT",
   AGENT: "CLIENT",
@@ -24,7 +22,6 @@ export const DIRECT_CHILD_ROLE: Record<UserRole, UserRole | null> = {
 
 export const ROLE_DASHBOARD_PATH: Record<UserRole, string> = {
   MASTER_ADMIN: "/admin/dashboard",
-  SUB_ADMIN: "/sub-admin/dashboard",
   MASTER: "/master/dashboard",
   SUPER_AGENT: "/super-agent/dashboard",
   AGENT: "/agent/dashboard",
@@ -60,9 +57,17 @@ export async function canManageTargetUser(actor: AuthenticatedActor, targetUserI
   if (actor.userId === targetUserId) return false;
   if (actor.role === "CLIENT") return false;
   if (actor.role === "MASTER_ADMIN") {
-    const exists = await prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true } });
-    return Boolean(exists);
+    const exists = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, isArchived: true },
+    });
+    return Boolean(exists && !exists.isArchived);
   }
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    select: { isArchived: true },
+  });
+  if (!target || target.isArchived) return false;
   return isDescendantOf(actor.userId, targetUserId);
 }
 
@@ -284,11 +289,13 @@ export async function listAuthorizedDownlineUsers(
     actor.role === "MASTER_ADMIN"
       ? {
           id: { not: actor.userId },
+          isArchived: false,
           ...(options.role ? { role: options.role } : {}),
           ...(options.status ? { status: options.status } : {}),
           ...searchFilter,
         }
       : {
+          isArchived: false,
           descendantPaths: {
             some: {
               ancestorId: actor.userId,

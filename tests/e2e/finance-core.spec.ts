@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const DEV_PASSWORD = process.env.SEED_DEV_PASSWORD || "OdFunDev@2026!";
 
 test.describe("OD Fun Phase 4.0 — Wallet, Coin Allocation, Ledger & Branch Isolation", () => {
-  test("masteradmin allocates coins to subadmin_a via UI, inspects transaction detail & runs reconciliation on /ledger", async ({
+  test("masteradmin allocates coins to master_a via UI, inspects transaction detail & runs reconciliation on /ledger", async ({
     page,
   }) => {
     await page.goto("/login");
@@ -17,15 +17,15 @@ test.describe("OD Fun Phase 4.0 — Wallet, Coin Allocation, Ledger & Branch Iso
     await expect(page.getByTestId("wallet-available-balance")).toBeVisible();
     await expect(page.getByTestId("wallet-opening-balance")).toBeVisible();
 
-    // Allocate 2500 coins to subadmin_a via /coins Confirmation Modal
+    // Allocate 2500 coins directly to master_a via /coins Confirmation Modal
     await page.goto("/coins");
     await expect(page.getByTestId("coins-parent-balance")).toBeVisible();
 
     const targetSelect = page.locator("#coin-target-select");
-    const subAOption = targetSelect.locator("option", { hasText: "@subadmin_a" }).first();
-    const subAVal = await subAOption.getAttribute("value");
-    expect(subAVal).toBeTruthy();
-    await targetSelect.selectOption(subAVal!);
+    const masterAOption = targetSelect.locator("option", { hasText: "@master_a" }).first();
+    const masterAVal = await masterAOption.getAttribute("value");
+    expect(masterAVal).toBeTruthy();
+    await targetSelect.selectOption(masterAVal!);
 
     await page.fill("#coin-amount-input", "2500");
     await page.fill("#coin-remarks-input", "Playwright Phase 4 E2E allocation");
@@ -47,28 +47,28 @@ test.describe("OD Fun Phase 4.0 — Wallet, Coin Allocation, Ledger & Branch Iso
     await page.getByTestId("run-reconciliation-btn").click();
     await expect(page.getByText(/PASS \(0 discrepancies\)/)).toBeVisible();
 
-    // Verify subadmin_b (other branch) receives 403 / unavailable on Branch A's transaction
+    // Verify master_b (other branch) receives 403 / unavailable on Branch A's transaction
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });
 
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_b");
+    await page.fill("input[name='identifier']", "master_b");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
     const apiForbiddenStatus = await page.evaluate(async (id) => {
       const res = await fetch(`/api/v1/wallet/${id}`);
       return res.status;
-    }, subAVal!);
+    }, masterAVal!);
     expect(apiForbiddenStatus).toBe(403);
 
     await page.goto(txUrl);
     await expect(page.getByText(/Transaction Unavailable/i)).toBeVisible();
   });
 
-  test("subadmin_a views received coins on mobile viewport (390x844) and opens /wallet & /coins without overflow", async ({
+  test("master_a views received coins on mobile viewport (390x844) and opens /wallet & /coins without overflow", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -77,10 +77,10 @@ test.describe("OD Fun Phase 4.0 — Wallet, Coin Allocation, Ledger & Branch Iso
     const page = await context.newPage();
 
     await page.goto("/login");
-    await page.fill("input[name='identifier']", "subadmin_a");
+    await page.fill("input[name='identifier']", "master_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await page.waitForURL("**/sub-admin/dashboard");
+    await page.waitForURL("**/master/dashboard");
 
     for (const path of ["/wallet", "/coins", "/ledger"]) {
       await page.goto(path);

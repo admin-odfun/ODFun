@@ -17,7 +17,6 @@ export async function POST(
 ): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",
@@ -43,10 +42,10 @@ export async function POST(
 
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, username: true, role: true, status: true },
+    select: { id: true, username: true, role: true, status: true, isArchived: true },
   });
 
-  if (!target) {
+  if (!target || target.isArchived) {
     return jsonError(
       404,
       "USER_NOT_FOUND",

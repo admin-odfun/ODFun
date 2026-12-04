@@ -26,15 +26,14 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
   $$\text{Retained}(\text{node}) = E_{\text{node}} - E_{\text{direct\_child}}$$
   (For the Agent directly above a Client/Player, $E_{\text{player}} = 0$, so Agent retains $E_{\text{agent}}$.)
 
-#### Illustrative Example (Confirmed Pattern, **Not Hardcoded**)
-| Role | Cumulative Entitlement Received | Passed to Direct Child | Actual Differential Retained |
-|---|---|---|---|
-| Master Admin | 100% (system root) | 90% (to Sub Admin) | **10%** |
-| Sub Admin | 90% | 70% (to Master) | **20%** |
-| Master | 70% | 50% (to Super Agent) | **20%** |
-| Super Agent | 50% | 30% (to Agent) | **20%** |
-| Agent | 30% | 0% (Client/Player) | **30%** |
-| **Total** | — | — | **100%** |
+#### Illustrative Example *(Confirmed Removal of Sub Admin; Settlement Payout Formula Pending Stakeholder Confirmation)*
+| Role | Configurable P&L Share % | Notes |
+|---|---|---|
+| Master Admin | 100% platform root ceiling | Configures per-user `%` for direct `Master` accounts (no hardcoded defaults) |
+| Master | Configurable (`0%–100%`) | Cannot grant child more than own configured `%` |
+| Super Agent | Configurable (`0%–Master%`) | Cannot grant child more than own configured `%` |
+| Agent | Configurable (`0%–SuperAgent%`) | Leaf operator above Client (`Client` fixed at `0%`) |
+| Client | 0% | End player; never holds downline share |
 
 - **Zero-Entitlement Guard:** If a parent does not grant share entitlement ($E_{\text{node}} = 0$), that child **cannot** grant any share further down ($E_{\text{grandchild}}$ must remain $0$).
 - **Unallocated Share:** Any unallocated differential ($E_{\text{parent}} - E_{\text{child}}$) remains with the parent/appropriate upper-level account.
@@ -60,8 +59,7 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 
 ### 1.5 Commission Entitlements & Casino Module
 - **Top-Down Authorization Chain:**
-  - `Master Admin` configures entitlement for `Sub Admin`.
-  - `Sub Admin` grants a permitted portion to `Master`.
+  - `Master Admin` configures entitlement for `Master`.
   - `Master` grants a permitted portion to `Super Agent`.
   - `Super Agent` grants a permitted portion to `Agent`.
 - **Upper-Bound Rule:** A user can **never** grant more commission entitlement than they possess:
@@ -72,7 +70,7 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 ---
 
 ## 2. Ledger & Cross-Connection Rules
-- Every financial event is visible up the authorized ancestor chain (`Client → Agent → Super Agent → Master → Sub Admin → Master Admin`), while sibling and unrelated branches remain strictly isolated.
+- Every financial event is visible up the authorized ancestor chain (`Client → Agent → Super Agent → Master → Master Admin`), while sibling and unrelated branches remain strictly isolated.
 - Financial entries are **append-only**: silent edits or deletions are prohibited. Errors are corrected strictly via traceable **Reversal** or **Adjustment** entries referencing the original record.
 
 ---
@@ -89,7 +87,7 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 | **Q3** | **Match Commission Base & Formula** | On a losing Match Bet, is Match Commission calculated on the **stake** or on the **net loss amount**? And is the hierarchy split **differential** (like P&L share: parent% minus child%) or **fixed/additive per level**? | Match Commission, Ledger |
 | **Q4** | **Session Commission Base & Formula** | For Session Bets (especially lay/back or fancy markets), is "applicable Bet Amount" the **stake** or **max liability/risk**, and is the hierarchy distribution **differential** (`parent% - child%`) or **per-tier additive**? | Session Commission, Ledger |
 | **Q5** | **Void / Cancelled / Draw Bets** | If a Match or Session Bet is voided, cancelled, or abandoned, are commissions strictly `0` and exposures released? | Bets, Commissions, Ledger |
-| **Q6** | **Skipped Hierarchy Levels** | Must users always follow the strict 6-step path (`Master Admin → Sub Admin → Master → Super Agent → Agent → Client`), or can an upper role (e.g., Master Admin or Sub Admin) create a Client/Agent directly? If allowed, how does unallocated share roll up? | User Hierarchy, P&L Share |
+| **Q6** | **Skipped Hierarchy Levels** | Must users always follow the strict 5-step path (`Master Admin → Master → Super Agent → Agent → Client`), or can an upper role (e.g., Master Admin) create a Client/Agent directly? If allowed, how does unallocated share roll up? | User Hierarchy, P&L Share |
 | **Q7** | **Cash vs. Coin Settlement** | How are "Cash transactions" and "Receivable / Payable balances" settled between parent and child? Does a Cash settlement clear P&L/Commission dues separately from Coins, or also adjust Coin balances? | Cash Ledger, Receivable/Payable |
 | **Q8** | **Mid-Bet Entitlement Edits** | If a parent changes a child's P&L share or Commission % while bets are open, do open bets use the **snapshot at bet placement** or the **rate at settlement**? *(Recommended: snapshot or explicit rule)* | Bet Settlement, Audit |
 | **Q9** | **Games & Odds Source** | Are Match/Session games simulated/manual admin-settled initially, or integrated with an external sports/odds feed API? | Games, Integrations |
@@ -104,3 +102,12 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
   - Numerically `1 Coin = 1 Indian Rupee` across internal accounting and decimal storage (`NUMERIC(18, 4)`), while the **user-facing platform displays Coins only** with the custom metallic-gold **OD Fun `CoinIcon`** (`src/components/brand/CoinIcon.tsx`) and never renders `₹`, `Rs.`, or `INR`.
 - **Direct Parent-to-Child Coin Transfers**: Instant atomic transfers via existing `CoinAllocation` flow without counterparty acceptance/rejection delays.
 - **Player Game Wallet (`CLIENT`)**: Separates `Available Coins` (`wallet_balance`), `Exposure Locked` (`exposure_locked`), `Coins Received`, and `Coins Used` (`BET_LOCK` / `BET_SETTLEMENT` net usage) cleanly ahead of Phase 5 Session-wise and Bet-by-Bet play.
+
+
+---
+
+## Phase 4.3 Approved Business Decisions & Pending P&L Semantics
+
+- **Permanent 5-Tier Role Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → CLIENT` (`SUB_ADMIN` permanently removed from active roles, creation flows, dashboards, and Prisma/PostgreSQL enums; legacy accounts archived non-destructively in `legacy_sub_admin_archives` with frozen Coins/Cash preserved).
+- **Configurable P&L Sharing Policy Engine:** Per-user `pl_share_pct` stored in versioned `user_entitlements` rows with hierarchy ceiling validation (`0 <= child <= parent <= 100`, preventing reducing a parent below downstream grants) and full `PL_SHARE_CONFIG_UPDATED` before/after audit logging.
+- **Pending P&L Distribution Formula Decision:** Settlement payout execution remains deferred until the stakeholder confirms whether configured percentages govern **Cumulative Entitlement + Differential Retention** or **Direct Retained Split per Tier** (plus `Q8` bet-time snapshot rule).

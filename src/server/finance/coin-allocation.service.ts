@@ -144,6 +144,7 @@ export async function executeCoinOperation(
             role: true,
             parentId: true,
             status: true,
+            isArchived: true,
           },
         }),
       ]);
@@ -152,7 +153,7 @@ export async function executeCoinOperation(
         throw new FinanceNotFoundError("Actor account not found.", "यूज़र नहीं मिला।");
       }
 
-      if (!targetUser) {
+      if (!targetUser || targetUser.isArchived) {
         throw new FinanceNotFoundError(
           "Target user not found.",
           "लक्ष्य यूज़र नहीं मिला।",

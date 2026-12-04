@@ -153,8 +153,8 @@ describe("Phase 4.2 Unit Tests — Real Cash Transaction Engine RBAC, Validation
     );
     expect(foreignSummaryRes.status).toBe(403);
 
-    // Mid-tier SUB_ADMIN attempting cross-branch report query is blocked when hierarchy check returns null
-    mockActorRef.current = makeActor("SUB_ADMIN");
+    // Mid-tier MASTER attempting cross-branch report query is blocked when hierarchy check returns null
+    mockActorRef.current = makeActor("MASTER");
     mockHierarchyPathFindUnique.mockResolvedValueOnce(null);
     const foreignReportRes = await cashReportsGet(
       new Request(`http://localhost/api/v1/cash/reports?userId=${OTHER_UUID}`)

@@ -9,8 +9,8 @@ This document provides deterministic step-by-step diagrams and accounting rules 
 ## 1. Coin Allocation Flow (`1 Coin = 1 INR`)
 
 ### Rules
-- Only a direct parent can allocate Coins to a direct child (`Master Admin → Sub Admin → Master → Super Agent → Agent → Client`).
-- Parent's `available_coins` decreases; child's `available_coins` (for Sub Admin through Agent) or `wallet_balance` (for Client/Player) increases.
+- Only a direct parent can allocate Coins to a direct child (`Master Admin → Master → Super Agent → Agent → Client`).
+- Parent's `available_coins` decreases; child's `available_coins` (for Master through Agent) or `wallet_balance` (for Client/Player) increases.
 - Cross-bucket pairing: When Agent allocates to Client, Agent's ledger records `DEBIT` in `COINS` and Client's ledger records `CREDIT` in `WALLET` under the same `entry_group_id`.
 
 ```mermaid
@@ -98,13 +98,8 @@ flowchart TD
 For a Player losing `₹1,000` (so upline net profit = `+₹1,000`):
 
 ```text
-Master Admin (100% root) ── passes 90% ──▶ retains 10% = +₹100
-  └── Sub Admin (90%)    ── passes 70% ──▶ retains 20% = +₹200
-        └── Master (70%) ── passes 50% ──▶ retains 20% = +₹200
-              └── Super Agent (50%) ── passes 30% ──▶ retains 20% = +₹200
-                    └── Agent (30%) ── passes 0%  ──▶ retains 30% = +₹300
-                                                      ──────────────────
-                                                      Total = 100% = +₹1,000
+Master Admin (100% ceiling) ── configurable % ──▶ Master ──▶ Super Agent ──▶ Agent ──▶ Client (0%)
+*(Exact distribution formula — Cumulative Entitlement vs. Differential Retention — deferred to stakeholder confirmation prior to Phase 5 settlement execution.)*
 ```
 
 If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Agent):

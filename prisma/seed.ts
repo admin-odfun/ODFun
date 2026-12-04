@@ -12,21 +12,6 @@ async function seedHierarchy(): Promise<void> {
   const devPassword = process.env.SEED_DEV_PASSWORD || "OdFunDev@2026!";
   const passwordHash = hashPasswordArgon2id(devPassword);
 
-  const existingRoot = await prisma.user.findUnique({
-    where: { username: "masteradmin" },
-    select: { id: true },
-  });
-
-  if (existingRoot) {
-    const opening = await prisma.$transaction(async (tx) => {
-      return ensureDevSeedOpeningBalance(tx, existingRoot.id);
-    });
-    console.log(
-      `Seed already present (masteradmin exists). Opening balance status: ${opening.created ? "posted" : "already exists"} (${opening.amount}).`
-    );
-    return;
-  }
-
   async function createNode(opts: {
     username: string;
     email: string;
@@ -90,6 +75,38 @@ async function seedHierarchy(): Promise<void> {
     return user;
   }
 
+  const existingRoot = await prisma.user.findUnique({
+    where: { username: "masteradmin" },
+    select: { id: true },
+  });
+
+  if (existingRoot) {
+    const existingMasterB = await prisma.user.findUnique({
+      where: { username: "master_b" },
+      select: { id: true },
+    });
+
+    if (!existingMasterB) {
+      await createNode({
+        username: "master_b",
+        email: "master_b@odfun.local",
+        fullName: "Master Beta",
+        role: "MASTER",
+        parentId: existingRoot.id,
+        createdBy: existingRoot.id,
+        ancestors: [{ ancestorId: existingRoot.id, depth: 0 }],
+      });
+    }
+
+    const opening = await prisma.$transaction(async (tx) => {
+      return ensureDevSeedOpeningBalance(tx, existingRoot.id);
+    });
+    console.log(
+      `Seed already present (masteradmin exists, master_b ensured). Opening balance status: ${opening.created ? "posted" : "already exists"} (${opening.amount}).`
+    );
+    return;
+  }
+
   const masterAdmin = await createNode({
     username: "masteradmin",
     email: "masteradmin@odfun.local",
@@ -100,28 +117,15 @@ async function seedHierarchy(): Promise<void> {
     ancestors: [],
   });
 
-  // Branch A
-  const subAdminA = await createNode({
-    username: "subadmin_a",
-    email: "subadmin_a@odfun.local",
-    fullName: "Sub Admin Alpha",
-    role: "SUB_ADMIN",
-    parentId: masterAdmin.id,
-    createdBy: masterAdmin.id,
-    ancestors: [{ ancestorId: masterAdmin.id, depth: 0 }],
-  });
-
+  // Branch A: 5-tier active hierarchy (MASTER_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> CLIENT)
   const masterA = await createNode({
     username: "master_a",
     email: "master_a@odfun.local",
     fullName: "Master Alpha",
     role: "MASTER",
-    parentId: subAdminA.id,
-    createdBy: subAdminA.id,
-    ancestors: [
-      { ancestorId: masterAdmin.id, depth: 1 },
-      { ancestorId: subAdminA.id, depth: 0 },
-    ],
+    parentId: masterAdmin.id,
+    createdBy: masterAdmin.id,
+    ancestors: [{ ancestorId: masterAdmin.id, depth: 0 }],
   });
 
   const superAgentA = await createNode({
@@ -132,8 +136,7 @@ async function seedHierarchy(): Promise<void> {
     parentId: masterA.id,
     createdBy: masterA.id,
     ancestors: [
-      { ancestorId: masterAdmin.id, depth: 2 },
-      { ancestorId: subAdminA.id, depth: 1 },
+      { ancestorId: masterAdmin.id, depth: 1 },
       { ancestorId: masterA.id, depth: 0 },
     ],
   });
@@ -146,8 +149,7 @@ async function seedHierarchy(): Promise<void> {
     parentId: superAgentA.id,
     createdBy: superAgentA.id,
     ancestors: [
-      { ancestorId: masterAdmin.id, depth: 3 },
-      { ancestorId: subAdminA.id, depth: 2 },
+      { ancestorId: masterAdmin.id, depth: 2 },
       { ancestorId: masterA.id, depth: 1 },
       { ancestorId: superAgentA.id, depth: 0 },
     ],
@@ -161,8 +163,7 @@ async function seedHierarchy(): Promise<void> {
     parentId: agentA.id,
     createdBy: agentA.id,
     ancestors: [
-      { ancestorId: masterAdmin.id, depth: 4 },
-      { ancestorId: subAdminA.id, depth: 3 },
+      { ancestorId: masterAdmin.id, depth: 3 },
       { ancestorId: masterA.id, depth: 2 },
       { ancestorId: superAgentA.id, depth: 1 },
       { ancestorId: agentA.id, depth: 0 },
@@ -170,11 +171,11 @@ async function seedHierarchy(): Promise<void> {
   });
 
   // Branch B (for strict cross-branch isolation verification)
-  const subAdminB = await createNode({
-    username: "subadmin_b",
-    email: "subadmin_b@odfun.local",
-    fullName: "Sub Admin Beta",
-    role: "SUB_ADMIN",
+  const masterB = await createNode({
+    username: "master_b",
+    email: "master_b@odfun.local",
+    fullName: "Master Beta",
+    role: "MASTER",
     parentId: masterAdmin.id,
     createdBy: masterAdmin.id,
     ancestors: [{ ancestorId: masterAdmin.id, depth: 0 }],
@@ -186,8 +187,8 @@ async function seedHierarchy(): Promise<void> {
 
   console.log("Development/test hierarchy seeded:", {
     masterAdmin: masterAdmin.username,
-    subAdminA: subAdminA.username,
-    subAdminB: subAdminB.username,
+    masterA: masterA.username,
+    masterB: masterB.username,
   });
 }
 

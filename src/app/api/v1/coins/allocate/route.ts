@@ -16,7 +16,6 @@ const allocateBodySchema = z.object({
 export async function POST(request: Request) {
   const auth = await requireAuthGuard(request, [
     "MASTER_ADMIN",
-    "SUB_ADMIN",
     "MASTER",
     "SUPER_AGENT",
     "AGENT",

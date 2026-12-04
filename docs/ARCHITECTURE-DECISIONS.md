@@ -40,7 +40,7 @@ This document captures finalized technical architecture decisions for **OD Fun**
 
 ## ADR-004: Closure Table (`user_hierarchy_paths`) for Branch Isolation
 - **Status:** Proposed (Phase 2 Finalized)
-- **Context:** Every query and mutation must strictly isolate unrelated branches across 6 levels (`Master Admin → Sub Admin → Master → Super Agent → Agent → Client`).
+- **Context:** Every query and mutation must strictly isolate unrelated branches across 5 active levels (`Master Admin → Master → Super Agent → Agent → Client`).
 - **Decision:** Maintain both `users.parent_id` (direct parent FK) and `user_hierarchy_paths (ancestor_id, descendant_id, depth)`.
 - **Consequences:**
   - Ancestor/descendant checks execute via indexed primary-key lookup (`WHERE ancestor_id = :actorId AND descendant_id = :targetId`).

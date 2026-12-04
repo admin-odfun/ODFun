@@ -88,23 +88,27 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  if (user.status === "SUSPENDED" || user.status === "LOCKED") {
+  if (user.isArchived || user.status === "SUSPENDED" || user.status === "LOCKED") {
     await prisma.loginHistory.create({
       data: {
         userId: user.id,
         identifierAttempted: identifier,
         authMethod: "PASSWORD",
         success: false,
-        failureReason: `ACCOUNT_${user.status}`,
+        failureReason: user.isArchived ? "ACCOUNT_ARCHIVED" : `ACCOUNT_${user.status}`,
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
       },
     });
     return jsonError(
       403,
-      "ACCOUNT_DISABLED",
-      "Your account is locked or suspended. Contact your upline.",
-      "आपका अकाउंट लॉक या निलंबित है। अपने अपलाइन से संपर्क करें।",
+      user.isArchived ? "ACCOUNT_ARCHIVED" : "ACCOUNT_DISABLED",
+      user.isArchived
+        ? "This legacy account has been archived and cannot sign in."
+        : "Your account is locked or suspended. Contact your upline.",
+      user.isArchived
+        ? "यह लेगेसी अकाउंट आर्काइव हो चुका है और लॉग-इन के लिए उपलब्ध नहीं है।"
+        : "आपका अकाउंट लॉक या निलंबित है। अपने अपलाइन से संपर्क करें।",
       meta.requestId
     );
   }
