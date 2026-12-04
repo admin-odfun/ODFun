@@ -67,7 +67,7 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `POST` | `/coins/allocate` | Allocate Coins from parent `available_coins` to direct child | Master Admin → Agent |
 | `POST` | `/coins/reclaim` | *(Pending Q1 confirmation)* Reclaim Coins from direct child | Master Admin → Agent |
 | `GET` | `/coins/allocations` | Paginated Coin allocation history in authorized branch | Authenticated |
-| `GET` | `/wallet` | Get Client `wallet_balance` and `exposure_locked` | Client / Player |
+| `GET` | `/wallet` | Get Player `wallet_balance` and `exposure_locked` | `PLAYER` |
 | `POST` | `/cash/transactions` | Record Cash received/paid between parent & direct child | Master Admin → Agent |
 | `GET` | `/cash/balances` | Pairwise Receivable (`Lena`) & Payable (`Dena`) summary | Master Admin → Agent |
 
@@ -95,7 +95,7 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/games` | List available game categories (`MATCH`, `SESSION`, `CASINO` placeholder) | Authenticated |
 | `GET` | `/matches` | List active/settled Match markets | Authenticated |
 | `GET` | `/sessions` | List active/settled Session markets *(note: Auth device sessions are under `/auth/sessions`)* | Authenticated |
-| `POST` | `/bets` | Place Match or Session bet (atomic exposure lock from Player wallet) | Client / Player |
+| `POST` | `/bets` | Place Match, Session, or Casino bet (atomic exposure lock from Player wallet) | `PLAYER` |
 | `GET` | `/bets` | List bets (Player: own; Upline: downward branch only) | Authenticated |
 | `POST` | `/markets/:marketId/settle` | Settle Match or Session market -> settle bets -> compute P&L Share & Commissions | Master Admin / Settlement Engine |
 

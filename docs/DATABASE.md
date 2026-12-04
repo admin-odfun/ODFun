@@ -31,7 +31,7 @@ erDiagram
     ACCOUNTS ||--o{ LEDGER_ENTRIES : "immutable debit/credit"
 
     MARKETS ||--o{ BETS : "contains match/session markets"
-    USERS ||--o{ BETS : "client places bet"
+    USERS ||--o{ BETS : "player places bet"
     BETS ||--o{ PL_SHARE_DISTRIBUTIONS : "settled P&L split"
     BETS ||--o{ COMMISSION_DISTRIBUTIONS : "match/session/casino comm"
 

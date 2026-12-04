@@ -10,12 +10,12 @@
 | Layer | Recommended Choice | Justification |
 |---|---|---|
 | **Web Frontend** | **Next.js (App Router, TypeScript)** + **Tailwind CSS** + **shadcn/ui** | Mobile-first responsive components, SSR for public/SEO pages, strict route protection, single TS codebase |
-| **Client State & Fetching** | **TanStack Query** + **Zod** | Clean loading/error/empty states, optimistic cache invalidation, shared schema validation |
+| **Client State & Fetching** | **React State + `fetch()`** + **Zod** | Clean loading/error/empty states, shared schema validation |
 | **Backend Domain & API** | **TypeScript Domain Services** (Next.js Route Handlers or dedicated **Fastify/NestJS** API service) | Strong typing shared with frontend, deterministic decimal math (`decimal.js`), clean middleware pipeline |
 | **Primary Database** | **PostgreSQL 16+** with **Prisma** or **Drizzle ORM** + raw SQL migrations for triggers/locks | ACID transactions, `NUMERIC(18,4)`, `SELECT ... FOR UPDATE`, `CHECK` constraints, append-only triggers |
 | **Cache / Rate Limit** | **Redis** (or PostgreSQL-backed fallback in dev) | Auth brute-force throttling, session revocation blacklist, distributed settlement lock |
 | **Authentication** | **Hardened Cookie Sessions (HTTP-only, Secure, SameSite)** + **Argon2id** + **Google OAuth 2.0** + **TOTP MFA** | Full control over login history, device revocation, role-based session policies |
-| **i18n (Hindi-English)** | **next-intl** (or typed dictionary provider) | Clean Hindi-English mixed UI (`hi-en`) and full English toggle |
+| **i18n (Hindi-First)** | **Typed Hindi Dictionary (`src/lib/i18n/dictionaries.ts`)** | 100% Hindi user-facing interface (`hi-en`) |
 | **Local Dev Infra** | **Docker Compose** (PostgreSQL + Redis) | Matches host Docker (`29.9.3`) & Node (`v26.13.1`) environment |
 
 ---

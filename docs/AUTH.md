@@ -16,7 +16,7 @@
    - Admin/operator roles (`Master Admin` through `Agent`) require explicit account binding before Google login succeeds—never auto-grant elevated roles.
 3. **Two-Step Verification (MFA / 2FA):**
    - **TOTP (RFC 6238)** authenticator app support + hashed one-time backup codes.
-   - Mandatory policy recommended for privileged roles (`Master Admin`, `Master`, `Super Agent`, `Agent`), optional/configurable for `Client/Player`.
+   - Mandatory policy recommended for privileged roles (`Master Admin`, `Master`, `Super Agent`, `Agent`), optional/configurable for `Player`.
 
 ---
 
