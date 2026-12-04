@@ -150,3 +150,18 @@ Automated reconciliation job verifies:
   - `CashTransactionStatus` (`RECORDED`, `PENDING_CONFIRMATION`, `CONFIRMED`, `REJECTED`, `REVERSED`) keeps the model extensible without inventing unapproved settlement effects.
 - **Cash Conservation & Pairwise Reconciliation**:
   - [reconciliation.service.ts](file:///C:/Users/aa/.gemini/antigravity/scratch/ODFun/src/server/finance/reconciliation.service.ts) asserts global `CASH` bucket conservation (`SUM(CASH CREDIT) === SUM(CASH DEBIT)`), per-user `CASH` running snapshot parity, and `parent_child_balances.cash_net` parity against active `cash_transactions`.
+
+
+---
+
+## Phase 4.2.1 Update — Global Coin-Only Display & Coin Wallet Transfer Integration
+
+- **Approved Numeric & Visual Coin Rule**:
+  - **Underlying Valuation**: `1 Coin = 1 Indian Rupee` remains intact mathematically across PostgreSQL `NUMERIC(18, 4)` and `Decimal.js` arithmetic (`precision: 28`, `ROUND_HALF_EVEN`).
+  - **User-Facing Coin-Only Policy**: All user-facing screens display **Coins only** paired with the custom golden `<CoinIcon />` emblem (`src/components/brand/CoinIcon.tsx`) and `formatCoins()` — zero `₹`, `Rs.`, `INR`, or `Rupee` strings appear on any portal page.
+- **Reused Coin Transfer Engine**: Parent-to-Direct-Child Coin transfers reuse `executeCoinOperation` (`POST /api/v1/coins/allocate`) atomically with no child confirmation required, single shared `TXN-COIN-...` reference, and opposite perspectives (`Coins Transferred` vs `Coins Received`).
+- **Role Clarity**:
+  - **Master Admin Coin Supply (`COIN_SUPPLY`)**: Manual minting exclusively for `MASTER_ADMIN`.
+  - **Coin Allocation (`COIN_ALLOCATION`)**: Direct Parent → Direct Child playable Coin transfer.
+  - **Cash Transaction (`CASH_SETTLEMENT`)**: External administrative cash recordkeeping (`CASH` bucket); never creates playable Coins.
+  - **Player Game Wallet (`CLIENT`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and immutable history ready for Session-wise & Bet-by-Bet play.

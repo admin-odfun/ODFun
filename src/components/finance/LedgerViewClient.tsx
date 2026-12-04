@@ -11,12 +11,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
+import { CoinAmount } from "@/components/brand/CoinIcon";
 import { CricketBallSvg } from "@/components/brand/CricketElements";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Input, Label } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import {
-  formatIndianCurrencyString,
   formatTimestampIST,
   getCategoryLabel,
 } from "./format-helpers";
@@ -192,16 +192,23 @@ export function LedgerViewClient({
                   {reconciliation.status} ({reconciliation.discrepanciesCount} discrepancies)
                 </Badge>
               </div>
-              <p className="text-xs text-slate-600">
-                Txns: <strong>{reconciliation.summary.checkedTransactions}</strong> • Accounts:{" "}
-                <strong>{reconciliation.summary.checkedAccounts}</strong> • Treasury Issued:{" "}
-                <strong className="tabular-nums">
-                  {formatIndianCurrencyString(reconciliation.summary.treasuryNetIssued)}
-                </strong>{" "}
-                • User Holdings:{" "}
-                <strong className="tabular-nums">
-                  {formatIndianCurrencyString(reconciliation.summary.totalUserHoldings)}
-                </strong>
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+                <span>
+                  Txns: <strong>{reconciliation.summary.checkedTransactions}</strong> • Accounts:{" "}
+                  <strong>{reconciliation.summary.checkedAccounts}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  • Treasury Issued:{" "}
+                  <strong className="tabular-nums">
+                    <CoinAmount value={reconciliation.summary.treasuryNetIssued} iconClassName="h-3.5 w-3.5" />
+                  </strong>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  • User Holdings:{" "}
+                  <strong className="tabular-nums">
+                    <CoinAmount value={reconciliation.summary.totalUserHoldings} iconClassName="h-3.5 w-3.5" />
+                  </strong>
+                </span>
               </p>
             </div>
 
@@ -399,12 +406,11 @@ export function LedgerViewClient({
                               isCredit ? "text-emerald-700" : "text-red-700"
                             }`}
                           >
-                            {isCredit ? "+" : "-"}
-                            {formatIndianCurrencyString(entry.amount)}
+                            <CoinAmount value={entry.amount} sign={isCredit ? "plus" : "minus"} />
                           </p>
                           {entry.accountScope === "USER" && (
-                            <p className="text-[11px] tabular-nums text-slate-500">
-                              Bal: {formatIndianCurrencyString(entry.bucketBalanceAfter)}
+                            <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] tabular-nums text-slate-500">
+                              Bal: <CoinAmount value={entry.bucketBalanceAfter} iconClassName="h-3 w-3" />
                             </p>
                           )}
                         </div>
@@ -488,13 +494,14 @@ export function LedgerViewClient({
                               isCredit ? "text-emerald-700" : "text-red-700"
                             }`}
                           >
-                            {isCredit ? "+" : "-"}
-                            {formatIndianCurrencyString(entry.amount)}
+                            <CoinAmount value={entry.amount} sign={isCredit ? "plus" : "minus"} />
                           </td>
                           <td className="px-3 py-3 text-right font-bold tabular-nums text-[#06122E]">
-                            {entry.accountScope === "USER"
-                              ? formatIndianCurrencyString(entry.bucketBalanceAfter)
-                              : "—"}
+                            {entry.accountScope === "USER" ? (
+                              <CoinAmount value={entry.bucketBalanceAfter} />
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className="px-3 py-3 text-xs text-slate-500">
                             {formatTimestampIST(entry.createdAt)}

@@ -446,7 +446,7 @@ export async function createCashTransaction(
       const transactionRef = generateTransactionRef("CASH");
       const description =
         notes ??
-        `Cash ${input.paymentMethod}: ₹${formatMoney(amount, 2)} from @${payerUser.username} to @${receiverUser.username}`;
+        `Cash ${input.paymentMethod}: ${formatMoney(amount, 2)} Coins from @${payerUser.username} to @${receiverUser.username}`;
 
       const { transaction: financialTx } = await postBalancedLedgerTransaction(tx, {
         transactionRef,

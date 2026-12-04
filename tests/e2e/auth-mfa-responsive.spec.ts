@@ -99,7 +99,15 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
 
     // On /users, subadmin_a sees master_a (downline) but NEVER subadmin_b (sibling branch)
     await page.goto("/users");
+    await expect(page.getByTestId("users-search-input")).toBeVisible();
+    await expect(page.getByText("subadmin_b")).toHaveCount(0);
+    await page.getByTestId("users-search-input").fill("master_a");
     await expect(page.locator("text=master_a >> visible=true").first()).toBeVisible();
+    const searchSubadminB = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/users") && res.url().includes("search=subadmin_b")
+    );
+    await page.getByTestId("users-search-input").fill("subadmin_b");
+    await searchSubadminB;
     await expect(page.getByText("subadmin_b")).toHaveCount(0);
 
     // Direct API check: privilege escalation (trying to create SUB_ADMIN as SUB_ADMIN) -> 403

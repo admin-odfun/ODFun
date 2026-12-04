@@ -11,8 +11,9 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { CoinAmount } from "@/components/brand/CoinIcon";
 import {
-  formatIndianCurrencyString,
+  formatCoinsWithUnit,
   formatTimestampIST,
   getPaymentMethodLabel,
 } from "@/components/finance/format-helpers";
@@ -191,7 +192,7 @@ export function CashTransactionDetailClient({
                   isRecv ? "text-emerald-700" : isPaid ? "text-red-700" : "text-[#0D47A1]"
                 }`}
               >
-                {formatIndianCurrencyString(detail.amount)}
+                <CoinAmount value={detail.amount} showUnit iconClassName="h-5 w-5" />
               </p>
               <p className="text-xs font-semibold text-slate-500">
                 {getPaymentMethodLabel(detail.paymentMethod, locale)}
@@ -326,14 +327,13 @@ export function CashTransactionDetailClient({
                         isCredit ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
-                      {isCredit ? "+" : "-"}
-                      {formatIndianCurrencyString(entry.amount)}
+                      <CoinAmount value={entry.amount} sign={isCredit ? "plus" : "minus"} showUnit />
                     </p>
                     <p className="text-xs text-slate-500">
                       {entry.isBalanceMasked
                         ? "Masked (Upline Privacy)"
                         : entry.bucketBalanceAfter !== null
-                          ? `CASH Net After: ${formatIndianCurrencyString(entry.bucketBalanceAfter)}`
+                          ? `CASH Net After: ${formatCoinsWithUnit(entry.bucketBalanceAfter)}`
                           : "—"}
                     </p>
                   </div>
@@ -428,7 +428,7 @@ export function CashTransactionDetailClient({
             </div>
             <p className="mt-2 text-sm text-slate-600">
               Reverse <span className="font-mono font-bold">{detail.transactionRef}</span> (
-              {formatIndianCurrencyString(detail.amount)})? Reason: &ldquo;{reason.trim()}&rdquo;
+              {formatCoinsWithUnit(detail.amount)})? Reason: &ldquo;{reason.trim()}&rdquo;
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button

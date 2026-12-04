@@ -150,3 +150,12 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/api/v1/cash/summary` | Authenticated (branch-scoped) | Returns gross Cash Received, gross Cash Paid, Net Cash Movement, status counts & optional counterparties |
 | `GET` | `/api/v1/cash/balances` | Authenticated (branch-scoped) | Pairwise parent-child net cash movements + status disclosure |
 | `GET` | `/api/v1/cash/reports` | Authenticated (branch-scoped) | Received, Paid, Method-wise, User-wise, Pairwise, Date-wise (IST), and Status reports |
+
+
+---
+
+## Phase 4.2.1 API Response Updates
+
+- **`GET /api/v1/wallet` & `GET /api/v1/wallet/[userId]`**: Updated `currency` metadata to `"COINS"` and `coinParity` to `"Coins Only"`, and added `coinsUsed` (`BET_LOCK` + `BET_SETTLEMENT` net debits formatted cleanly via Decimal.js) to `WalletSummary` for **Player Game Wallet** views.
+- **`POST /api/v1/coins/allocate`**: Unchanged endpoint & atomic implementation, explicitly integrated as the canonical Direct Parent → Direct Child Coin Wallet Transfer API.
+- **`POST /api/v1/cash/transactions`**: Auto-generated ledger description strings now use `<amount> Coins` rather than `₹`.

@@ -9,13 +9,19 @@ import {
 import { listCoinAllocationsForActor } from "@/server/finance/coin-allocation.service";
 import { CoinAllocationClient } from "@/components/finance/CoinAllocationClient";
 
-export default async function CoinsPage() {
+export default async function CoinsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ target?: string }>;
+}) {
   const actor = await requirePortalActor();
   if (actor.role === "CLIENT") {
     redirect(ROLE_DASHBOARD_PATH.CLIENT);
   }
 
   const locale: AppLocale = actor.preferredLocale === "en" ? "en" : "hi-en";
+  const resolvedParams = searchParams ? await searchParams : undefined;
+  const requestedTargetId = resolvedParams?.target?.trim();
 
   const [wallet, directChildren, allocationsData] = await Promise.all([
     getWalletSummaryForActor(actor),
@@ -23,11 +29,17 @@ export default async function CoinsPage() {
     listCoinAllocationsForActor(actor, { page: 1, limit: 20 }),
   ]);
 
+  const initialTargetUserId = directChildren.some((c) => c.id === requestedTargetId)
+    ? requestedTargetId
+    : undefined;
+
   return (
     <CoinAllocationClient
       initialWallet={wallet}
       initialChildren={directChildren}
       initialAllocations={allocationsData.allocations}
+      initialTargetUserId={initialTargetUserId}
+      actorUserId={actor.userId}
       locale={locale}
     />
   );

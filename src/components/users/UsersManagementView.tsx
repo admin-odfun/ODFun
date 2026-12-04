@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import type { UserRole, UserStatus } from "@prisma/client";
 import {
   AlertTriangle,
   CheckCircle2,
+  Coins,
   Copy,
   Eye,
   KeyRound,
@@ -15,7 +17,8 @@ import {
   X,
 } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
-import { formatIndianCurrencyString, formatTimestampIST } from "@/components/finance/format-helpers";
+import { CoinAmount } from "@/components/brand/CoinIcon";
+import { formatTimestampIST } from "@/components/finance/format-helpers";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -839,18 +842,30 @@ export function UsersManagementView({
                     )}
                     {detailUser.account && (
                       <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                        <span className="font-bold text-slate-700">Available Balance</span>
-                        <span className="font-black tabular-nums text-[#0D47A1]">
-                          {formatIndianCurrencyString(
+                        <span className="font-bold text-slate-700">Available Coins</span>
+                        <CoinAmount
+                          value={
                             detailUser.role === "CLIENT"
                               ? detailUser.account.walletBalance
                               : detailUser.account.availableCoins
-                          )}
-                        </span>
+                          }
+                          showUnit
+                          className="font-black text-[#0D47A1]"
+                        />
                       </div>
                     )}
                   </div>
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    {detailUser.parent?.username === actorUsername &&
+                      detailUser.status === "ACTIVE" && (
+                        <Link
+                          href={`/coins?target=${detailUser.id}`}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-3.5 text-xs font-extrabold text-[#06122E] hover:brightness-95"
+                        >
+                          <Coins className="h-3.5 w-3.5" />
+                          Transfer Coins
+                        </Link>
+                      )}
                     <Button type="button" variant="outline" onClick={() => setDetailUser(null)}>
                       Close
                     </Button>

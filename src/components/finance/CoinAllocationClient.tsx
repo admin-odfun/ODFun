@@ -13,11 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import type { WalletSummary } from "@/server/finance/wallet.service";
+import { CoinAmount, CoinIcon } from "@/components/brand/CoinIcon";
 import { CricketBallSvg, CricketBatsCrossedSvg } from "@/components/brand/CricketElements";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Input, Label } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
-import { formatIndianCurrencyString, formatTimestampIST } from "./format-helpers";
+import { formatCoins, formatCoinsWithUnit, formatTimestampIST } from "./format-helpers";
 
 interface DirectChildAccount {
   id: string;
@@ -49,18 +50,26 @@ export function CoinAllocationClient({
   initialWallet,
   initialChildren,
   initialAllocations,
+  initialTargetUserId,
+  actorUserId,
   locale,
 }: {
   initialWallet: WalletSummary;
   initialChildren: DirectChildAccount[];
   initialAllocations: AllocationHistoryItem[];
+  initialTargetUserId?: string;
+  actorUserId?: string;
   locale: "hi-en" | "en";
 }) {
   const [wallet, setWallet] = useState<WalletSummary>(initialWallet);
   const [children, setChildren] = useState<DirectChildAccount[]>(initialChildren);
   const [allocations, setAllocations] = useState<AllocationHistoryItem[]>(initialAllocations);
 
-  const targetUserIdDefault = initialChildren[0]?.id ?? "";
+  const viewerUserId = actorUserId ?? initialWallet.user.id;
+  const targetUserIdDefault =
+    initialTargetUserId && initialChildren.some((c) => c.id === initialTargetUserId)
+      ? initialTargetUserId
+      : initialChildren[0]?.id ?? "";
   const [targetUserId, setTargetUserId] = useState<string>(targetUserIdDefault);
   const direction = "ALLOCATE" as const;
   const [amountInput, setAmountInput] = useState<string>("");
@@ -232,27 +241,27 @@ export function CoinAllocationClient({
           <div>
             <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
               <CricketBallSvg className="h-4 w-4" />
-              <span>1 Coin = ₹1 • Direct Child Allocation Only</span>
+              <span>Instant Direct-Child Coin Transfer • Atomic Settlement</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {isHi ? "कॉइन एलोकेशन / Coin Allocation" : "Coin Allocation"}
+              {isHi ? "कॉइन वॉलेट ट्रांसफर / Coin Wallet Transfer" : "Coin Wallet Transfer"}
             </h1>
             <p className="mt-1 text-sm text-slate-200">
               {isHi
-                ? "केवल सीधे अगले डायरेक्ट चाइल्ड रोल को कॉइन्स भेजें या वापस लें"
-                : "Atomic double-entry coin transfers between you and your immediate direct children"}
+                ? "डायरेक्ट चाइल्ड के कॉइन वॉलेट में तुरंत कॉइन्स भेजें — किसी अनुमोदन की आवश्यकता नहीं"
+                : "Transfer Coins directly to an immediate child wallet immediately (no approval required)"}
             </p>
           </div>
 
           <div className="rounded-xl border border-amber-300/30 bg-white/10 px-4 py-3 text-right backdrop-blur-xs">
             <p className="text-xs font-bold uppercase text-amber-300">
-              {isHi ? "आपका उपलब्ध बैलेंस" : "Your Available Balance"}
+              {isHi ? "आपके उपलब्ध कॉइन्स" : "Your Available Coins"}
             </p>
             <p
               data-testid="coins-parent-balance"
               className="text-2xl font-black tabular-nums text-white"
             >
-              {formatIndianCurrencyString(wallet.availableBalance)}
+              <CoinAmount value={wallet.availableBalance} showUnit iconClassName="h-5 w-5" />
             </p>
           </div>
         </div>
@@ -273,11 +282,11 @@ export function CoinAllocationClient({
           data-testid="coin-allocation-success"
           className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="flex items-center gap-2 font-semibold">
+            <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
-            <span>
-              {successReceipt.direction === "ALLOCATE" ? "Allocated" : "Reclaimed"}{" "}
-              {formatIndianCurrencyString(successReceipt.amount)} (@{successReceipt.targetUsername}) • Ref:{" "}
+            <span className="flex flex-wrap items-center gap-1">
+              {successReceipt.direction === "ALLOCATE" ? "Transferred" : "Reclaimed"}{" "}
+              <CoinAmount value={successReceipt.amount} showUnit /> (@{successReceipt.targetUsername}) • Ref:{" "}
               <span className="font-mono font-bold">{successReceipt.transactionRef}</span>
             </span>
           </div>
@@ -341,7 +350,7 @@ export function CoinAllocationClient({
                     {children.map((child) => (
                       <option key={child.id} value={child.id}>
                         @{child.username} ({child.role}) —{" "}
-                        {formatIndianCurrencyString(child.availableBalance)} [{child.status}]
+                        {formatCoinsWithUnit(child.availableBalance)} [{child.status}]
                       </option>
                     ))}
                   </select>
@@ -350,7 +359,7 @@ export function CoinAllocationClient({
                 {/* Amount Input + Quick Presets */}
                 <div>
                   <Label htmlFor="coin-amount-input">
-                    {isHi ? "राशि (कॉइन्स / ₹) / Amount" : "Amount (1 Coin = ₹1)"}
+                    {isHi ? "कॉइन राशि / Coin Amount" : "Coin Amount (Coins)"}
                   </Label>
                   <Input
                     id="coin-amount-input"
@@ -367,9 +376,9 @@ export function CoinAllocationClient({
                         key={preset}
                         type="button"
                         onClick={() => setAmountInput(preset)}
-                        className="min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] hover:bg-amber-100"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] hover:bg-amber-100"
                       >
-                        +{Number(preset).toLocaleString("en-IN")}
+                        <CoinIcon className="h-3.5 w-3.5" />+{formatCoins(preset, 0)}
                       </button>
                     ))}
                   </div>
@@ -394,20 +403,28 @@ export function CoinAllocationClient({
                 {selectedChild && (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                     <div className="flex items-center justify-between font-bold text-slate-600">
-                      <span>Your Balance After</span>
-                      <span className="tabular-nums text-[#06122E]">
-                        {preview.validAmount && preview.parentAfter
-                          ? formatIndianCurrencyString(preview.parentAfter)
-                          : formatIndianCurrencyString(wallet.availableBalance)}
-                      </span>
+                      <span>Your Coins After</span>
+                      <CoinAmount
+                        value={
+                          preview.validAmount && preview.parentAfter
+                            ? preview.parentAfter
+                            : wallet.availableBalance
+                        }
+                        showUnit
+                        className="font-bold text-[#06122E]"
+                      />
                     </div>
                     <div className="mt-1.5 flex items-center justify-between font-bold text-slate-600">
-                      <span>@{selectedChild.username} After</span>
-                      <span className="tabular-nums text-[#06122E]">
-                        {preview.validAmount && preview.childAfter
-                          ? formatIndianCurrencyString(preview.childAfter)
-                          : formatIndianCurrencyString(selectedChild.availableBalance)}
-                      </span>
+                      <span>@{selectedChild.username} Coins After</span>
+                      <CoinAmount
+                        value={
+                          preview.validAmount && preview.childAfter
+                            ? preview.childAfter
+                            : selectedChild.availableBalance
+                        }
+                        showUnit
+                        className="font-bold text-[#06122E]"
+                      />
                     </div>
                     {preview.insufficient && (
                       <p className="mt-2 font-bold text-red-600">
@@ -479,7 +496,7 @@ export function CoinAllocationClient({
                         </div>
                       </div>
                       <p className="shrink-0 text-sm font-black tabular-nums text-[#06122E]">
-                        {formatIndianCurrencyString(child.availableBalance)}
+                        <CoinAmount value={child.availableBalance} />
                       </p>
                     </div>
                   ))}
@@ -501,51 +518,71 @@ export function CoinAllocationClient({
                 </p>
               ) : (
                 <div className="space-y-2.5">
-                  {allocations.map((alloc) => (
-                    <div
-                      key={alloc.id}
-                      className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge
-                            variant={alloc.direction === "ALLOCATE" ? "default" : "warning"}
-                          >
-                            {alloc.direction}
-                          </Badge>
-                          {alloc.transactionStatus === "REVERSED" && (
-                            <Badge variant="danger">REVERSED</Badge>
-                          )}
-                          <span className="font-mono text-xs font-bold text-slate-700">
-                            {alloc.transactionRef}
-                          </span>
+                  {allocations.map((alloc) => {
+                    const isOutgoing = alloc.fromUser.id === viewerUserId;
+                    const isIncoming = alloc.toUser.id === viewerUserId;
+                    return (
+                      <div
+                        key={alloc.id}
+                        className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge
+                              variant={isIncoming ? "success" : isOutgoing ? "danger" : "default"}
+                            >
+                              {isIncoming
+                                ? isHi
+                                  ? "Coins Received / प्राप्त"
+                                  : "Coins Received"
+                                : isOutgoing
+                                  ? isHi
+                                    ? "Coins Transferred / भेजे गए"
+                                    : "Coins Transferred"
+                                  : alloc.direction}
+                            </Badge>
+                            {alloc.transactionStatus === "REVERSED" && (
+                              <Badge variant="danger">REVERSED</Badge>
+                            )}
+                            <span className="font-mono text-xs font-bold text-slate-700">
+                              {alloc.transactionRef}
+                            </span>
+                          </div>
+                          <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#06122E]">
+                            <span>@{alloc.fromUser.username}</span>
+                            <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                            <span>@{alloc.toUser.username}</span>
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {formatTimestampIST(alloc.createdAt)}
+                            {alloc.remarks ? ` • ${alloc.remarks}` : ""}
+                          </p>
                         </div>
-                        <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#06122E]">
-                          <span>@{alloc.fromUser.username}</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                          <span>@{alloc.toUser.username}</span>
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {formatTimestampIST(alloc.createdAt)}
-                          {alloc.remarks ? ` • ${alloc.remarks}` : ""}
-                        </p>
-                      </div>
 
-                      <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                        <p className="text-base font-black tabular-nums text-[#06122E]">
-                          {formatIndianCurrencyString(alloc.amount)}
-                        </p>
-                        {alloc.transactionId && (
-                          <Link
-                            href={`/transactions/${alloc.transactionId}`}
-                            className="text-xs font-bold text-[#0D47A1] hover:underline"
+                        <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                          <p
+                            className={`text-base font-black tabular-nums ${
+                              isIncoming ? "text-emerald-700" : isOutgoing ? "text-red-700" : "text-[#06122E]"
+                            }`}
                           >
-                            Details →
-                          </Link>
-                        )}
+                            <CoinAmount
+                              value={alloc.amount}
+                              sign={isIncoming ? "plus" : isOutgoing ? "minus" : "none"}
+                              showUnit
+                            />
+                          </p>
+                          {alloc.transactionId && (
+                            <Link
+                              href={`/transactions/${alloc.transactionId}`}
+                              className="text-xs font-bold text-[#0D47A1] hover:underline"
+                            >
+                              Details →
+                            </Link>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -590,7 +627,7 @@ export function CoinAllocationClient({
               <div className="flex justify-between border-t border-slate-200 pt-2">
                 <span className="font-bold text-slate-700">Amount</span>
                 <span className="text-base font-black tabular-nums text-[#0D47A1]">
-                  {formatIndianCurrencyString(preview.parsed.toFixed(4))}
+                  <CoinAmount value={preview.parsed.toFixed(4)} showUnit />
                 </span>
               </div>
               {remarks.trim() && (

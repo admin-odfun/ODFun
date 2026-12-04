@@ -41,5 +41,6 @@ export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
     exposureLocked: wallet?.exposureLocked ?? "0.0000",
     coinsReceived: wallet?.coinsReceived ?? "0.0000",
     coinsAllocated: wallet?.coinsAllocated ?? "0.0000",
+    coinsUsed: wallet?.coinsUsed ?? "0.0000",
   };
 }

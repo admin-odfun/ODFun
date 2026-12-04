@@ -200,3 +200,11 @@ erDiagram
   - Added SQL constraints: `chk_cash_positive_amount` (`amount > 0`), `chk_cash_distinct_parties`, and `chk_cash_direction_parties`.
   - Added append-only immutability trigger `trg_cash_transactions_immutable` forbidding `DELETE` and allowing `UPDATE` strictly on valid transitions to `'REVERSED'`.
 - **Pairwise Convention (`parent_child_balances.cash_net`)**: Incremented (`+amount`) on `CHILD_TO_PARENT` cash flow and decremented (`-amount`) on `PARENT_TO_CHILD` cash flow; verified automatically in system reconciliation.
+
+
+---
+
+## Phase 4.2.1 Database Preservation & Field Notes
+
+- **Zero Schema Migration Required**: All Phase 3 through Phase 4.2 migrations (`0001_init` through `0004_phase4_2_cash_transactions`) and historical ledger records remain 100% preserved and untouched.
+- Stored `NUMERIC(18, 4)` values continue storing exact numeric Coin quantities (`1 Coin = 1 INR` underlying basis); display formatting happens purely at the presentation layer via `formatCoins()` and `<CoinAmount />`.

@@ -11,11 +11,12 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import { CoinAmount } from "@/components/brand/CoinIcon";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Input, Label } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import {
-  formatIndianCurrencyString,
+  formatCoinsWithUnit,
   formatTimestampIST,
   getCategoryLabel,
 } from "./format-helpers";
@@ -197,13 +198,13 @@ export function TransactionDetailClient({
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="text-xs font-semibold text-slate-500">Total Debit</p>
             <p className="text-lg font-black tabular-nums text-red-700">
-              {formatIndianCurrencyString(tx.totalDebit)}
+              <CoinAmount value={tx.totalDebit} showUnit />
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="text-xs font-semibold text-slate-500">Total Credit</p>
             <p className="text-lg font-black tabular-nums text-emerald-700">
-              {formatIndianCurrencyString(tx.totalCredit)}
+              <CoinAmount value={tx.totalCredit} showUnit />
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -269,7 +270,7 @@ export function TransactionDetailClient({
               </span>
             </div>
             <p className="text-xl font-black tabular-nums text-[#0D47A1]">
-              {formatIndianCurrencyString(tx.coinAllocation.amount)}
+              <CoinAmount value={tx.coinAllocation.amount} showUnit />
             </p>
           </CardContent>
         </Card>
@@ -300,7 +301,7 @@ export function TransactionDetailClient({
               </Link>
             </div>
             <p className="text-xl font-black tabular-nums text-[#0D47A1]">
-              {formatIndianCurrencyString(tx.cashTransaction.amount)}
+              <CoinAmount value={tx.cashTransaction.amount} showUnit />
             </p>
           </CardContent>
         </Card>
@@ -342,14 +343,13 @@ export function TransactionDetailClient({
                         isCredit ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
-                      {isCredit ? "+" : "-"}
-                      {formatIndianCurrencyString(entry.amount)}
+                      <CoinAmount value={entry.amount} sign={isCredit ? "plus" : "minus"} showUnit />
                     </p>
-                    <p className="text-xs font-semibold tabular-nums text-slate-500">
+                    <p className="mt-0.5 flex items-center justify-end gap-1 text-xs font-semibold tabular-nums text-slate-500">
                       {entry.isBalanceMasked
                         ? "Balance Masked (Upline Privacy)"
                         : entry.accountScope === "USER" && entry.bucketBalanceAfter !== null
-                          ? `Bal After: ${formatIndianCurrencyString(entry.bucketBalanceAfter)}`
+                          ? `Bal After: ${formatCoinsWithUnit(entry.bucketBalanceAfter)}`
                           : "Treasury Entry"}
                     </p>
                   </div>
@@ -445,7 +445,7 @@ export function TransactionDetailClient({
             </div>
             <p className="mt-2 text-sm text-slate-600">
               Reverse <span className="font-mono font-bold">{tx.transactionRef}</span> (
-              {formatIndianCurrencyString(tx.totalDebit)})? Reason: &ldquo;{reason.trim()}&rdquo;
+              {formatCoinsWithUnit(tx.totalDebit)})? Reason: &ldquo;{reason.trim()}&rdquo;
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button

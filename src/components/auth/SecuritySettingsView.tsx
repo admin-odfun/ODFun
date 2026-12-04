@@ -166,6 +166,7 @@ export function SecuritySettingsView({
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
+      const wasForced = pendingForceChange || mustChangePassword;
       setPendingForceChange(false);
       setPwdSuccess(
         locale === "hi-en"
@@ -173,6 +174,10 @@ export function SecuritySettingsView({
           : "Password updated successfully and other active sessions revoked."
       );
       await refreshSecurityData();
+      if (wasForced) {
+        window.location.assign("/settings/security");
+        return;
+      }
       router.refresh();
     } finally {
       setPwdLoading(false);

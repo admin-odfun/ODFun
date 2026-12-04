@@ -79,3 +79,12 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 - **Cash Transactions Hub (`/cash-transactions`)**: Displays bilingual overview KPIs (`Cash Received / प्राप्त`, `Cash Paid / भुगतान`, `Net Cash Movement / शुद्ध कैश`, `Total Transactions`), explicit non-verified `RECORDED` disclosure and Coin Wallet separation note, search + perspective/method/status/date filters, 7 report tabs (`History`, `Cash Received`, `Cash Paid`, `Methods`, `User-wise`, `Pairwise`, `Date-wise`), mobile card list (`<768px`), and desktop table (`>=768px`).
 - **Create Shared Cash Transaction (`/cash-transactions/new`)**: Bilingual Cash Received vs Cash Paid switcher, server-filtered direct Parent/Child selector, INR amount presets, Payment Method (`Cash`, `Bank Transfer`, `UPI`, `Other`), optional External Ref / Receipt Note, Transaction Date, Live Dual-Perspective Preview showing what both participants see, and Confirmation Modal (`RECORDED` disclosure).
 - **Shared Cash Transaction Detail (`/cash-transactions/[transactionId]`)**: Shared `TXN-CASH-...` receipt view, viewer perspective badge, Payer → Receiver identities, immutable `CASH` ledger legs, audit history, and `MASTER_ADMIN` reversal trigger.
+
+
+---
+
+## Phase 4.2.1 UI & UX Updates — Global Coin-Only Display & Golden `CoinIcon`
+
+- **Global Coin-Only Rule**: Eliminated every user-facing `₹`, `Rs.`, `INR`, and `Rupee` label across Dashboards, Wallet, Coin Transfer (`/coins`), Cash Transactions (`/cash-transactions*`), Financial Ledger (`/ledger`, `/transactions/[id]`), and Users (`/users`). Updated Section 2 & KPI examples conceptually so UI displays `Available Coins`, `Coins Received`, `Coins Transferred`, `Coins Used`, and `Locked Coins`.
+- **Golden `CoinIcon` & `CoinAmount` (`src/components/brand/CoinIcon.tsx`)**: Original metallic-gold heritage Indian-coin-inspired geometric lotus/diamond-star emblem rendered alongside Indian-grouped Coin figures (`formatCoins()` / `formatCoinsWithUnit()`). Contains zero Rupee, Dollar, banknote, or Ashoka emblems.
+- **Player Game Wallet (`/wallet` & `/player/dashboard` for `CLIENT`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and Session-wise & Bet-by-Bet Play Ready banner.

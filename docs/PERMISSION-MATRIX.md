@@ -102,3 +102,11 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 | View Own Cash History & Opposite Perspective | Yes | Yes | Yes | Yes | Yes | Yes (Self Read-Only) |
 | View Scoped Downline Cash & Cash Reports | Global | Branch | Branch | Branch | Branch (incl. Direct Clients) | No (`403` for others) |
 | Reverse Posted Cash Transaction (`REVERSED`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+
+
+---
+
+## Phase 4.2.1 Permission & Wallet Clarity
+
+- **Direct-Child Coin Transfer (`/coins`, `POST /api/v1/coins/allocate`)**: Only an active direct parent (`MASTER_ADMIN` through `AGENT`) may transfer playable Coins into a direct child's Coin Wallet (`/coins?target=<childId>` shortcut integrated inside `/users` direct-child Details). Instant atomic posting — no child approval/rejection required.
+- **Player Game Wallet (`CLIENT`)**: Views `Available Coins`, `Locked / Exposure Coins`, `Coins Received`, `Coins Used`, and Coin transaction history; cannot allocate Coins downward (`403`) or initiate Cash postings (`403`).

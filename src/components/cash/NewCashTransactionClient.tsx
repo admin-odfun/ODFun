@@ -13,9 +13,10 @@ import {
   CheckCircle2,
   ShieldAlert,
 } from "lucide-react";
+import { CoinAmount, CoinIcon } from "@/components/brand/CoinIcon";
 import { CricketBallSvg } from "@/components/brand/CricketElements";
 import {
-  formatIndianCurrencyString,
+  formatCoins,
   getPaymentMethodLabel,
 } from "@/components/finance/format-helpers";
 import type { AuthorizedCounterparty } from "@/server/finance/cash-transaction.service";
@@ -209,10 +210,10 @@ export function NewCashTransactionClient({
           {isHi ? "कैश इतिहास पर वापस जाएं / Back to Cash" : "Back to Cash Ledger"}
         </Link>
 
-        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600">
+        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600">
           Your Coin Wallet:{" "}
           <strong className="tabular-nums text-[#06122E]">
-            {formatIndianCurrencyString(actorCoinBalance)}
+            <CoinAmount value={actorCoinBalance} showUnit iconClassName="h-3.5 w-3.5" />
           </strong>{" "}
           (Remains Unchanged)
         </div>
@@ -274,9 +275,9 @@ export function NewCashTransactionClient({
                   >
                     <div className="flex items-center gap-2 font-extrabold">
                       <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-                      <span>
+                      <span className="flex items-center gap-1">
                         Cash Transaction Recorded (
-                        {formatIndianCurrencyString(createdReceipt.amount)})
+                        <CoinAmount value={createdReceipt.amount} showUnit iconClassName="h-3.5 w-3.5" />)
                       </span>
                     </div>
                     <p className="mt-1 text-xs">
@@ -356,7 +357,7 @@ export function NewCashTransactionClient({
 
                 {/* Amount */}
                 <div>
-                  <Label htmlFor="cash-amount">Amount (INR) / राशि (₹)</Label>
+                  <Label htmlFor="cash-amount">Amount (Coins) / कॉइन राशि</Label>
                   <Input
                     id="cash-amount"
                     data-testid="cash-amount-input"
@@ -373,9 +374,9 @@ export function NewCashTransactionClient({
                         key={preset}
                         type="button"
                         onClick={() => setAmountInput(preset)}
-                        className="min-h-[36px] rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-[#06122E] hover:bg-amber-50 hover:border-amber-400 cursor-pointer"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-[#06122E] hover:bg-amber-50 hover:border-amber-400 cursor-pointer"
                       >
-                        +{formatIndianCurrencyString(preset, 0)}
+                        <CoinIcon className="h-3.5 w-3.5" />+{formatCoins(preset, 0)}
                       </button>
                     ))}
                   </div>
@@ -483,7 +484,7 @@ export function NewCashTransactionClient({
                   </div>
 
                   <p className="text-center text-2xl font-black tabular-nums text-[#0D47A1]">
-                    {formatIndianCurrencyString(preview.parsed.toFixed(4))}
+                    <CoinAmount value={preview.parsed.toFixed(4)} showUnit iconClassName="h-5 w-5" />
                   </p>
 
                   <div className="space-y-2 border-t border-slate-200 pt-3 text-xs">
@@ -555,7 +556,7 @@ export function NewCashTransactionClient({
               <div className="flex justify-between">
                 <span className="text-slate-600">Amount:</span>
                 <strong className="tabular-nums text-[#0D47A1]">
-                  {formatIndianCurrencyString(preview.parsed.toFixed(4))}
+                  <CoinAmount value={preview.parsed.toFixed(4)} showUnit />
                 </strong>
               </div>
               <div className="flex justify-between">

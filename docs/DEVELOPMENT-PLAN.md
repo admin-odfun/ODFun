@@ -69,3 +69,10 @@
 ## Phase 4.2 Status — Real Cash Transaction Engine (Implemented)
 - **Completed**: Incremental migration `0004_phase4_2_cash_transactions` (extensible `CashPaymentMethod` & `CashTransactionStatus` enums, shared payer/receiver FKs, `financial_transaction_id` link, CHECK constraints, and immutability trigger), `cash-transaction.service.ts` + `CASH_SETTLEMENT` reversal & `CASH` conservation reconciliation support, 5 RBAC-enforced REST APIs (`/api/v1/cash/*`), bilingual responsive UI (`/cash-transactions`, `/cash-transactions/new`, `/cash-transactions/[transactionId]`), unit/integration/E2E test suites, and documentation updates across all 10 affected `/docs/*.md` files.
 - **Unresolved Rules & Deferred Scope**: Two-party Cash Confirmation workflow (`CONFIRMED` / `REJECTED`) and `Q7` (Cash vs. Coin/P&L clearing) remain pending business confirmation (`RECORDED` disclosure enforced). P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, Payment Gateway integration, and Google OAuth remain deferred to subsequent phases.
+
+
+---
+
+## Phase 4.2.1 Status — Coin Wallet Transfer Integration & Global Coin-Only Display (Implemented)
+- **Completed**: Custom metallic-gold `<CoinIcon />` + `<CoinAmount />` (`src/components/brand/CoinIcon.tsx`), `formatCoins()` / `formatCoinsWithUnit()` (`format-helpers.ts`), global removal of every user-facing `₹`/`Rs.`/`INR`/`Rupee` display across all frontend routes & API presentation fields, Player Game Wallet `coinsUsed` + Session-wise/Bet-by-Bet ready summary (`wallet.service.ts`, `/wallet`, `/player/dashboard`), `/users` → `/coins?target=` direct Coin transfer integration, viewer-perspective transfer badges (`Coins Transferred` vs `Coins Received`), unit/currency-audit & Playwright E2E tests, and documentation updates across all 9 affected specs.
+- **Database Preservation**: Zero schema migrations or ledger edits required (`0001`–`0004` untouched); financial reconciliation preserved at `0` discrepancies.

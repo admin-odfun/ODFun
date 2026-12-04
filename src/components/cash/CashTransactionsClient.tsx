@@ -16,9 +16,9 @@ import {
   Users,
 } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
+import { CoinAmount } from "@/components/brand/CoinIcon";
 import { CricketBallSvg } from "@/components/brand/CricketElements";
 import {
-  formatIndianCurrencyString,
   formatTimestampIST,
   getPaymentMethodLabel,
 } from "@/components/finance/format-helpers";
@@ -322,7 +322,7 @@ export function CashTransactionsClient({
               data-testid="cash-kpi-received"
               className="text-2xl font-black tabular-nums text-emerald-700"
             >
-              {formatIndianCurrencyString(summary.grossCashReceived)}
+              <CoinAmount value={summary.grossCashReceived} showUnit iconClassName="h-5 w-5" />
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {summary.receivedCount} {isHi ? "एंट्री प्राप्त" : "received entries"}
@@ -342,7 +342,7 @@ export function CashTransactionsClient({
               data-testid="cash-kpi-paid"
               className="text-2xl font-black tabular-nums text-red-700"
             >
-              {formatIndianCurrencyString(summary.grossCashPaid)}
+              <CoinAmount value={summary.grossCashPaid} showUnit iconClassName="h-5 w-5" />
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {summary.paidCount} {isHi ? "भुगतान एंट्री" : "paid entries"}
@@ -364,7 +364,7 @@ export function CashTransactionsClient({
                 netIsNegative ? "text-red-700" : "text-[#06122E]"
               }`}
             >
-              {formatIndianCurrencyString(summary.netCashMovement)}
+              <CoinAmount value={summary.netCashMovement} showUnit iconClassName="h-5 w-5" />
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {isHi
@@ -621,8 +621,10 @@ export function CashTransactionsClient({
                                 isRecv ? "text-emerald-700" : isPaid ? "text-red-700" : "text-[#06122E]"
                               }`}
                             >
-                              {isRecv ? "+" : isPaid ? "-" : ""}
-                              {formatIndianCurrencyString(item.amount)}
+                              <CoinAmount
+                                value={item.amount}
+                                sign={isRecv ? "plus" : isPaid ? "minus" : "none"}
+                              />
                             </p>
                             <p className="text-[11px] text-slate-500">
                               By @{item.createdByUser.username}
@@ -713,8 +715,10 @@ export function CashTransactionsClient({
                                 isRecv ? "text-emerald-700" : isPaid ? "text-red-700" : "text-[#06122E]"
                               }`}
                             >
-                              {isRecv ? "+" : isPaid ? "-" : ""}
-                              {formatIndianCurrencyString(item.amount)}
+                              <CoinAmount
+                                value={item.amount}
+                                sign={isRecv ? "plus" : isPaid ? "minus" : "none"}
+                              />
                             </td>
                           </tr>
                         );
@@ -767,14 +771,18 @@ export function CashTransactionsClient({
                   ? "कैश भुगतान रिपोर्ट / Cash Paid Report"
                   : "Cash Paid Report"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="flex items-center gap-1">
               Total:{" "}
               <strong>
-                {formatIndianCurrencyString(
-                  activeTab === "received"
-                    ? reports.receivedReport.totalAmount
-                    : reports.paidReport.totalAmount
-                )}
+                <CoinAmount
+                  value={
+                    activeTab === "received"
+                      ? reports.receivedReport.totalAmount
+                      : reports.paidReport.totalAmount
+                  }
+                  showUnit
+                  iconClassName="h-3.5 w-3.5"
+                />
               </strong>{" "}
               (
               {activeTab === "received"
@@ -818,7 +826,7 @@ export function CashTransactionsClient({
                       activeTab === "received" ? "text-emerald-700" : "text-red-700"
                     }`}
                   >
-                    {formatIndianCurrencyString(item.amount)}
+                    <CoinAmount value={item.amount} showUnit />
                   </p>
                 </div>
               ))
@@ -848,14 +856,14 @@ export function CashTransactionsClient({
                     {getPaymentMethodLabel(row.paymentMethod, locale)}
                   </p>
                   <p className="text-xs text-slate-600">Transactions: {row.txCount}</p>
-                  <p className="text-xs font-semibold text-emerald-700">
-                    Received: {formatIndianCurrencyString(row.receivedAmount)}
+                  <p className="flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    Received: <CoinAmount value={row.receivedAmount} iconClassName="h-3.5 w-3.5" />
                   </p>
-                  <p className="text-xs font-semibold text-red-700">
-                    Paid: {formatIndianCurrencyString(row.paidAmount)}
+                  <p className="flex items-center gap-1 text-xs font-semibold text-red-700">
+                    Paid: <CoinAmount value={row.paidAmount} iconClassName="h-3.5 w-3.5" />
                   </p>
-                  <p className="text-xs font-bold text-[#0D47A1]">
-                    Total Volume: {formatIndianCurrencyString(row.grossVolume)}
+                  <p className="flex items-center gap-1 text-xs font-bold text-[#0D47A1]">
+                    Total Volume: <CoinAmount value={row.grossVolume} showUnit iconClassName="h-3.5 w-3.5" />
                   </p>
                 </div>
               ))
@@ -894,14 +902,14 @@ export function CashTransactionsClient({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-4 text-xs font-bold tabular-nums">
-                    <span className="text-emerald-700">
-                      Recv: {formatIndianCurrencyString(entry.receivedAmount)}
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      Recv: <CoinAmount value={entry.receivedAmount} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-red-700">
-                      Paid: {formatIndianCurrencyString(entry.paidAmount)}
+                    <span className="inline-flex items-center gap-1 text-red-700">
+                      Paid: <CoinAmount value={entry.paidAmount} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-[#06122E]">
-                      Net: {formatIndianCurrencyString(entry.netMovement)}
+                    <span className="inline-flex items-center gap-1 text-[#06122E]">
+                      Net: <CoinAmount value={entry.netMovement} showUnit iconClassName="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
@@ -938,14 +946,14 @@ export function CashTransactionsClient({
                     <p className="text-xs text-slate-500">{pair.txCount} shared transactions</p>
                   </div>
                   <div className="flex flex-wrap gap-3 text-xs font-bold tabular-nums">
-                    <span className="text-emerald-700">
-                      Child → Parent: {formatIndianCurrencyString(pair.childToParentTotal)}
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      Child → Parent: <CoinAmount value={pair.childToParentTotal} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-red-700">
-                      Parent → Child: {formatIndianCurrencyString(pair.parentToChildTotal)}
+                    <span className="inline-flex items-center gap-1 text-red-700">
+                      Parent → Child: <CoinAmount value={pair.parentToChildTotal} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-[#0D47A1]">
-                      Pair Net: {formatIndianCurrencyString(pair.netCashFromParentView)}
+                    <span className="inline-flex items-center gap-1 text-[#0D47A1]">
+                      Pair Net: <CoinAmount value={pair.netCashFromParentView} showUnit iconClassName="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
@@ -978,14 +986,14 @@ export function CashTransactionsClient({
                     <p className="text-xs text-slate-500">{row.txCount} transactions</p>
                   </div>
                   <div className="flex flex-wrap gap-4 text-xs font-bold tabular-nums">
-                    <span className="text-emerald-700">
-                      Recv: {formatIndianCurrencyString(row.receivedAmount)}
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      Recv: <CoinAmount value={row.receivedAmount} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-red-700">
-                      Paid: {formatIndianCurrencyString(row.paidAmount)}
+                    <span className="inline-flex items-center gap-1 text-red-700">
+                      Paid: <CoinAmount value={row.paidAmount} iconClassName="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-[#0D47A1]">
-                      Volume: {formatIndianCurrencyString(row.grossVolume)}
+                    <span className="inline-flex items-center gap-1 text-[#0D47A1]">
+                      Volume: <CoinAmount value={row.grossVolume} showUnit iconClassName="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>

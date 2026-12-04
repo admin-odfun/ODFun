@@ -141,7 +141,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 4.2 Active: Real Cash Received / Paid Ledger, Cash Reports, Master Admin Coin Supply, Coin Wallet & 6-Level RBAC सक्रिय हैं (Google OAuth व P&L/Commission होल्ड पर हैं)।",
+      "Phase 4.2.1 Active: Coin-Only Display (Golden Coin Icon), Direct Parent-Child Coin Wallet Transfer, Cash Record Engine & 6-Level RBAC सक्रिय हैं (P&L, Commission व Google OAuth होल्ड पर हैं)।",
   },
   en: {
     brand: "OD Fun",
@@ -212,6 +212,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 4.2 Active: Real Cash Transaction Ledger, Cash Reports, Master Admin Coin Supply, Coin Wallet & Hierarchical Users active (P&L, Commissions & Google OAuth pending).",
+      "Phase 4.2.1 Active: Global Coin-Only Display (Golden Coin Icon), Direct Parent-Child Coin Wallet Transfer, Cash Ledger & Hierarchical RBAC active (P&L, Commissions & Google OAuth pending).",
   },
 };

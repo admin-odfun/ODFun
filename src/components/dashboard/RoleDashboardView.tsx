@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
 import { Banknote, Coins, GitFork, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import { CoinAmount } from "@/components/brand/CoinIcon";
 import {
   CricketBallSvg,
   CricketBatsCrossedSvg,
@@ -24,6 +25,7 @@ export function RoleDashboardView({
   exposureLocked = "0.0000",
   coinsReceived = "0.0000",
   coinsAllocated = "0.0000",
+  coinsUsed = "0.0000",
 }: {
   role: UserRole;
   username: string;
@@ -35,6 +37,7 @@ export function RoleDashboardView({
   exposureLocked?: string;
   coinsReceived?: string;
   coinsAllocated?: string;
+  coinsUsed?: string;
 }) {
   const dict = dictionaries[locale];
   const childRole = getAllowedChildRole(role);
@@ -69,7 +72,7 @@ export function RoleDashboardView({
         <Card className="border-t-4 border-t-amber-500">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-bold text-slate-600">
-              {locale === "en" ? "Available Balance" : "उपलब्ध बैलेंस / Coins"}
+              {locale === "en" ? "Available Coins" : "उपलब्ध कॉइन्स / Available Coins"}
             </CardTitle>
             <div className="flex items-center gap-1.5">
               <Wallet className="h-4 w-4 text-amber-600" />
@@ -77,10 +80,28 @@ export function RoleDashboardView({
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-black tabular-nums text-[#06122E] sm:text-3xl">
-              ₹{availableBalance}
+              <CoinAmount value={availableBalance} showUnit iconClassName="h-6 w-6" />
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              1 Coin = ₹1 • {isClient ? `Exposure: ₹${exposureLocked}` : `Received ₹${coinsReceived} / Alloc ₹${coinsAllocated}`}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+              {isClient ? (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    Locked: <CoinAmount value={exposureLocked} iconClassName="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    • Used: <CoinAmount value={coinsUsed} iconClassName="h-3.5 w-3.5" />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    Recv: <CoinAmount value={coinsReceived} iconClassName="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    • Transferred: <CoinAmount value={coinsAllocated} iconClassName="h-3.5 w-3.5" />
+                  </span>
+                </>
+              )}
             </p>
             <Link
               href="/wallet"

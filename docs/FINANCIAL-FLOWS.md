@@ -183,3 +183,14 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
    - `PARENT_TO_CHILD` when parent pays child (`cash_net -= amount`)
 5. Acquires deterministic `FOR UPDATE` locks on `accounts` (`user_id ASC`), posts **one** `FinancialTransaction` (`CASH_SETTLEMENT`) + **two** `LedgerEntry` (`CASH` bucket: `DEBIT` Payer, `CREDIT` Receiver), writes **one** shared `CashTransaction` (`RECORDED`), updates `parent_child_balances.cash_net`, writes `CASH_TRANSACTION_RECORDED` audit log, and stores idempotency cache.
 6. Compensating reversal (`MASTER_ADMIN` via `POST /api/v1/ledger/reversals`) writes opposite `CASH` ledger entries, marks `cash_transactions.status = 'REVERSED'`, and inversely adjusts `parent_child_balances.cash_net`.
+
+
+---
+
+## Phase 4.2.1 Flow Clarifications — Coin Transfer Integration & Player Wallet
+
+- **Parent-to-Child Coin Wallet Transfer**:
+  - Accessed via `/coins` (or `/coins?target=<childId>` launched from `/users` direct-child Details).
+  - Reuses the exact `POST /api/v1/coins/allocate` flow: atomic `FOR UPDATE` locks, instant credit into the child's Coin Wallet (or Player `wallet_balance` for `CLIENT`), no child approval required, same `TXN-COIN-...` reference shown to both participants (Parent sees *Coins Transferred / भेजे गए*, Child sees *Coins Received / प्राप्त*).
+- **Cash vs. Coin Isolation**:
+  - Recording Cash (`POST /api/v1/cash/transactions`) writes only to `cash_transactions` + `CASH` ledger bucket and never generates playable Coins.

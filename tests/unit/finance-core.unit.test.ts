@@ -5,7 +5,7 @@ import type { AuthenticatedActor } from "@/server/auth/session";
 import { LedgerImbalanceError, FinanceValidationError } from "@/server/finance/errors";
 import { parsePositiveMoney } from "@/server/finance/money";
 import { validateBalancedPostingLines } from "@/server/finance/ledger.service";
-import { formatIndianCurrencyString } from "@/components/finance/format-helpers";
+import { formatCoins, formatCoinsWithUnit } from "@/components/finance/format-helpers";
 
 const mockActorRef: { current: AuthenticatedActor | null } = { current: null };
 const mockRateLimitAllowed = { current: true };
@@ -131,10 +131,11 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
       }
     });
 
-    it("formats Indian currency comma groups accurately as string", () => {
-      expect(formatIndianCurrencyString("1000000.0000", 2)).toBe("₹10,00,000.00");
-      expect(formatIndianCurrencyString("2500.5", 2)).toBe("₹2,500.50");
-      expect(formatIndianCurrencyString("-125000.75", 2)).toBe("-₹1,25,000.75");
+    it("formats Indian coin comma groups accurately as string without currency symbols", () => {
+      expect(formatCoins("1000000.0000", 2)).toBe("10,00,000.00");
+      expect(formatCoins("2500.5", 2)).toBe("2,500.50");
+      expect(formatCoins("-125000.75", 2)).toBe("-1,25,000.75");
+      expect(formatCoinsWithUnit("2500.5", 2)).toBe("2,500.50 Coins");
     });
   });
 

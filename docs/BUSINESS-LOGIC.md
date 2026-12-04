@@ -94,3 +94,13 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 | **Q8** | **Mid-Bet Entitlement Edits** | If a parent changes a child's P&L share or Commission % while bets are open, do open bets use the **snapshot at bet placement** or the **rate at settlement**? *(Recommended: snapshot or explicit rule)* | Bet Settlement, Audit |
 | **Q9** | **Games & Odds Source** | Are Match/Session games simulated/manual admin-settled initially, or integrated with an external sports/odds feed API? | Games, Integrations |
 | **Q10** | **Player Self-Registration vs. Agent-Only** | Can Clients/Players self-register (with Google/Email) under a referral/agent code, or are all accounts strictly created by their parent? | Auth, Onboarding |
+
+
+---
+
+## Phase 4.2.1 Approved Business Clarifications
+
+- **1 Coin = 1 Indian Rupee (Underlying Valuation) / Coins-Only Display**:
+  - Numerically `1 Coin = 1 Indian Rupee` across internal accounting and decimal storage (`NUMERIC(18, 4)`), while the **user-facing platform displays Coins only** with the custom metallic-gold **OD Fun `CoinIcon`** (`src/components/brand/CoinIcon.tsx`) and never renders `₹`, `Rs.`, or `INR`.
+- **Direct Parent-to-Child Coin Transfers**: Instant atomic transfers via existing `CoinAllocation` flow without counterparty acceptance/rejection delays.
+- **Player Game Wallet (`CLIENT`)**: Separates `Available Coins` (`wallet_balance`), `Exposure Locked` (`exposure_locked`), `Coins Received`, and `Coins Used` (`BET_LOCK` / `BET_SETTLEMENT` net usage) cleanly ahead of Phase 5 Session-wise and Bet-by-Bet play.

@@ -17,12 +17,14 @@ import {
 } from "lucide-react";
 import type { WalletSummary } from "@/server/finance/wallet.service";
 import { BrandLoader } from "@/components/brand/BrandLoader";
+import { CoinAmount, CoinIcon } from "@/components/brand/CoinIcon";
 import { CricketBallSvg, CricketWicketsSvg } from "@/components/brand/CricketElements";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Input, Label } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import {
-  formatIndianCurrencyString,
+  formatCoins,
+  formatCoinsWithUnit,
   formatTimestampIST,
   getCategoryLabel,
 } from "./format-helpers";
@@ -280,7 +282,7 @@ export function WalletViewClient({
           <div>
             <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
               <CricketBallSvg className="h-4 w-4" />
-              <span>{wallet.coinParity} • INR (₹)</span>
+              <span>OD Fun Coin Wallet • Coins Only Display</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               {isHi ? "वॉलेट और कॉइन बैलेंस / Coin Wallet" : "Coin Wallet & Balance"}
@@ -347,12 +349,12 @@ export function WalletViewClient({
               >
                 <option value={actorUserId}>
                   My Account (@{initialWallet.user.username}) —{" "}
-                  {formatIndianCurrencyString(initialWallet.availableBalance)}
+                  {formatCoinsWithUnit(initialWallet.availableBalance)}
                 </option>
                 {directChildren.map((child) => (
                   <option key={child.id} value={child.id}>
                     @{child.username} ({child.role}) —{" "}
-                    {formatIndianCurrencyString(child.availableBalance)}
+                    {formatCoinsWithUnit(child.availableBalance)}
                   </option>
                 ))}
               </select>
@@ -377,9 +379,9 @@ export function WalletViewClient({
         >
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
-            <span>
+            <span className="flex flex-wrap items-center gap-1">
               {isHi ? "वॉलेट में कॉइन्स जोड़े गए:" : "Coins added to wallet:"}{" "}
-              {formatIndianCurrencyString(supplyReceipt.amount)} • Ref:{" "}
+              <CoinAmount value={supplyReceipt.amount} showUnit /> • Ref:{" "}
               <span className="font-mono font-bold">{supplyReceipt.transactionRef}</span>
             </span>
           </div>
@@ -401,12 +403,29 @@ export function WalletViewClient({
         </div>
       )}
 
+      {/* Player Game Wallet Ready Banner */}
+      {wallet.user.role === "CLIENT" && (
+        <div
+          data-testid="player-wallet-gameplay-ready"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/70 bg-amber-50/90 px-4 py-3 text-xs font-semibold text-[#06122E]"
+        >
+          <span className="flex items-center gap-2">
+            <CoinIcon className="h-5 w-5" />
+            <span>
+              {isHi
+                ? "प्लेयर गेम वॉलेट: उपलब्ध कॉइन्स (Available Coins) व लॉक कॉइन्स (Exposure) अलग दिखते हैं — Session-wise एवं Bet-by-Bet खेल के लिए तैयार।"
+                : "Player Game Wallet: Available Coins & Exposure Locked remain clearly separated — ready for Session-wise & Bet-by-Bet play."}
+            </span>
+          </span>
+        </div>
+      )}
+
       {/* Wallet KPI Cards Grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Card className="col-span-2 border-t-4 border-t-amber-500 sm:col-span-1">
           <CardHeader className="pb-1">
             <CardTitle className="flex items-center justify-between text-xs font-bold text-slate-600">
-              <span>{isHi ? "उपलब्ध बैलेंस / Available" : "Available Balance"}</span>
+              <span>{isHi ? "उपलब्ध कॉइन्स / Available Coins" : "Available Coins"}</span>
               <Wallet className="h-4 w-4 text-amber-600" />
             </CardTitle>
           </CardHeader>
@@ -415,11 +434,11 @@ export function WalletViewClient({
               data-testid="wallet-available-balance"
               className="text-xl font-black tabular-nums text-[#06122E] sm:text-2xl"
             >
-              {formatIndianCurrencyString(wallet.availableBalance)}
+              <CoinAmount value={wallet.availableBalance} showUnit iconClassName="h-5 w-5" />
             </p>
             {wallet.user.role === "CLIENT" && (
-              <p className="mt-1 text-xs text-slate-500">
-                Exposure: {formatIndianCurrencyString(wallet.exposureLocked)}
+              <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                Locked / Exposure: <CoinAmount value={wallet.exposureLocked} iconClassName="h-3.5 w-3.5" />
               </p>
             )}
           </CardContent>
@@ -432,9 +451,13 @@ export function WalletViewClient({
                 ? isHi
                   ? "सप्लाई / Supply + Opening"
                   : "Supply & Opening"
-                : isHi
-                  ? "ओपनिंग / Opening"
-                  : "Opening Balance"}
+                : wallet.user.role === "CLIENT"
+                  ? isHi
+                    ? "लॉक कॉइन्स / Exposure"
+                    : "Exposure Locked"
+                  : isHi
+                    ? "ओपनिंग / Opening Coins"
+                    : "Opening Coins"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -442,17 +465,21 @@ export function WalletViewClient({
               data-testid="wallet-opening-balance"
               className="text-lg font-extrabold tabular-nums text-[#06122E]"
             >
-              {formatIndianCurrencyString(
-                wallet.user.role === "MASTER_ADMIN"
-                  ? new Decimal(wallet.openingBalance)
-                      .plus(new Decimal(wallet.coinsSupplied ?? "0"))
-                      .toFixed(4)
-                  : wallet.openingBalance
-              )}
+              <CoinAmount
+                value={
+                  wallet.user.role === "MASTER_ADMIN"
+                    ? new Decimal(wallet.openingBalance)
+                        .plus(new Decimal(wallet.coinsSupplied ?? "0"))
+                        .toFixed(4)
+                    : wallet.user.role === "CLIENT"
+                      ? wallet.exposureLocked
+                      : wallet.openingBalance
+                }
+              />
             </p>
             {wallet.user.role === "MASTER_ADMIN" && (
-              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                Manual Supply: {formatIndianCurrencyString(wallet.coinsSupplied ?? "0")}
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
+                Manual Supply: <CoinAmount value={wallet.coinsSupplied ?? "0"} iconClassName="h-3.5 w-3.5" />
               </p>
             )}
           </CardContent>
@@ -461,7 +488,7 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              Received / प्राप्त (Coins)
+              Coins Received / प्राप्त
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -469,7 +496,7 @@ export function WalletViewClient({
               data-testid="wallet-coins-received"
               className="text-lg font-extrabold tabular-nums text-emerald-700"
             >
-              {formatIndianCurrencyString(wallet.coinsReceived)}
+              <CoinAmount value={wallet.coinsReceived} />
             </p>
           </CardContent>
         </Card>
@@ -477,15 +504,27 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-orange-500">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              Paid / भुगतान (Allocated)
+              {wallet.user.role === "CLIENT"
+                ? isHi
+                  ? "उपयोग कॉइन्स / Coins Used"
+                  : "Coins Used"
+                : isHi
+                  ? "भेजे गए / Transferred"
+                  : "Coins Transferred"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p
-              data-testid="wallet-coins-allocated"
+              data-testid={
+                wallet.user.role === "CLIENT" ? "wallet-coins-used" : "wallet-coins-allocated"
+              }
               className="text-lg font-extrabold tabular-nums text-orange-700"
             >
-              {formatIndianCurrencyString(wallet.coinsAllocated)}
+              <CoinAmount
+                value={
+                  wallet.user.role === "CLIENT" ? wallet.coinsUsed ?? "0" : wallet.coinsAllocated
+                }
+              />
             </p>
           </CardContent>
         </Card>
@@ -493,7 +532,7 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-emerald-500">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              Credit / जमा
+              Total Coins Credited
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -501,7 +540,7 @@ export function WalletViewClient({
               data-testid="wallet-credit-total"
               className="text-lg font-extrabold tabular-nums text-emerald-700"
             >
-              {formatIndianCurrencyString(wallet.creditTotal)}
+              <CoinAmount value={wallet.creditTotal} />
             </p>
           </CardContent>
         </Card>
@@ -509,7 +548,7 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-red-500">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              Debit / नामे
+              Total Coins Debited
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -517,7 +556,7 @@ export function WalletViewClient({
               data-testid="wallet-debit-total"
               className="text-lg font-extrabold tabular-nums text-red-700"
             >
-              {formatIndianCurrencyString(wallet.debitTotal)}
+              <CoinAmount value={wallet.debitTotal} />
             </p>
           </CardContent>
         </Card>
@@ -693,11 +732,13 @@ export function WalletViewClient({
                               isCredit ? "text-emerald-700" : "text-red-700"
                             }`}
                           >
-                            {isCredit ? "+" : "-"}
-                            {formatIndianCurrencyString(item.amount)}
+                            <CoinAmount
+                              value={item.amount}
+                              sign={isCredit ? "plus" : "minus"}
+                            />
                           </p>
-                          <p className="text-[11px] font-semibold tabular-nums text-slate-500">
-                            Bal: {formatIndianCurrencyString(item.balanceAfter)}
+                          <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-slate-500">
+                            Bal: <CoinAmount value={item.balanceAfter} iconClassName="h-3 w-3" />
                           </p>
                         </div>
                       </div>
@@ -779,11 +820,13 @@ export function WalletViewClient({
                               isCredit ? "text-emerald-700" : "text-red-700"
                             }`}
                           >
-                            {isCredit ? "+" : "-"}
-                            {formatIndianCurrencyString(item.amount)}
+                            <CoinAmount
+                              value={item.amount}
+                              sign={isCredit ? "plus" : "minus"}
+                            />
                           </td>
                           <td className="px-3 py-3 text-right font-bold tabular-nums text-[#06122E]">
-                            {formatIndianCurrencyString(item.balanceAfter)}
+                            <CoinAmount value={item.balanceAfter} />
                           </td>
                           <td className="px-3 py-3 text-right">
                             {item.financialTransactionId && (
@@ -841,8 +884,8 @@ export function WalletViewClient({
               <CardTitle>
                 {isHi ? "कॉइन सप्लाई इतिहास / Coin Supply History" : "Master Admin Coin Supply History"}
               </CardTitle>
-              <CardDescription>
-                Active Net Supplied: {formatIndianCurrencyString(supplyData.totalActiveSupplied)}
+              <CardDescription className="flex items-center gap-1">
+                Active Net Supplied: <CoinAmount value={supplyData.totalActiveSupplied} showUnit iconClassName="h-3.5 w-3.5" />
               </CardDescription>
             </div>
             <Button
@@ -889,7 +932,7 @@ export function WalletViewClient({
                     </div>
                     <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
                       <p className="text-base font-black tabular-nums text-emerald-700">
-                        +{formatIndianCurrencyString(item.amount)}
+                        <CoinAmount value={item.amount} sign="plus" showUnit />
                       </p>
                       <Link
                         href={`/transactions/${item.transactionId}`}
@@ -943,16 +986,14 @@ export function WalletViewClient({
               <form onSubmit={handleReviewSupply} className="mt-4 space-y-4">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                   <div className="flex justify-between font-bold text-slate-600">
-                    <span>Current Available Balance</span>
-                    <span className="tabular-nums text-[#06122E]">
-                      {formatIndianCurrencyString(initialWallet.availableBalance)}
-                    </span>
+                    <span>Current Available Coins</span>
+                    <CoinAmount value={initialWallet.availableBalance} showUnit className="text-[#06122E]" />
                   </div>
                 </div>
 
                 <div>
                   <Label htmlFor="supply-amount-input">
-                    {isHi ? "राशि (कॉइन्स / ₹) / Amount" : "Amount (1 Coin = ₹1)"}
+                    {isHi ? "राशि (कॉइन्स) / Coin Amount" : "Coin Amount (Coins)"}
                   </Label>
                   <Input
                     id="supply-amount-input"
@@ -969,9 +1010,9 @@ export function WalletViewClient({
                         key={preset}
                         type="button"
                         onClick={() => setSupplyAmount(preset)}
-                        className="min-h-[32px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] hover:bg-amber-100"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] hover:bg-amber-100"
                       >
-                        +{Number(preset).toLocaleString("en-IN")}
+                        <CoinIcon className="h-3.5 w-3.5" />+{formatCoins(preset, 0)}
                       </button>
                     ))}
                   </div>
@@ -994,10 +1035,8 @@ export function WalletViewClient({
                 {supplyPreview.valid && supplyPreview.balanceAfter && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-bold">
                     <div className="flex justify-between text-emerald-900">
-                      <span>New Available Balance Preview</span>
-                      <span className="tabular-nums">
-                        {formatIndianCurrencyString(supplyPreview.balanceAfter)}
-                      </span>
+                      <span>New Available Coins Preview</span>
+                      <CoinAmount value={supplyPreview.balanceAfter} showUnit />
                     </div>
                   </div>
                 )}
@@ -1019,16 +1058,21 @@ export function WalletViewClient({
                     <span className="font-bold text-[#06122E]">@{initialWallet.user.username}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Amount to Add</span>
-                    <span className="font-black tabular-nums text-emerald-700">
-                      +{formatIndianCurrencyString(supplyPreview.parsed?.toFixed(4) ?? "0")}
-                    </span>
+                    <span className="text-slate-600">Coins to Add</span>
+                    <CoinAmount
+                      value={supplyPreview.parsed?.toFixed(4) ?? "0"}
+                      sign="plus"
+                      showUnit
+                      className="font-black text-emerald-700"
+                    />
                   </div>
                   <div className="flex justify-between border-t border-slate-200 pt-2">
-                    <span className="font-bold text-slate-700">Balance After</span>
-                    <span className="font-black tabular-nums text-[#0D47A1]">
-                      {formatIndianCurrencyString(supplyPreview.balanceAfter ?? "0")}
-                    </span>
+                    <span className="font-bold text-slate-700">Coins After</span>
+                    <CoinAmount
+                      value={supplyPreview.balanceAfter ?? "0"}
+                      showUnit
+                      className="font-black text-[#0D47A1]"
+                    />
                   </div>
                   {supplyReason.trim() && (
                     <div className="flex justify-between text-xs">

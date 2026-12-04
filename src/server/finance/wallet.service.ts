@@ -24,13 +24,14 @@ export interface WalletSummary {
     role: string;
     status: string;
   };
-  currency: "INR";
-  coinParity: "1 Coin = ₹1";
+  currency: "COINS";
+  coinParity: "Coins Only";
   bucket: "COINS" | "WALLET";
   openingBalance: string;
   coinsSupplied: string;
   coinsReceived: string;
   coinsAllocated: string;
+  coinsUsed: string;
   coinsReclaimedIn: string;
   coinsReclaimedOut: string;
   reversalCreditTotal: string;
@@ -105,6 +106,7 @@ export async function getWalletSummaryForActor(
   const coinsSupplied = sumBy("CREDIT", "COIN_SUPPLY").minus(sumBy("DEBIT", "COIN_SUPPLY"));
   const coinsReceived = sumBy("CREDIT", "COIN_ALLOCATION");
   const coinsAllocated = sumBy("DEBIT", "COIN_ALLOCATION");
+  const coinsUsed = sumBy("DEBIT", "BET_LOCK").plus(sumBy("DEBIT", "BET_SETTLEMENT"));
   const coinsReclaimedIn = sumBy("CREDIT", "COIN_RECLAIM");
   const coinsReclaimedOut = sumBy("DEBIT", "COIN_RECLAIM");
   const reversalCreditTotal = sumBy("CREDIT", "REVERSAL");
@@ -124,13 +126,14 @@ export async function getWalletSummaryForActor(
       role: user.role,
       status: user.status,
     },
-    currency: "INR",
-    coinParity: "1 Coin = ₹1",
+    currency: "COINS",
+    coinParity: "Coins Only",
     bucket: primaryBucket === "WALLET" ? "WALLET" : "COINS",
     openingBalance: formatMoney(openingBalance, 4),
     coinsSupplied: formatMoney(coinsSupplied, 4),
     coinsReceived: formatMoney(coinsReceived, 4),
     coinsAllocated: formatMoney(coinsAllocated, 4),
+    coinsUsed: formatMoney(coinsUsed, 4),
     coinsReclaimedIn: formatMoney(coinsReclaimedIn, 4),
     coinsReclaimedOut: formatMoney(coinsReclaimedOut, 4),
     reversalCreditTotal: formatMoney(reversalCreditTotal, 4),
