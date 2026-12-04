@@ -162,3 +162,18 @@ erDiagram
 - `user_hierarchy_paths (ancestor_id, depth, descendant_id)` — fast branch scoping
 - `bets (player_id, status, placed_at DESC)` and `(market_id, status)` — fast settlement & reports
 - Partial `UNIQUE` index on `user_entitlements (user_id) WHERE effective_to IS NULL`
+
+
+---
+
+## Phase 4.0 Migration (`0002_phase4_financial_core`) Additions
+
+- **`LedgerCategory` Enum**: Added `OPENING_BALANCE` before `COIN_ALLOCATION`.
+- **`FinancialTransactionStatus` Enum**: `POSTED`, `REVERSED`.
+- **`LedgerAccountScope` Enum**: `USER`, `SYSTEM_TREASURY`.
+- **`financial_transactions` Table**:
+  - Header table storing `transaction_ref`, `category`, `status`, `total_debit`, `total_credit`, `reference_type`, `reference_id`, `reverses_transaction_id`, `description`, `idempotency_key`, `created_by`, `created_at`.
+  - Enforces `CHECK ("total_debit" = "total_credit" AND "total_debit" > 0)`.
+  - Enforces trigger `trg_financial_transactions_immutable` (blocks `DELETE`; permits only `POSTED -> REVERSED` status transitions when all other fields are unchanged).
+- **`ledger_entries` Extensions**: Added `financial_transaction_id`, `account_scope`, made `account_user_id` nullable for `SYSTEM_TREASURY` rows, added `CHECK` constraint `chk_ledger_account_scope_integrity`, and added index `(account_user_id, bucket, created_at DESC)`.
+- **`coin_allocations` Extensions**: Added unique FK `financial_transaction_id` linking every allocation to its balanced `FinancialTransaction`.

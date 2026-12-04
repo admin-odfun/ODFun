@@ -1,0 +1,34 @@
+import { redirect } from "next/navigation";
+import type { AppLocale } from "@/lib/i18n/dictionaries";
+import { ROLE_DASHBOARD_PATH } from "@/server/rbac/hierarchy";
+import { requirePortalActor } from "@/server/rbac/page-auth";
+import {
+  getWalletSummaryForActor,
+  listDirectChildrenCoinAccounts,
+} from "@/server/finance/wallet.service";
+import { listCoinAllocationsForActor } from "@/server/finance/coin-allocation.service";
+import { CoinAllocationClient } from "@/components/finance/CoinAllocationClient";
+
+export default async function CoinsPage() {
+  const actor = await requirePortalActor();
+  if (actor.role === "CLIENT") {
+    redirect(ROLE_DASHBOARD_PATH.CLIENT);
+  }
+
+  const locale: AppLocale = actor.preferredLocale === "en" ? "en" : "hi-en";
+
+  const [wallet, directChildren, allocationsData] = await Promise.all([
+    getWalletSummaryForActor(actor),
+    listDirectChildrenCoinAccounts(actor),
+    listCoinAllocationsForActor(actor, { page: 1, limit: 20 }),
+  ]);
+
+  return (
+    <CoinAllocationClient
+      initialWallet={wallet}
+      initialChildren={directChildren}
+      initialAllocations={allocationsData.allocations}
+      locale={locale}
+    />
+  );
+}

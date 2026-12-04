@@ -136,3 +136,21 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 3. **Concurrent Protection:**
    - Ordered row locks (`user_id ASC`) eliminate deadlocks.
    - `Idempotency-Key` + `UNIQUE (bet_id, commission_type, beneficiary_user_id)` prevent duplicate payouts on network retries or double-clicks.
+
+
+---
+
+## Phase 4.0 Implemented Transaction Flows
+
+### 1. Parent-to-Direct-Child Coin Allocation (`ALLOCATE` / `RECLAIM`)
+1. Authenticate caller via cookie-backed session (`MASTER_ADMIN..AGENT`; `CLIENT` -> `403`).
+2. Enforce Redis rate limit (`coins:allocate:{actorUserId}`, 30 requests / 60s) and require `Idempotency-Key` header.
+3. Validate `targetUserId !== actor.userId`, direct child relationship (`target.parentId === actor.userId` and `target.role === DIRECT_CHILD_ROLE[actor.role]`), and `ACTIVE` status on both accounts.
+4. Compute payload SHA-256 hash; replay cached response if identical key+payload, or return `409 IDEMPOTENCY_CONFLICT` if payload differs.
+5. Acquire PostgreSQL `FOR UPDATE` row locks on `accounts` ordered deterministically by `user_id ASC`.
+6. Verify `senderBalance >= amount` (422 `INSUFFICIENT_BALANCE` if violated), update `accounts`, upsert `parent_child_balances.coin_net`, create balanced `FinancialTransaction` + 2 `LedgerEntry` lines + `CoinAllocation` + `AuditLog` + `IdempotencyRecord` inside a single Prisma transaction.
+
+### 2. Master Admin Transaction Reversal Flow (`POST /api/v1/ledger/reversals`)
+1. Restricted strictly to `MASTER_ADMIN` (`403` for all other roles).
+2. Locks original `financial_transactions` row (`FOR UPDATE`), blocks duplicate reversals (`409 ALREADY_REVERSED`), and blocks non-reversible/chained reversals (`400`).
+3. Locks involved `USER` `accounts` in `user_id ASC` order, verifies recipient post-reversal balance remains `>= 0` (`422` if already spent), updates `accounts` and `parent_child_balances`, sets original header status to `REVERSED`, and inserts compensating `REVERSAL` transaction + `LedgerEntry` lines linked via `reverses_transaction_id` and `reverses_entry_id` + `AuditLog`.

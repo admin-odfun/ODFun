@@ -74,18 +74,37 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
       prisma.$executeRaw`DELETE FROM audit_logs WHERE id = ${audit.id}::uuid`
     ).rejects.toThrow(/append-only/i);
 
+    const testGroupId = crypto.randomUUID();
     const ledger = await prisma.ledgerEntry.create({
       data: {
-        entryGroupId: crypto.randomUUID(),
+        entryGroupId: testGroupId,
+        accountScope: "USER",
         accountUserId: master.id,
         direction: "CREDIT",
-        bucket: "COINS",
+        bucket: "EXPOSURE",
         category: "ADJUSTMENT",
         amount: "1.0000",
         bucketBalanceAfter: "1.0000",
         referenceType: "TEST",
         referenceId: master.id,
         idempotencyKey: `test-${crypto.randomUUID()}`,
+      },
+    });
+
+    await prisma.ledgerEntry.create({
+      data: {
+        entryGroupId: testGroupId,
+        accountScope: "USER",
+        accountUserId: master.id,
+        direction: "DEBIT",
+        bucket: "EXPOSURE",
+        category: "ADJUSTMENT",
+        amount: "1.0000",
+        bucketBalanceAfter: "0.0000",
+        referenceType: "TEST",
+        referenceId: master.id,
+        reversesEntryId: ledger.id,
+        idempotencyKey: `test-offset-${crypto.randomUUID()}`,
       },
     });
 

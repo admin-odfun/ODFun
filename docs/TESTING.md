@@ -24,3 +24,12 @@ Because OD Fun handles multi-tier money/Coin flows, P&L splits, and commissions,
    - Losing Match Bet -> Match Commission generated per bet and distributed per hierarchy entitlements.
    - Winning AND Losing Session Bets -> Session Commission generated per bet from configured % × Bet Amount.
 6. **Ledger Immutability:** SQL `UPDATE` or `DELETE` on `ledger_entries` fails at the DB level; reversal creates a compensating entry and preserves history.
+
+
+---
+
+## Phase 4.0 Financial Core Test Suites
+
+- **Unit (`tests/unit/finance-core.unit.test.ts`)**: `decimal.js` parsing/formatting without float drift, double-entry `DEBIT == CREDIT` validation, all 10 financial endpoint `401`/`403` RBAC checks, `Idempotency-Key` validation/replay/conflict, and self-allocation guards.
+- **Integration (`tests/integration/finance-core.integration.test.ts`)**: Real PostgreSQL triggers (`trg_financial_transactions_immutable`, `trg_ledger_entries_immutable`) and `CHECK` constraints, 5-level Coin Allocation chain (`MASTER_ADMIN -> SUB_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> CLIENT`), cross-branch `403`, skip-level `403`, inactive user `422`, insufficient balance `422`, concurrent lock serialization (`Promise.allSettled`), `MASTER_ADMIN` transaction reversal & duplicate reversal prevention, upline balance masking, and `runReconciliationCheck()` `PASS` assertion (`0` discrepancies).
+- **End-to-End (`tests/e2e/finance-core.spec.ts`)**: Browser workflows for `/wallet`, `/coins` confirmation modal, `/transactions/[transactionId]`, `/ledger` reconciliation check, Branch B cross-branch `403` verification, and `390x844` mobile responsiveness.

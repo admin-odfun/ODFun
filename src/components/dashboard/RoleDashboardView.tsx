@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
-import { GitFork, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { Coins, GitFork, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
 import {
   CricketBallSvg,
   CricketBatsCrossedSvg,
@@ -20,6 +20,10 @@ export function RoleDashboardView({
   directChildrenCount,
   totalDescendantCount,
   mfaEnabled,
+  availableBalance = "0.0000",
+  exposureLocked = "0.0000",
+  coinsReceived = "0.0000",
+  coinsAllocated = "0.0000",
 }: {
   role: UserRole;
   username: string;
@@ -27,6 +31,10 @@ export function RoleDashboardView({
   directChildrenCount: number;
   totalDescendantCount: number;
   mfaEnabled: boolean;
+  availableBalance?: string;
+  exposureLocked?: string;
+  coinsReceived?: string;
+  coinsAllocated?: string;
 }) {
   const dict = dictionaries[locale];
   const childRole = getAllowedChildRole(role);
@@ -57,7 +65,32 @@ export function RoleDashboardView({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-t-4 border-t-amber-500">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-bold text-slate-600">
+              {locale === "en" ? "Available Balance" : "उपलब्ध बैलेंस / Coins"}
+            </CardTitle>
+            <div className="flex items-center gap-1.5">
+              <Wallet className="h-4 w-4 text-amber-600" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black tabular-nums text-[#06122E] sm:text-3xl">
+              ₹{availableBalance}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              1 Coin = ₹1 • {isClient ? `Exposure: ₹${exposureLocked}` : `Received ₹${coinsReceived} / Alloc ₹${coinsAllocated}`}
+            </p>
+            <Link
+              href="/wallet"
+              className="mt-2 inline-flex min-h-[36px] items-center text-xs font-bold text-[#0D47A1] hover:underline"
+            >
+              {locale === "en" ? "Open Wallet →" : "वॉलेट खोलें →"}
+            </Link>
+          </CardContent>
+        </Card>
+
         {!isClient && (
           <>
             <Card className="border-t-4 border-t-[#0D47A1]">
@@ -127,7 +160,32 @@ export function RoleDashboardView({
       </div>
 
       {!isClient && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardTitle>Coins & Wallet / कॉइन एलोकेशन</CardTitle>
+              <CardDescription>
+                Allocate coins directly to {childRole ?? "child"} accounts with full double-entry audit trail.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Link
+                href="/coins"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-4 text-sm font-extrabold text-[#06122E] hover:brightness-95"
+              >
+                <Coins className="h-4 w-4" />
+                Allocate Coins / कॉइन भेजें
+              </Link>
+              <Link
+                href="/ledger"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-[#06122E] hover:bg-slate-50"
+              >
+                <ScrollText className="h-4 w-4" />
+                Ledger / खाता
+              </Link>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>Hierarchy & User Management</CardTitle>

@@ -5,8 +5,11 @@ export interface Dictionary {
   tagline: string;
   nav: {
     dashboard: string;
+    wallet: string;
+    coins: string;
     users: string;
     hierarchy: string;
+    ledger: string;
     security: string;
     logout: string;
     more: string;
@@ -73,8 +76,11 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
     tagline: "Role-Based Multi-Level Portal / सुरक्षित मैनेजमेंट पोर्टल",
     nav: {
       dashboard: "Dashboard / डैशबोर्ड",
+      wallet: "Wallet / वॉलेट",
+      coins: "Coins / कॉइन्स",
       users: "Users / यूज़र्स",
       hierarchy: "Network Tree / नेटवर्क ट्री",
+      ledger: "Ledger / खाता",
       security: "Security / सुरक्षा",
       logout: "Logout / लॉगआउट",
       more: "More / मेन्यू",
@@ -133,15 +139,18 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 3 Active: Auth, MFA, 6-Level Hierarchy & Server-Side RBAC सक्रिय हैं। Coins, P&L Share व Commissions अगले Financial Engine चरण में जुड़ेंगे।",
+      "Phase 4.0 Financial Core Active: Auth, MFA, 6-Level RBAC, Immutable Double-Entry Ledger, Coin Wallet & Direct-Child Coin Allocation सक्रिय हैं।",
   },
   en: {
     brand: "OD Fun",
     tagline: "Role-Based Multi-Level Management Platform",
     nav: {
       dashboard: "Dashboard",
+      wallet: "Wallet",
+      coins: "Coins",
       users: "Users",
       hierarchy: "Network Tree",
+      ledger: "Ledger",
       security: "Security",
       logout: "Logout",
       more: "More",
@@ -200,6 +209,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 3 Foundation: Authentication, MFA, 6-level hierarchy, and server-side RBAC are active. Financial engines (Coins, P&L Share, Commissions) arrive in the next phase.",
+      "Phase 4.0 Financial Core Active: Authentication, MFA, 6-level RBAC, Immutable Double-Entry Ledger, Coin Wallet, and Coin Allocation are active.",
   },
 };

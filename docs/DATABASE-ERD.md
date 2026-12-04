@@ -267,3 +267,31 @@ erDiagram
 | **Settle Market** | `markets`, `bets` (OPEN), involved `accounts` (sorted IDs), `parent_child_balances` | `markets`, `market_settlements`, `bets`, `accounts`, `pl_share_distributions`, `commission_distributions`, `ledger_entries`, `parent_child_balances`, `audit_logs`, `idempotency_records` |
 | **Cash Transaction** | `parent_child_balances` | `cash_transactions`, `ledger_entries` (x2), `parent_child_balances`, `audit_logs`, `idempotency_records` |
 | **Ledger Reversal** | Original `ledger_entries`, affected `accounts`, `parent_child_balances` | `ledger_entries` (compensating rows), `accounts`, `parent_child_balances`, `audit_logs`, `idempotency_records` |
+
+
+---
+
+## Phase 4.0 ERD Addition (`FinancialTransaction` & `SYSTEM_TREASURY`)
+
+```mermaid
+erDiagram
+    FINANCIAL_TRANSACTIONS ||--|{ LEDGER_ENTRIES : groups
+    FINANCIAL_TRANSACTIONS ||--o| COIN_ALLOCATIONS : backs
+    FINANCIAL_TRANSACTIONS ||--o| FINANCIAL_TRANSACTIONS : reverses
+    USERS ||--o{ FINANCIAL_TRANSACTIONS : initiates
+
+    FINANCIAL_TRANSACTIONS {
+        uuid id PK
+        varchar transaction_ref UK
+        enum category
+        enum status
+        numeric total_debit
+        numeric total_credit
+        varchar reference_type
+        uuid reference_id
+        uuid reverses_transaction_id UK,FK
+        varchar idempotency_key UK
+        uuid created_by FK
+        timestamptz created_at
+    }
+```

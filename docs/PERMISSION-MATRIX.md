@@ -61,3 +61,18 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 1. **Zero Role Escalation:** A parent can only create a child at `actor.level + 1` (unless Q6 permits skipped levels, which would require explicit Master Admin policy).
 2. **Zero Entitlement Amplification:** `child.pl_share_pct <= actor.pl_share_pct`, `child.match_comm_pct <= actor.match_comm_pct`, `child.session_comm_pct <= actor.session_comm_pct`, `child.casino_comm_pct <= actor.casino_comm_pct`. If `actor` has `0`, `child` is forced to `0`.
 3. **Zero Cross-Branch Leakage:** Any query with a `targetUserId` parameter joins/filters on `user_hierarchy_paths WHERE ancestor_id = actor.id AND descendant_id = targetUserId` (bypassed only when `actor.role === 'MASTER_ADMIN'`).
+
+
+---
+
+## Phase 4.0 Financial Permission Matrix
+
+| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| View Own Wallet Summary & History | Yes | Yes | Yes | Yes | Yes | Yes |
+| View Downline Wallet (Branch Isolated) | Global | Branch | Branch | Branch | Direct Clients | No (`403`) |
+| Allocate / Reclaim Coins (Direct Child Only) | To `SUB_ADMIN` | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `CLIENT` | No (`403`) |
+| Skip-Level or Cross-Branch Coin Allocation | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| View Scoped Immutable Ledger | Global | Branch | Branch | Branch | Branch | Self Wallet Only |
+| Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| Run & Inspect System Reconciliation | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |

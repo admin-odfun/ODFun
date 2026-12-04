@@ -104,3 +104,21 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/reports/pl` | Hierarchy Profit & Loss share report (cumulative vs. differential retained) | Master Admin → Agent |
 | `GET` | `/reports/reconciliation` | System balance & ledger invariant reconciliation check | Master Admin |
 | `GET` | `/audit-logs` | Searchable tamper-evident audit trail | Master Admin (Global) / Scoped |
+
+
+---
+
+## Phase 4.0 Implemented Financial API Endpoints
+
+| Method | Path | Allowed Roles | Key Controls |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/wallet` | All authenticated | Actor wallet summary; optional `?includeChildren=true` |
+| `GET` | `/api/v1/wallet/[userId]` | Hierarchy (`canViewTargetUser`) | `403 BRANCH_FORBIDDEN` cross-branch protection |
+| `GET` | `/api/v1/wallet/transactions` | Scoped self / authorized descendant | Direction, category, date range, pagination |
+| `POST` | `/api/v1/coins/allocate` | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) | `Idempotency-Key` required, Redis rate limit, direct-child check, `FOR UPDATE` row locks |
+| `GET` | `/api/v1/coins/allocations` | Authenticated (branch scoped) | Filters (`userId`, `direction`, `page`, `limit`, `includeDirectChildren`) |
+| `GET` | `/api/v1/coins/allocations/[allocationId]` | Authenticated (branch scoped) | Cross-branch isolation enforced |
+| `GET` | `/api/v1/ledger/entries` | Authenticated (role/branch scoped) | `CLIENT` self-only; mid-tiers branch-only; `MASTER_ADMIN` global |
+| `GET` | `/api/v1/ledger/transactions/[transactionId]` | Authenticated (participant/branch scoped) | Upline balances masked (`isBalanceMasked: true`) for non-admin viewers |
+| `POST` | `/api/v1/ledger/reversals` | `MASTER_ADMIN` only | `Idempotency-Key`, Redis rate limit, duplicate-reversal block (`409`) |
+| `GET` / `POST` | `/api/v1/reports/reconciliation` | `MASTER_ADMIN` only | Live ledger/account/treasury verification; `POST` persists `ReconciliationRun` + `AuditLog` |

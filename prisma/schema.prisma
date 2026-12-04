@@ -50,6 +50,7 @@ enum LedgerBucket {
 }
 
 enum LedgerCategory {
+  OPENING_BALANCE
   COIN_ALLOCATION
   COIN_RECLAIM
   BET_LOCK
@@ -61,6 +62,16 @@ enum LedgerCategory {
   CASH_SETTLEMENT
   REVERSAL
   ADJUSTMENT
+}
+
+enum FinancialTransactionStatus {
+  POSTED
+  REVERSED
+}
+
+enum LedgerAccountScope {
+  USER
+  SYSTEM_TREASURY
 }
 
 enum CoinDirection {
@@ -162,8 +173,9 @@ model User {
   bets                 Bet[]
   plShareDistributions PLShareDistribution[]
   commissionDistribs   CommissionDistribution[]
-  idempotencyRecords   IdempotencyRecord[]
-  auditLogs            AuditLog[]
+  idempotencyRecords           IdempotencyRecord[]
+  auditLogs                    AuditLog[]
+  createdFinancialTransactions FinancialTransaction[]   @relation("FinancialTransactionCreator")
 
   @@index([parentId])
   @@index([role, status])
@@ -342,24 +354,53 @@ model ParentChildBalance {
 }
 
 model CoinAllocation {
-  id             String        @id @default(uuid()) @db.Uuid
-  transactionRef String        @unique @map("transaction_ref") @db.VarChar(64)
-  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
-  fromUserId     String        @map("from_user_id") @db.Uuid
-  toUserId       String        @map("to_user_id") @db.Uuid
-  amount         Decimal       @db.Decimal(18, 4)
-  direction      CoinDirection
-  remarks        String?
-  createdBy      String        @map("created_by") @db.Uuid
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                     String        @id @default(uuid()) @db.Uuid
+  transactionRef         String        @unique @map("transaction_ref") @db.VarChar(64)
+  idempotencyKey         String        @unique @map("idempotency_key") @db.VarChar(128)
+  financialTransactionId String?       @unique @map("financial_transaction_id") @db.Uuid
+  fromUserId             String        @map("from_user_id") @db.Uuid
+  toUserId               String        @map("to_user_id") @db.Uuid
+  amount                 Decimal       @db.Decimal(18, 4)
+  direction              CoinDirection
+  remarks                String?
+  createdBy              String        @map("created_by") @db.Uuid
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  fromUser User @relation("CoinFrom", fields: [fromUserId], references: [id])
-  toUser   User @relation("CoinTo", fields: [toUserId], references: [id])
-  creator  User @relation("CoinCreator", fields: [createdBy], references: [id])
+  fromUser             User                  @relation("CoinFrom", fields: [fromUserId], references: [id])
+  toUser               User                  @relation("CoinTo", fields: [toUserId], references: [id])
+  creator              User                  @relation("CoinCreator", fields: [createdBy], references: [id])
+  financialTransaction FinancialTransaction? @relation(fields: [financialTransactionId], references: [id])
 
   @@index([fromUserId, createdAt(sort: Desc)])
   @@index([toUserId, createdAt(sort: Desc)])
   @@map("coin_allocations")
+}
+
+model FinancialTransaction {
+  id                    String                     @id @default(uuid()) @db.Uuid
+  transactionRef        String                     @unique @map("transaction_ref") @db.VarChar(64)
+  category              LedgerCategory
+  status                FinancialTransactionStatus @default(POSTED)
+  totalDebit            Decimal                    @map("total_debit") @db.Decimal(18, 4)
+  totalCredit           Decimal                    @map("total_credit") @db.Decimal(18, 4)
+  referenceType         String                     @map("reference_type") @db.VarChar(40)
+  referenceId           String                     @map("reference_id") @db.Uuid
+  reversesTransactionId String?                    @unique @map("reverses_transaction_id") @db.Uuid
+  description           String?
+  idempotencyKey        String                     @unique @map("idempotency_key") @db.VarChar(128)
+  createdBy             String?                    @map("created_by") @db.Uuid
+  createdAt             DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator               User?                 @relation("FinancialTransactionCreator", fields: [createdBy], references: [id])
+  reversesTransaction   FinancialTransaction? @relation("FinancialTransactionReversal", fields: [reversesTransactionId], references: [id])
+  reversedByTransaction FinancialTransaction? @relation("FinancialTransactionReversal")
+  ledgerEntries         LedgerEntry[]
+  coinAllocation        CoinAllocation?
+
+  @@index([category, createdAt(sort: Desc)])
+  @@index([referenceType, referenceId])
+  @@index([createdAt(sort: Desc)])
+  @@map("financial_transactions")
 }
 
 model CashTransaction {
@@ -384,27 +425,32 @@ model CashTransaction {
 }
 
 model LedgerEntry {
-  id                 BigInt          @id @default(autoincrement())
-  entryGroupId       String          @map("entry_group_id") @db.Uuid
-  accountUserId      String          @map("account_user_id") @db.Uuid
-  counterpartyUserId String?         @map("counterparty_user_id") @db.Uuid
-  direction          LedgerDirection
-  bucket             LedgerBucket
-  category           LedgerCategory
-  amount             Decimal         @db.Decimal(18, 4)
-  bucketBalanceAfter Decimal         @map("bucket_balance_after") @db.Decimal(18, 4)
-  referenceType      String          @map("reference_type") @db.VarChar(40)
-  referenceId        String          @map("reference_id") @db.Uuid
-  reversesEntryId    BigInt?         @unique @map("reverses_entry_id")
-  idempotencyKey     String          @map("idempotency_key") @db.VarChar(128)
-  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                     BigInt             @id @default(autoincrement())
+  entryGroupId           String             @map("entry_group_id") @db.Uuid
+  financialTransactionId String?            @map("financial_transaction_id") @db.Uuid
+  accountScope           LedgerAccountScope @default(USER) @map("account_scope")
+  accountUserId          String?            @map("account_user_id") @db.Uuid
+  counterpartyUserId     String?            @map("counterparty_user_id") @db.Uuid
+  direction              LedgerDirection
+  bucket                 LedgerBucket
+  category               LedgerCategory
+  amount                 Decimal            @db.Decimal(18, 4)
+  bucketBalanceAfter     Decimal            @map("bucket_balance_after") @db.Decimal(18, 4)
+  referenceType          String             @map("reference_type") @db.VarChar(40)
+  referenceId            String             @map("reference_id") @db.Uuid
+  reversesEntryId        BigInt?            @unique @map("reverses_entry_id")
+  idempotencyKey         String             @map("idempotency_key") @db.VarChar(128)
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  accountUser      User          @relation("LedgerAccountUser", fields: [accountUserId], references: [id])
-  counterpartyUser User?         @relation("LedgerCounterpartyUser", fields: [counterpartyUserId], references: [id])
-  reversesEntry    LedgerEntry?  @relation("LedgerReversal", fields: [reversesEntryId], references: [id])
-  reversedByEntry  LedgerEntry?  @relation("LedgerReversal")
+  financialTransaction FinancialTransaction? @relation(fields: [financialTransactionId], references: [id])
+  accountUser          User?                 @relation("LedgerAccountUser", fields: [accountUserId], references: [id])
+  counterpartyUser     User?                 @relation("LedgerCounterpartyUser", fields: [counterpartyUserId], references: [id])
+  reversesEntry        LedgerEntry?          @relation("LedgerReversal", fields: [reversesEntryId], references: [id])
+  reversedByEntry      LedgerEntry?          @relation("LedgerReversal")
 
   @@index([accountUserId, createdAt(sort: Desc)])
+  @@index([accountUserId, bucket, createdAt(sort: Desc)])
+  @@index([financialTransactionId])
   @@index([entryGroupId])
   @@index([referenceType, referenceId])
   @@map("ledger_entries")

@@ -6,13 +6,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { UserRole } from "@prisma/client";
 import {
+  Coins,
   GitFork,
   Languages,
   LayoutDashboard,
   LogOut,
   Menu,
+  ScrollText,
   ShieldCheck,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { CricketBallSvg, CricketBatsCrossedSvg } from "@/components/brand/CricketElements";
@@ -53,12 +56,15 @@ export function PortalShell({
 
   const navItems: NavItem[] = [
     { href: user.dashboardPath, label: dict.nav.dashboard, icon: LayoutDashboard },
+    { href: "/wallet", label: dict.nav.wallet, icon: Wallet },
     ...(!isClient
       ? [
+          { href: "/coins", label: dict.nav.coins, icon: Coins },
           { href: "/users", label: dict.nav.users, icon: Users },
           { href: "/hierarchy", label: dict.nav.hierarchy, icon: GitFork },
         ]
       : []),
+    { href: "/ledger", label: dict.nav.ledger, icon: ScrollText },
     { href: "/settings/security", label: dict.nav.security, icon: ShieldCheck },
   ];
 

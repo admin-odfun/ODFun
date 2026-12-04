@@ -48,3 +48,10 @@
 1. Run full automated unit, concurrency, RBAC security, and mobile/desktop Playwright E2E test suites.
 2. Perform reconciliation audit and security review (OWASP checklist, rate-limit verification, secret check).
 3. Configure CI/CD, managed PostgreSQL + Redis, PITR backups, monitoring, and deploy Staging -> Production.
+
+
+---
+
+## Phase 4.0 Status — Financial Core Foundation (Completed Implementation)
+- **Completed**: Incremental migration `0002_phase4_financial_core` (`FinancialTransaction`, `LedgerAccountScope`, `OPENING_BALANCE`, balanced & immutability DB triggers), financial services (`ledger.service.ts`, `wallet.service.ts`, `coin-allocation.service.ts`, `reconciliation.service.ts`), 10 RBAC-enforced financial API routes, bilingual mobile-first UI (`/wallet`, `/coins`, `/ledger`, `/transactions/[transactionId]`, dashboard Wallet KPI card), unit/integration/E2E test suites, and Phase 4.0 documentation updates.
+- **Scope Exclusions Maintained**: P&L Sharing Engine, Match/Session/Casino Commissions, Cash Transactions module, and Betting Settlement remain scheduled for Phase 4.1+.

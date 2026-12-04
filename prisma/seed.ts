@@ -1,5 +1,6 @@
 import { PrismaClient, type UserRole } from "@prisma/client";
 import { hashPasswordArgon2id } from "../src/server/auth/password";
+import { ensureDevSeedOpeningBalance } from "../src/server/finance/seed-opening-balance";
 
 const prisma = new PrismaClient();
 
@@ -17,7 +18,12 @@ async function seedHierarchy(): Promise<void> {
   });
 
   if (existingRoot) {
-    console.log("Seed already present (masteradmin exists). Skipping.");
+    const opening = await prisma.$transaction(async (tx) => {
+      return ensureDevSeedOpeningBalance(tx, existingRoot.id);
+    });
+    console.log(
+      `Seed already present (masteradmin exists). Opening balance status: ${opening.created ? "posted" : "already exists"} (${opening.amount}).`
+    );
     return;
   }
 
@@ -172,6 +178,10 @@ async function seedHierarchy(): Promise<void> {
     parentId: masterAdmin.id,
     createdBy: masterAdmin.id,
     ancestors: [{ ancestorId: masterAdmin.id, depth: 0 }],
+  });
+
+  await prisma.$transaction(async (tx) => {
+    await ensureDevSeedOpeningBalance(tx, masterAdmin.id);
   });
 
   console.log("Development/test hierarchy seeded:", {

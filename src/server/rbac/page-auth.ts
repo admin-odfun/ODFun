@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hasVerifiedMfa } from "@/server/auth/mfa";
 import { getAuthenticatedActor, type AuthenticatedActor } from "@/server/auth/session";
 import { ROLE_DASHBOARD_PATH } from "@/server/rbac/hierarchy";
+import { getWalletSummaryForActor } from "@/server/finance/wallet.service";
 
 export async function requirePortalActor(requiredRole?: UserRole): Promise<AuthenticatedActor> {
   const actor = await getAuthenticatedActor();
@@ -17,7 +18,7 @@ export async function requirePortalActor(requiredRole?: UserRole): Promise<Authe
 }
 
 export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
-  const [directChildrenCount, totalDescendantCount, mfaEnabled] = await Promise.all([
+  const [directChildrenCount, totalDescendantCount, mfaEnabled, wallet] = await Promise.all([
     actor.role === "CLIENT"
       ? Promise.resolve(0)
       : prisma.user.count({ where: { parentId: actor.userId } }),
@@ -29,7 +30,16 @@ export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
             where: { ancestorId: actor.userId, depth: { gt: 0 } },
           }),
     hasVerifiedMfa(actor.userId),
+    getWalletSummaryForActor(actor).catch(() => null),
   ]);
 
-  return { directChildrenCount, totalDescendantCount, mfaEnabled };
+  return {
+    directChildrenCount,
+    totalDescendantCount,
+    mfaEnabled,
+    availableBalance: wallet?.availableBalance ?? "0.0000",
+    exposureLocked: wallet?.exposureLocked ?? "0.0000",
+    coinsReceived: wallet?.coinsReceived ?? "0.0000",
+    coinsAllocated: wallet?.coinsAllocated ?? "0.0000",
+  };
 }

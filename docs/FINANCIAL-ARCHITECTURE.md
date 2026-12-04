@@ -99,3 +99,20 @@ Automated reconciliation job verifies:
 2. For every `account_user_id` and `(parent_user_id, child_user_id)`, `accounts` and `parent_child_balances` match `SUM(ledger_entries)` within that bucket.
 3. For every settled bet, sum of distributed P&L shares equals `100%` of upline net P&L.
 4. No negative `available_coins`, `wallet_balance`, or `exposure_locked` exists anywhere in the database.
+
+
+---
+
+## Phase 4.0 Implemented Specification (Financial Core Foundation)
+
+### Single Source of Financial Truth & Double-Entry Rules
+- **Authoritative Ledger Header (`financial_transactions`)**: Every posted financial event creates one `FinancialTransaction` header (`POSTED` / `REVERSED`) enforcing `total_debit = total_credit AND total_debit > 0` at both domain (`validateBalancedPostingLines`) and PostgreSQL `CHECK` constraint levels.
+- **Immutable Ledger Lines (`ledger_entries`)**: Linked via `financial_transaction_id` and `entry_group_id` with explicit `account_scope` (`USER` | `SYSTEM_TREASURY`). PostgreSQL `BEFORE UPDATE OR DELETE` trigger (`trg_financial_transactions_immutable`) permits only `POSTED -> REVERSED` status transitions on headers, while `trg_ledger_entries_immutable` blocks all updates and deletions on ledger lines.
+- **Operational Balance Parity**:
+  - `MASTER_ADMIN..AGENT` primary operational balance resides in `accounts.available_coins` (`COINS` bucket).
+  - `CLIENT` primary operational balance resides in `accounts.wallet_balance` (`WALLET` bucket).
+  - Across every account: `SUM(All CREDIT) - SUM(All DEBIT) === account operational balance`. When only `OPENING_BALANCE`, `COIN_ALLOCATION` receipts, and `COIN_ALLOCATION` disbursements exist: `Opening Balance + Coins Received - Coins Allocated === Available Balance`.
+- **Precision**: `decimal.js` (`precision: 28`, `ROUND_HALF_EVEN`) paired with PostgreSQL `NUMERIC(18, 4)`. JavaScript `Number` is never used for monetary arithmetic.
+- **Open Questions Q1 & Q2 Status**:
+  - **Q1 (Coin Reclaim / Withdrawal)** remains **OPEN** (`Pending Q1 confirmation` per `BUSINESS-LOGIC.md` & `API.md`). Schema enums preserve `COIN_RECLAIM` / `RECLAIM` cleanly for future confirmation, while `executeCoinOperation` & `/coins` UI enforce allocation-only (`RECLAIM_PENDING_CONFIRMATION`) until approved.
+  - **Q2 (Master Admin Coin Supply)** remains **OPEN** for production UI/API minting rules. Only development/testing seed (`prisma/seed.ts` -> `ensureDevSeedOpeningBalance`) initializes `masteradmin` with a balanced `SYSTEM_TREASURY DEBIT -> masteradmin CREDIT` (`OPENING_BALANCE`) transaction.
