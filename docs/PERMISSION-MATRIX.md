@@ -64,7 +64,7 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 
 ---
 
-## Phase 4.3 Updated Role Matrix (5-Tier + Configurable P&L Policy)
+## Phase 4.3 & 4.3.1 Updated Role Matrix (5-Tier + Parent-Controlled P&L Policy)
 
 | Capability | `MASTER_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -72,7 +72,8 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 | Create Direct-Child Account | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
 | Allocate Coins (`POST /api/v1/coins/allocate`) | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `CLIENT` | No (`403`) |
 | Record Cash Transaction (`POST /api/v1/cash/transactions`) | Direct Child (`MASTER`) | Direct Parent / Child | Direct Parent / Child | Direct Parent / Child (`CLIENT`) | No (`403`) |
-| Configure Direct Child P&L Share % (`PATCH /api/v1/shares/[userId]`) | To `MASTER` (`0–100%`) | To `SUPER_AGENT` (`≤ own`) | To `AGENT` (`≤ own`) | No (`CLIENT = 0%`, `403`) | No (`403`) |
+| Modify Own Granted P&L Share % | N/A (`100%` ceiling) | No (`403` Read-Only) | No (`403` Read-Only) | No (`403` Read-Only) | No (`403`) |
+| Configure Direct Child P&L Share % (`PATCH /api/v1/shares/[userId]`) | To `MASTER` (`0–100%`) | To `SUPER_AGENT` (`≤ own`, `≥ downline`) | To `AGENT` (`≤ own`, `≥ downline`) | No (`CLIENT = 0%`, Read-Only, `403`) | No (`403`) |
 | Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 | Run Reconciliation (`POST /api/v1/reports/reconciliation`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 

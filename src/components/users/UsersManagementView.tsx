@@ -859,7 +859,7 @@ export function UsersManagementView({
                     )}
                     {detailUser.role !== "CLIENT" && (
                       <div className="flex justify-between">
-                        <span className="font-bold text-slate-700">Configured P&amp;L Share</span>
+                        <span className="font-bold text-slate-700">Granted P&amp;L Share (Parent-Controlled)</span>
                         <span className="font-black text-[#06122E]">
                           {Number(detailUser.entitlements?.[0]?.plSharePct ?? 0).toFixed(2)}%
                         </span>

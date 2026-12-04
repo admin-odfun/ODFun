@@ -154,7 +154,9 @@ export function RoleDashboardView({
                   Strict branch isolation enforced on server
                 </p>
                 <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
-                  <span className="font-semibold text-slate-600">P&L Share Config:</span>
+                  <span className="font-semibold text-slate-600">
+                    {role === "MASTER_ADMIN" ? "Root P&L Ceiling:" : "Granted P&L Share:"}
+                  </span>
                   <Link href="/pl-shares" className="font-black text-[#0D47A1] hover:underline">
                     {plSharePct}%
                   </Link>

@@ -21,7 +21,12 @@ export const PL_POLICY_METADATA = {
   settlementFormulaStatus: "PENDING_RULE_CONFIRMATION" as const,
   settlementExecutionActive: false,
   hardcodedDefaultsRemoved: true,
-  note: "P&L percentages are administrator-configurable (0% to 100%, capped by parent grant). Final bet-settlement payout calculation semantics await explicit stakeholder confirmation prior to Phase 5.",
+  clientShareSupported: false,
+  model: "PARENT_CONTROLLED_CAP" as const,
+  multiChildSemantics: "PER_CHILD_EDGE_DIFF" as const,
+  multiChildNote:
+    "Each direct parent-child edge is bounded by 0% <= child <= parentGrantedPct. Sibling pool summation vs independent branch allocation and final bet settlement payouts remain deferred pending stakeholder confirmation.",
+  note: "Parent-controlled P&L allocation active (0% to 100%, child <= parent cap; CLIENT fixed at 0%). Bet settlement payout calculations await stakeholder confirmation prior to Phase 5.",
 };
 
 export function parsePlSharePercentage(value: unknown): Decimal {
@@ -230,12 +235,18 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       targetId: true,
       beforeState: true,
       afterState: true,
+      ipAddress: true,
+      userAgent: true,
+      requestId: true,
       createdAt: true,
       actor: {
         select: { id: true, username: true, role: true },
       },
     },
   });
+
+  const canConfigure = canConfigureDownlinePlShare(actor.role);
+  const maxAllocationLimit = canConfigure ? formatMoney(actorCap, 2) : "0.00";
 
   return {
     actor: {
@@ -244,16 +255,24 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       role: actor.role,
       effectivePlSharePct: formatMoney(actorCap, 2),
       effectivePlSharePctExact: formatMoney(actorCap, 4),
-      canConfigureDirectChildren: canConfigureDownlinePlShare(actor.role),
+      myGrantedPlSharePct: formatMoney(actorCap, 2),
+      maxAllocationLimitPct: maxAllocationLimit,
+      canSelfEdit: false,
+      canConfigureDirectChildren: canConfigure,
       targetChildRole: expectedChildRole,
     },
     children: childItems,
     recentAuditLogs: recentAuditLogs.map((log) => ({
       id: log.id,
+      actorId: log.actorUserId,
+      actorRole: log.actorRole,
       actor: log.actor ?? { id: log.actorUserId, username: "system", role: log.actorRole },
       targetId: log.targetId,
       beforeState: log.beforeState,
       afterState: log.afterState,
+      requestId: log.requestId,
+      ipAddress: log.ipAddress,
+      userAgent: log.userAgent,
       createdAt: log.createdAt.toISOString(),
     })),
     policyMetadata: PL_POLICY_METADATA,
@@ -325,9 +344,14 @@ export async function getUserPlShareDetailsForActor(
     take: 25,
     select: {
       id: true,
+      actorUserId: true,
       actorRole: true,
+      targetId: true,
       beforeState: true,
       afterState: true,
+      ipAddress: true,
+      userAgent: true,
+      requestId: true,
       createdAt: true,
       actor: { select: { id: true, username: true, role: true } },
     },
@@ -354,9 +378,15 @@ export async function getUserPlShareDetailsForActor(
     })),
     auditLogs: auditHistory.map((log) => ({
       id: log.id,
+      actorId: log.actorUserId,
+      actorRole: log.actorRole,
       actor: log.actor,
+      targetId: log.targetId,
       beforeState: log.beforeState,
       afterState: log.afterState,
+      requestId: log.requestId,
+      ipAddress: log.ipAddress,
+      userAgent: log.userAgent,
       createdAt: log.createdAt.toISOString(),
     })),
     policyMetadata: PL_POLICY_METADATA,

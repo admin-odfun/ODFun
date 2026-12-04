@@ -88,3 +88,12 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 - **Global Coin-Only Rule**: Eliminated every user-facing `₹`, `Rs.`, `INR`, and `Rupee` label across Dashboards, Wallet, Coin Transfer (`/coins`), Cash Transactions (`/cash-transactions*`), Financial Ledger (`/ledger`, `/transactions/[id]`), and Users (`/users`). Updated Section 2 & KPI examples conceptually so UI displays `Available Coins`, `Coins Received`, `Coins Transferred`, `Coins Used`, and `Locked Coins`.
 - **Golden `CoinIcon` & `CoinAmount` (`src/components/brand/CoinIcon.tsx`)**: Original metallic-gold heritage Indian-coin-inspired geometric lotus/diamond-star emblem rendered alongside Indian-grouped Coin figures (`formatCoins()` / `formatCoinsWithUnit()`). Contains zero Rupee, Dollar, banknote, or Ashoka emblems.
 - **Player Game Wallet (`/wallet` & `/player/dashboard` for `CLIENT`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and Session-wise & Bet-by-Bet Play Ready banner.
+
+
+---
+
+## Phase 4.3.1 UI & UX Updates — Parent-Controlled P&L Share Console (`/pl-shares`)
+
+- **Parent-Controlled Summary Header**: Explicitly displays **My Granted P&L Percentage** with locked self-edit badge (`Parent-controlled — you cannot change your own percentage`), **My Maximum Allocation Limit**, and **Direct Child Accounts** count.
+- **Direct Child Cards & Table**: Displays **Granted P&L %**, **Min (Downline Cap)**, and **Remaining Edge Diff.** per direct child; displays inline client-side boundary warning (`pl-inline-limit-warning`) while allowing authoritative server validation (`422`); renders zero edit controls for `AGENT` (`0.00%` allocation ceiling, `CLIENT = 0%` fixed).
+- **Audit Log Visibility**: Displays `PL_SHARE_CONFIG_UPDATED` history with old/new %, actor username, actor role, reason note, and `Request ID`.

@@ -72,9 +72,9 @@
 
 ---
 
-## Phase 4.3 Status — Role Hierarchy Refactor & Configurable P&L Sharing (Implemented)
-- **Completed**: Non-destructive migration `0005_phase4_3_remove_subadmin_and_pl_config` removing `SUB_ADMIN` from Prisma/PostgreSQL `"UserRole"` enum, snapshotting all `25` legacy accounts in `legacy_sub_admin_archives`, freezing non-zero Coin/Cash balances without silent loss, reparenting all `45` direct `MASTER` accounts under `MASTER_ADMIN`, removing `/sub-admin/dashboard` + active `SUB_ADMIN` code references, and introducing configurable P&L sharing (`pl-share.service.ts`, `/api/v1/shares*`, `/pl-shares` UI, parent cap & downline ceiling validation, `PL_SHARE_CONFIG_UPDATED` audit trail) with settlement distribution formula deferred pending stakeholder confirmation.
-- **Unresolved Rules & Deferred Scope**: Two-party Cash Confirmation workflow (`CONFIRMED` / `REJECTED`) and `Q7` (Cash vs. Coin/P&L clearing) remain pending business confirmation (`RECORDED` disclosure enforced). P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, Payment Gateway integration, and Google OAuth remain deferred to subsequent phases.
+## Phase 4.3 & 4.3.1 Status — Role Hierarchy Refactor & Parent-Controlled P&L Sharing (Implemented)
+- **Completed**: Non-destructive migration `0005_phase4_3_remove_subadmin_and_pl_config` removing `SUB_ADMIN` from Prisma/PostgreSQL `"UserRole"` enum, snapshotting all `25` legacy accounts in `legacy_sub_admin_archives`, freezing non-zero Coin/Cash balances without silent loss, reparenting all `45` direct `MASTER` accounts under `MASTER_ADMIN`, removing `/sub-admin/dashboard` + active `SUB_ADMIN` code references, and implementing Parent-Controlled P&L Share Allocation & Downline Cap Enforcement (`pl-share.service.ts`, `/api/v1/shares*`, `/pl-shares` UI with self-edit lock & allocation limit disclosures, `AGENT->CLIENT` read-only policy, versioned `user_entitlements`, `PL_SHARE_CONFIG_UPDATED` audit trail with `actorRole`/`requestId`, and multi-child semantics documented pending Phase 5 settlement).
+- **Unresolved Rules & Deferred Scope**: Two-party Cash Confirmation workflow (`CONFIRMED` / `REJECTED`), `Q7` (Cash vs. Coin/P&L clearing), and Phase 5 P&L settlement payout formula (per-child differential vs pooled sibling limit & `Q8` bet-time snapshot) remain pending business confirmation (`RECORDED` disclosure and `settlementExecutionActive = false` enforced). Match/Session/Casino Commissions, Betting Settlement, Payment Gateway integration, and Google OAuth remain deferred to subsequent phases.
 
 
 ---

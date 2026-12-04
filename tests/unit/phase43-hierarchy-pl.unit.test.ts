@@ -185,4 +185,245 @@ describe("Phase 4.3 Unit Tests — 5-Tier Hierarchy & Configurable P&L Sharing",
     const exceedJson = await exceedCapRes.json();
     expect(exceedJson.error.code).toBe("PL_CAP_EXCEEDED");
   });
+
+  it("Phase 4.3.1: validates SUPER_AGENT 50% cap numerical matrix (49, 40, 30, 25, 50 allowed; 51, 70 -> 422)", async () => {
+    const UUID_AGENT = "44444444-4444-4444-8444-444444444444";
+    mockActorRef.current = makeActor("SUPER_AGENT", UUID_SUPER);
+
+    for (const validPct of ["49", "40", "30", "25", "50"]) {
+      mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({
+          $queryRaw: vi.fn().mockResolvedValue([]),
+          user: {
+            findUnique: vi
+              .fn()
+              .mockResolvedValueOnce({
+                id: UUID_SUPER,
+                username: "superagent_a",
+                role: "SUPER_AGENT",
+                status: "ACTIVE",
+                isArchived: false,
+              })
+              .mockResolvedValueOnce({
+                id: UUID_AGENT,
+                username: "agent_a",
+                fullName: "Agent A",
+                role: "AGENT",
+                parentId: UUID_SUPER,
+                status: "ACTIVE",
+                isArchived: false,
+              }),
+            findMany: vi.fn().mockResolvedValue([]),
+          },
+          userEntitlement: {
+            findFirst: vi
+              .fn()
+              .mockResolvedValueOnce({ plSharePct: "50.0000" })
+              .mockResolvedValueOnce({ id: "prev-ent", plSharePct: "40.0000" }),
+            updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+            create: vi.fn().mockResolvedValue({
+              id: "new-ent",
+              effectiveFrom: new Date("2026-12-04T00:00:00Z"),
+            }),
+          },
+          auditLog: {
+            create: vi.fn().mockResolvedValue({ id: "audit-1" }),
+          },
+        })
+      );
+
+      const res = await sharePatch(
+        new Request(`http://localhost/api/v1/shares/${UUID_AGENT}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ plSharePct: validPct, reason: `Valid cap check ${validPct}%` }),
+        }),
+        { params: Promise.resolve({ userId: UUID_AGENT }) }
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.plSharePct).toBe(Number(validPct).toFixed(2));
+    }
+
+    for (const invalidPct of ["51", "70"]) {
+      mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({
+          $queryRaw: vi.fn().mockResolvedValue([]),
+          user: {
+            findUnique: vi
+              .fn()
+              .mockResolvedValueOnce({
+                id: UUID_SUPER,
+                username: "superagent_a",
+                role: "SUPER_AGENT",
+                status: "ACTIVE",
+                isArchived: false,
+              })
+              .mockResolvedValueOnce({
+                id: UUID_AGENT,
+                username: "agent_a",
+                fullName: "Agent A",
+                role: "AGENT",
+                parentId: UUID_SUPER,
+                status: "ACTIVE",
+                isArchived: false,
+              }),
+            findMany: vi.fn().mockResolvedValue([]),
+          },
+          userEntitlement: {
+            findFirst: vi.fn().mockResolvedValueOnce({ plSharePct: "50.0000" }),
+          },
+        })
+      );
+
+      const res = await sharePatch(
+        new Request(`http://localhost/api/v1/shares/${UUID_AGENT}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ plSharePct: invalidPct }),
+        }),
+        { params: Promise.resolve({ userId: UUID_AGENT }) }
+      );
+      expect(res.status).toBe(422);
+      const errBody = await res.json();
+      expect(errBody.error.code).toBe("PL_CAP_EXCEEDED");
+    }
+  });
+
+  it("Phase 4.3.1: blocks self-edit (403), parent/ancestor edit (403), skip-level MASTER_ADMIN->AGENT (403), and downline reduction (422)", async () => {
+    const UUID_AGENT = "44444444-4444-4444-8444-444444444444";
+
+    // 1. Self-edit attempt -> 403 SELF_PL_EDIT_FORBIDDEN (checked prior to transaction)
+    mockActorRef.current = makeActor("MASTER", UUID_MASTER);
+    const selfRes = await sharePatch(
+      new Request(`http://localhost/api/v1/shares/${UUID_MASTER}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plSharePct: "80" }),
+      }),
+      { params: Promise.resolve({ userId: UUID_MASTER }) }
+    );
+    expect(selfRes.status).toBe(403);
+    expect((await selfRes.json()).error.code).toBe("SELF_PL_EDIT_FORBIDDEN");
+
+    // 2. Child attempting to edit parent/ancestor -> 403 NOT_DIRECT_CHILD
+    mockActorRef.current = makeActor("SUPER_AGENT", UUID_SUPER);
+    mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb({
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        user: {
+          findUnique: vi
+            .fn()
+            .mockResolvedValueOnce({
+              id: UUID_SUPER,
+              username: "superagent_a",
+              role: "SUPER_AGENT",
+              status: "ACTIVE",
+              isArchived: false,
+            })
+            .mockResolvedValueOnce({
+              id: UUID_MASTER,
+              username: "master_a",
+              fullName: "Master A",
+              role: "MASTER",
+              parentId: UUID_ADMIN,
+              status: "ACTIVE",
+              isArchived: false,
+            }),
+        },
+      })
+    );
+    const parentRes = await sharePatch(
+      new Request(`http://localhost/api/v1/shares/${UUID_MASTER}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plSharePct: "80" }),
+      }),
+      { params: Promise.resolve({ userId: UUID_MASTER }) }
+    );
+    expect(parentRes.status).toBe(403);
+    expect((await parentRes.json()).error.code).toBe("NOT_DIRECT_CHILD");
+
+    // 3. Skip-level MASTER_ADMIN -> AGENT -> 403 NOT_DIRECT_CHILD
+    mockActorRef.current = makeActor("MASTER_ADMIN", UUID_ADMIN);
+    mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb({
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        user: {
+          findUnique: vi
+            .fn()
+            .mockResolvedValueOnce({
+              id: UUID_ADMIN,
+              username: "master_admin",
+              role: "MASTER_ADMIN",
+              status: "ACTIVE",
+              isArchived: false,
+            })
+            .mockResolvedValueOnce({
+              id: UUID_AGENT,
+              username: "agent_a",
+              fullName: "Agent A",
+              role: "AGENT",
+              parentId: UUID_SUPER,
+              status: "ACTIVE",
+              isArchived: false,
+            }),
+        },
+      })
+    );
+    const skipRes = await sharePatch(
+      new Request(`http://localhost/api/v1/shares/${UUID_AGENT}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plSharePct: "20" }),
+      }),
+      { params: Promise.resolve({ userId: UUID_AGENT }) }
+    );
+    expect(skipRes.status).toBe(403);
+    expect((await skipRes.json()).error.code).toBe("NOT_DIRECT_CHILD");
+
+    // 4. Parent MASTER reducing SUPER_AGENT below direct AGENT's 40% share -> 422 DOWNLINE_SHARE_EXCEEDS_NEW_PCT
+    mockActorRef.current = makeActor("MASTER", UUID_MASTER);
+    mockTransactionFn.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb({
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        user: {
+          findUnique: vi
+            .fn()
+            .mockResolvedValueOnce({
+              id: UUID_MASTER,
+              username: "master_a",
+              role: "MASTER",
+              status: "ACTIVE",
+              isArchived: false,
+            })
+            .mockResolvedValueOnce({
+              id: UUID_SUPER,
+              username: "superagent_a",
+              fullName: "Super A",
+              role: "SUPER_AGENT",
+              parentId: UUID_MASTER,
+              status: "ACTIVE",
+              isArchived: false,
+            }),
+          findMany: vi
+            .fn()
+            .mockResolvedValueOnce([{ id: UUID_AGENT, entitlements: [{ plSharePct: "40.0000" }] }]),
+        },
+        userEntitlement: {
+          findFirst: vi.fn().mockResolvedValueOnce({ plSharePct: "70.0000" }),
+        },
+      })
+    );
+    const downlineRes = await sharePatch(
+      new Request(`http://localhost/api/v1/shares/${UUID_SUPER}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plSharePct: "30" }),
+      }),
+      { params: Promise.resolve({ userId: UUID_SUPER }) }
+    );
+    expect(downlineRes.status).toBe(422);
+    expect((await downlineRes.json()).error.code).toBe("DOWNLINE_SHARE_EXCEEDS_NEW_PCT");
+  });
 });

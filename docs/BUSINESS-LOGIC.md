@@ -106,8 +106,13 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 
 ---
 
-## Phase 4.3 Approved Business Decisions & Pending P&L Semantics
+## Phase 4.3 & 4.3.1 Approved Business Decisions & Pending P&L Semantics
 
 - **Permanent 5-Tier Role Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → CLIENT` (`SUB_ADMIN` permanently removed from active roles, creation flows, dashboards, and Prisma/PostgreSQL enums; legacy accounts archived non-destructively in `legacy_sub_admin_archives` with frozen Coins/Cash preserved).
-- **Configurable P&L Sharing Policy Engine:** Per-user `pl_share_pct` stored in versioned `user_entitlements` rows with hierarchy ceiling validation (`0 <= child <= parent <= 100`, preventing reducing a parent below downstream grants) and full `PL_SHARE_CONFIG_UPDATED` before/after audit logging.
-- **Pending P&L Distribution Formula Decision:** Settlement payout execution remains deferred until the stakeholder confirms whether configured percentages govern **Cumulative Entitlement + Differential Retention** or **Direct Retained Split per Tier** (plus `Q8` bet-time snapshot rule).
+- **Parent-Controlled P&L Share Allocation & Downline Cap Model (Phase 4.3.1):**
+  - Per-user `pl_share_pct` stored in versioned `user_entitlements` rows with non-destructive history and `PL_SHARE_CONFIG_UPDATED` before/after audit logging (including `actorRole`, `requestId`, `ipAddress`, `userAgent`).
+  - **Self-Edit Prohibition:** No child (`MASTER`, `SUPER_AGENT`, `AGENT`, `CLIENT`) can increase or modify its own granted percentage (`403 SELF_PL_EDIT_FORBIDDEN`) or modify any ancestor/parent/sibling/cross-branch/skip-level account (`403 NOT_DIRECT_CHILD`).
+  - **Downline Cap Propagation:** `MASTER_ADMIN` controls direct `MASTER` grants up to the root `100.00%` ceiling. Every intermediate role (`MASTER`, `SUPER_AGENT`) can only assign `0 <= child_pct <= actor_granted_pct` to its direct children, and cannot reduce an active child below that child's highest direct downline grant (`422 DOWNLINE_SHARE_EXCEEDS_NEW_PCT`).
+  - **CLIENT Policy Confirmation:** `CLIENT` remains fixed at `0.00%` entitlement; `AGENT` sees `0.00%` maximum allocation limit and views direct `CLIENT` accounts read-only (`PATCH` by `AGENT` rejected `403 PL_CONFIG_FORBIDDEN`).
+- **Pending Multi-Child & Settlement Semantics (`settlementExecutionActive = false`):**
+  - The current engine validates each direct child's percentage against the parent's granted cap (`0 <= child <= parent`) and displays per-child **Remaining Edge Diff** (`Parent Granted % - Child Granted %`). Whether a parent with multiple direct children can grant overlapping shares per branch or shares a pooled sibling sum (`sum(children) <= parent`), and how bet-time P&L settlement calculates/distributes winnings & losses (`Q8` bet-time snapshot rule), remain explicitly pending Phase 5 settlement business confirmation.
