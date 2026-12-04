@@ -468,6 +468,21 @@ export type ExportableReportType =
   | "coins"
   | "cash";
 
+async function collectPaginatedRows<T>(
+  fetchPage: (page: number) => Promise<{ rows: T[]; totalPages?: number }>
+): Promise<T[]> {
+  const all: T[] = [];
+  const maxPages = 50;
+  for (let page = 1; page <= maxPages; page++) {
+    const res = await fetchPage(page);
+    all.push(...res.rows);
+    if (!res.totalPages || page >= res.totalPages || res.rows.length < 100) {
+      break;
+    }
+  }
+  return all;
+}
+
 export async function exportFinancialReportCsvForActor(
   actor: AuthenticatedActor,
   reportType: ExportableReportType,
@@ -482,12 +497,15 @@ export async function exportFinancialReportCsvForActor(
   const dateTag = new Date().toISOString().slice(0, 10);
 
   if (reportType === "parent-child") {
-    const res = await queryParentChildStatementForActor(actor, { userId: params.userId, limit: 100 });
+    const items = await collectPaginatedRows(async (page) => {
+      const res = await queryParentChildStatementForActor(actor, { userId: params.userId, page, limit: 100 });
+      return { rows: res.items, totalPages: res.pagination.totalPages };
+    });
     return {
       filename: `odfun-parent-child-${dateTag}.csv`,
       csv: formatReportCsv(
         ["माता-पिता", "चाइल्ड", "कॉइन नेट", "P&L नेट", "मैच कमीशन नेट", "सेशन कमीशन नेट", "कैसीनो कमीशन नेट", "कैश नेट", "अपडेट समय"],
-        res.items.map((i) => [
+        items.map((i) => [
           i.parent.username,
           i.child.username,
           i.coinNet,
@@ -503,17 +521,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "reversals") {
-    const res = await queryReversalReportForActor(actor, {
-      userId: params.userId,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const items = await collectPaginatedRows(async (page) => {
+      const res = await queryReversalReportForActor(actor, {
+        userId: params.userId,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.items, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-reversals-${dateTag}.csv`,
       csv: formatReportCsv(
         ["रिवर्सल Ref", "मूल Ref", "मूल श्रेणी", "राशि (Coins)", "कारण", "कर्ता", "दिनांक"],
-        res.items.map((i) => [
+        items.map((i) => [
           i.transactionRef,
           i.originalTransaction?.transactionRef ?? "",
           i.originalTransaction?.category ?? "",
@@ -553,17 +575,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "activity") {
-    const res = await queryCompleteFinancialActivityForActor(actor, {
-      userId: params.userId,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const items = await collectPaginatedRows(async (page) => {
+      const res = await queryCompleteFinancialActivityForActor(actor, {
+        userId: params.userId,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.items, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-activity-${dateTag}.csv`,
       csv: formatReportCsv(
         ["ट्रांजैक्शन Ref", "श्रेणी", "स्थिति", "कुल राशि (Coins)", "बकेट", "विवरण", "कर्ता", "दिनांक"],
-        res.items.map((i) => [
+        items.map((i) => [
           i.transactionRef,
           i.category,
           i.status,
@@ -578,17 +604,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "bets") {
-    const res = await listBetsForActor(actor, {
-      playerId: params.userId,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const bets = await collectPaginatedRows(async (page) => {
+      const res = await listBetsForActor(actor, {
+        playerId: params.userId,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.bets, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-bets-${dateTag}.csv`,
       csv: formatReportCsv(
         ["बेट Ref", "खिलाड़ी", "मार्केट", "प्रकार", "चयन", "साइड", "दांव", "स्थिति", "शुद्ध P&L", "समय"],
-        res.bets.map((b) => [
+        bets.map((b) => [
           b.betRef,
           b.player.username,
           b.market.eventName,
@@ -605,17 +635,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "commissions") {
-    const res = await queryCommissionStatementsForActor(actor, {
-      commissionType: params.commissionType,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const items = await collectPaginatedRows(async (page) => {
+      const res = await queryCommissionStatementsForActor(actor, {
+        commissionType: params.commissionType,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.items, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-commissions-${dateTag}.csv`,
       csv: formatReportCsv(
         ["सेटलमेंट Ref", "श्रेणी", "बेट Ref", "खिलाड़ी", "आधार राशि", "कुल कमीशन", "स्थिति", "समय"],
-        res.items.map((i) => [
+        items.map((i) => [
           i.settlementRef,
           i.commissionType,
           i.bet.betRef,
@@ -654,17 +688,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "coins") {
-    const res = await listCoinAllocationsForActor(actor, {
-      userId: params.userId,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const allocations = await collectPaginatedRows(async (page) => {
+      const res = await listCoinAllocationsForActor(actor, {
+        userId: params.userId,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.allocations, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-coin-transfers-${dateTag}.csv`,
       csv: formatReportCsv(
         ["Ref", "दिशा", "से", "को", "राशि (Coins)", "टिप्पणी", "समय"],
-        res.allocations.map((a) => [
+        allocations.map((a) => [
           a.transactionRef,
           a.direction,
           a.fromUser.username,
@@ -678,17 +716,21 @@ export async function exportFinancialReportCsvForActor(
   }
 
   if (reportType === "cash") {
-    const res = await listCashTransactionsForActor(actor, {
-      userId: params.userId,
-      from: params.from,
-      to: params.to,
-      limit: 100,
+    const transactions = await collectPaginatedRows(async (page) => {
+      const res = await listCashTransactionsForActor(actor, {
+        userId: params.userId,
+        from: params.from,
+        to: params.to,
+        page,
+        limit: 100,
+      });
+      return { rows: res.transactions, totalPages: res.pagination.totalPages };
     });
     return {
       filename: `odfun-cash-transactions-${dateTag}.csv`,
       csv: formatReportCsv(
         ["Ref", "माता-पिता", "चाइल्ड", "राशि", "माध्यम", "स्थिति", "दिनांक"],
-        res.transactions.map((t) => [
+        transactions.map((t) => [
           t.transactionRef,
           t.parentUser.username,
           t.childUser.username,
@@ -701,17 +743,21 @@ export async function exportFinancialReportCsvForActor(
     };
   }
 
-  const res = await queryLedgerEntriesForActor(actor, {
-    userId: params.userId,
-    from: params.from,
-    to: params.to,
-    limit: 100,
+  const entries = await collectPaginatedRows(async (page) => {
+    const res = await queryLedgerEntriesForActor(actor, {
+      userId: params.userId,
+      from: params.from,
+      to: params.to,
+      page,
+      limit: 100,
+    });
+    return { rows: res.entries, totalPages: res.pagination.totalPages };
   });
   return {
     filename: `odfun-ledger-${dateTag}.csv`,
     csv: formatReportCsv(
       ["ID", "Ref", "यूज़र", "दिशा", "बकेट", "श्रेणी", "राशि", "शेष", "समय"],
-      res.entries.map((e) => [
+      entries.map((e) => [
         e.id,
         e.transactionRef ?? "",
         e.accountUser?.username ?? "SYSTEM_TREASURY",

@@ -1,0 +1,43 @@
+name: OD Fun CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Unit tests
+        run: npx vitest run tests/unit
+
+      - name: Production Next.js build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/odfun_ci?schema=public
+          REDIS_URL: redis://localhost:6379
+          SESSION_SECRET: ci-only-placeholder-session-secret-0123456789abcdef0123456789
+          MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: npm run build

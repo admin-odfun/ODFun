@@ -10,6 +10,9 @@ const serverEnvSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   GOOGLE_REDIRECT_URI: z.string().optional().default("http://localhost:3000/api/v1/auth/google/callback"),
+  CRON_SECRET: z.string().optional().default(""),
+  SMTP_URL: z.string().optional().default(""),
+  SMTP_FROM: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
