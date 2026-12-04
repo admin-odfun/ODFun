@@ -2,16 +2,17 @@ import { expect, test } from "@playwright/test";
 
 const DEV_PASSWORD = process.env.SEED_DEV_PASSWORD || "OdFunDev@2026!";
 
-test.describe("OD Fun Phase 4.3 & 4.3.1 — Parent-Controlled P&L Allocation & Cap Enforcement", () => {
-  test("blocks legacy SUB_ADMIN, displays Parent-Controlled P&L UI labels, enforces 70->50->40/51/70 matrix, and locks AGENT/CLIENT editing", async ({
+test.describe("OD Fun Phase 4.3, 4.3.1 & 4.3.2 — Cumulative Downline P&L Allocation & Cap Enforcement", () => {
+  test("blocks legacy SUB_ADMIN, displays Cumulative Pool UI labels, enforces 70->50->40/51/70 + Example A/C pools, and locks AGENT/CLIENT editing", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     // 1. Legacy archived subadmin_a login MUST be rejected cleanly
     await page.goto("/login");
     await page.fill("input[name='identifier']", "subadmin_a");
     await page.fill("input[name='password']", DEV_PASSWORD);
     await page.click("button[type='submit']");
-    await expect(page.locator("[role='alert']")).toBeVisible();
+    await expect(page.locator("[role='alert']:not(#__next-route-announcer__)").first()).toBeVisible();
 
     // 2. Login as MASTER_ADMIN
     await page.fill("input[name='identifier']", "masteradmin");
@@ -142,6 +143,123 @@ test.describe("OD Fun Phase 4.3 & 4.3.1 — Parent-Controlled P&L Allocation & C
     await page.getByTestId("pl-reason-input").fill("Agent 40% within 50% cap");
     await page.getByTestId("pl-save-btn").click();
     await expect(page.getByTestId("pl-audit-row").first()).toContainText("40.00%");
+
+    // 6b. Phase 4.3.2 Cumulative Pool E2E (Example A & Example C):
+    // superagent_a creates two extra AGENTs -> sets agent_a=30%, agtB=15% (45% used, 5% free)
+    // Open modal for agtC -> sees Available allocation 5.00% / Max permitted 5.00% -> 6% fails (inline + 422) -> 5% hits 50.00%
+    const suffix = Date.now().toString().slice(-6);
+    const extraAgents = await page.evaluate(
+      async ({ pwd, sfx }) => {
+        const names = [`e2e_agtb_${sfx}`, `e2e_agtc_${sfx}`];
+        const created: Array<{ id: string; username: string }> = [];
+        for (const username of names) {
+          const r = await fetch("/api/v1/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username,
+              fullName: `E2E ${username}`,
+              password: pwd,
+              confirmPassword: pwd,
+              role: "AGENT",
+            }),
+          });
+          const j = await r.json();
+          created.push({ id: j.user.id, username });
+        }
+        return created;
+      },
+      { pwd: DEV_PASSWORD, sfx: suffix }
+    );
+    const [agtB, agtC] = extraAgents;
+
+    await page.reload();
+    const clickEdit = async (uname: string) => {
+      await page
+        .locator(`[data-testid='pl-child-card-${uname}'] button, [data-testid='edit-pl-${uname}']`)
+        .locator("visible=true")
+        .first()
+        .click();
+    };
+
+    await clickEdit("agent_a");
+    await page.getByTestId("pl-pct-input").fill("30");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("actor-remaining-capacity")).toContainText("20.00%");
+
+    await clickEdit(agtB.username);
+    await page.getByTestId("pl-pct-input").fill("15");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("actor-pl-share")).toContainText("50.00%");
+    await expect(page.getByTestId("actor-total-allocated")).toContainText("45.00%");
+    await expect(page.getByTestId("actor-remaining-capacity")).toContainText("5.00%");
+
+    await clickEdit(agtC.username);
+    await expect(page.getByTestId("pl-modal-available-allocation")).toContainText("5.00%");
+    await expect(page.getByTestId("pl-modal-max-permitted")).toContainText("5.00%");
+
+    await page.getByTestId("pl-pct-input").fill("6");
+    await expect(page.getByTestId("pl-inline-limit-warning")).toContainText("5.00%");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("pl-save-error")).toContainText("5.00%");
+
+    await page.getByTestId("pl-pct-input").fill("5");
+    await page.getByTestId("pl-reason-input").fill("Phase 4.3.2 exact 5% remaining pool");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("actor-total-allocated")).toContainText("50.00%");
+    await expect(page.getByTestId("actor-remaining-capacity")).toContainText("0.00%");
+    await expect(page.getByTestId("allocation-status-badge")).toContainText(/Fully Allocated/i);
+    await expect(page.getByTestId("pl-audit-row").first()).toContainText("Agg: 45.00%");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+    ).toBe(false);
+
+    // Example C: master_a cannot reduce superagent_a (50% -> 40%) while agents sum to 50%
+    await page.evaluate(async () => {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+    });
+    await page.goto("/login");
+    await page.fill("input[name='identifier']", "master_a");
+    await page.fill("input[name='password']", DEV_PASSWORD);
+    await page.click("button[type='submit']");
+    await page.waitForURL("**/master/dashboard");
+    await page.goto("/pl-shares");
+    await clickEdit("superagent_a");
+    await page.getByTestId("pl-pct-input").fill("40");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("pl-save-error")).toContainText("50.00%");
+
+    // Reset synthetic test agents & restore agent_a=40% cleanly for subsequent desktop run
+    await page.evaluate(async () => {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+    });
+    await page.goto("/login");
+    await page.fill("input[name='identifier']", "superagent_a");
+    await page.fill("input[name='password']", DEV_PASSWORD);
+    await page.click("button[type='submit']");
+    await page.waitForURL("**/super-agent/dashboard");
+    await page.evaluate(
+      async ({ ids }) => {
+        for (const item of ids) {
+          await fetch(`/api/v1/shares/${item.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ plSharePct: item.pct, reason: "E2E pool restore" }),
+          });
+        }
+      },
+      {
+        ids: [
+          { id: agtC.id, pct: "0" },
+          { id: agtB.id, pct: "0" },
+        ],
+      }
+    );
+    await page.goto("/pl-shares");
+    await clickEdit("agent_a");
+    await page.getByTestId("pl-pct-input").fill("40");
+    await page.getByTestId("pl-save-btn").click();
+    await expect(page.getByTestId("actor-total-allocated")).toContainText("40.00%");
 
     // 7. Log in as agent_a -> sees granted 40.00%, max allocation limit 0.00% (CLIENT fixed), zero edit buttons
     await page.evaluate(async () => {

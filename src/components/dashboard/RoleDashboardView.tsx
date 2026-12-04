@@ -27,6 +27,8 @@ export function RoleDashboardView({
   coinsAllocated = "0.0000",
   coinsUsed = "0.0000",
   plSharePct = "0.00",
+  plAllocatedPct = "0.00",
+  plRemainingPct = "0.00",
 }: {
   role: UserRole;
   username: string;
@@ -40,6 +42,8 @@ export function RoleDashboardView({
   coinsAllocated?: string;
   coinsUsed?: string;
   plSharePct?: string;
+  plAllocatedPct?: string;
+  plRemainingPct?: string;
 }) {
   const dict = dictionaries[locale];
   const childRole = getAllowedChildRole(role);
@@ -153,13 +157,21 @@ export function RoleDashboardView({
                 <p className="mt-1 text-xs text-slate-500">
                   Strict branch isolation enforced on server
                 </p>
-                <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
-                  <span className="font-semibold text-slate-600">
-                    {role === "MASTER_ADMIN" ? "Root P&L Ceiling:" : "Granted P&L Share:"}
-                  </span>
-                  <Link href="/pl-shares" className="font-black text-[#0D47A1] hover:underline">
-                    {plSharePct}%
-                  </Link>
+                <div className="mt-2 space-y-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-600">
+                      {role === "MASTER_ADMIN" ? "Root P&L Ceiling:" : "Granted P&L Share:"}
+                    </span>
+                    <Link href="/pl-shares" className="font-black text-[#0D47A1] hover:underline">
+                      {plSharePct}%
+                    </Link>
+                  </div>
+                  {role !== "AGENT" && (
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Allocated: {plAllocatedPct}%</span>
+                      <span className="font-bold text-emerald-700">Remaining: {plRemainingPct}%</span>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

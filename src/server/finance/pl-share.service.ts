@@ -22,11 +22,11 @@ export const PL_POLICY_METADATA = {
   settlementExecutionActive: false,
   hardcodedDefaultsRemoved: true,
   clientShareSupported: false,
-  model: "PARENT_CONTROLLED_CAP" as const,
-  multiChildSemantics: "PER_CHILD_EDGE_DIFF" as const,
+  model: "CUMULATIVE_DOWNLINE_POOL" as const,
+  multiChildSemantics: "CUMULATIVE_POOL" as const,
   multiChildNote:
-    "Each direct parent-child edge is bounded by 0% <= child <= parentGrantedPct. Sibling pool summation vs independent branch allocation and final bet settlement payouts remain deferred pending stakeholder confirmation.",
-  note: "Parent-controlled P&L allocation active (0% to 100%, child <= parent cap; CLIENT fixed at 0%). Bet settlement payout calculations await stakeholder confirmation prior to Phase 5.",
+    "Cumulative Downline Allocation Pool active: SUM(all active direct child percentages) must remain <= Parent Effective Granted %. Bet settlement formulas remain pending Phase 5 confirmation.",
+  note: "Cumulative downline P&L allocation pool active (SUM(direct children) <= Parent Granted %; CLIENT fixed at 0%). Bet settlement calculations await Phase 5.",
 };
 
 export function parsePlSharePercentage(value: unknown): Decimal {
@@ -100,13 +100,23 @@ async function resolveActorEffectiveCap(
   return toMoneyDecimal(ent?.plSharePct ?? 0);
 }
 
-async function resolveMaxDownlineGrantedPct(
+interface DirectChildrenPoolSummary {
+  totalAll: Decimal;
+  totalExcludingTarget: Decimal;
+  targetCurrentPct: Decimal;
+  maxChildPct: Decimal;
+  activeChildCount: number;
+}
+
+async function resolveDirectChildrenPoolSummary(
   tx: Prisma.TransactionClient | typeof prisma,
-  parentUserId: string
-): Promise<Decimal> {
+  parentUserId: string,
+  excludeTargetId?: string
+): Promise<DirectChildrenPoolSummary> {
   const children = await tx.user.findMany({
     where: { parentId: parentUserId, isArchived: false },
     select: {
+      id: true,
       entitlements: {
         where: { effectiveTo: null },
         take: 1,
@@ -115,14 +125,182 @@ async function resolveMaxDownlineGrantedPct(
     },
   });
 
-  let maxPct = ZERO_DECIMAL;
+  let totalAll = ZERO_DECIMAL;
+  let totalExcludingTarget = ZERO_DECIMAL;
+  let targetCurrentPct = ZERO_DECIMAL;
+  let maxChildPct = ZERO_DECIMAL;
+
   for (const c of children) {
     const childPct = toMoneyDecimal(c.entitlements[0]?.plSharePct ?? 0);
-    if (childPct.gt(maxPct)) {
-      maxPct = childPct;
+    totalAll = totalAll.plus(childPct);
+    if (excludeTargetId && c.id === excludeTargetId) {
+      targetCurrentPct = childPct;
+    } else {
+      totalExcludingTarget = totalExcludingTarget.plus(childPct);
+    }
+    if (childPct.gt(maxChildPct)) {
+      maxChildPct = childPct;
     }
   }
-  return maxPct;
+
+  return {
+    totalAll,
+    totalExcludingTarget,
+    targetCurrentPct,
+    maxChildPct,
+    activeChildCount: children.length,
+  };
+}
+
+/**
+ * Revalidates that the actor's active upward chain to MASTER_ADMIN has no archived nodes
+ * and respects parent->child direct role & grant bounds before persisting any policy update.
+ */
+async function revalidateActorHierarchyChain(
+  tx: Prisma.TransactionClient,
+  actorUserId: string,
+  actorRole: UserRole,
+  actorCap: Decimal
+): Promise<void> {
+  if (actorRole === "MASTER_ADMIN") {
+    return;
+  }
+
+  const paths = await tx.userHierarchyPath.findMany({
+    where: { descendantId: actorUserId, depth: { gt: 0 } },
+    orderBy: [{ depth: "asc" }],
+    select: {
+      depth: true,
+      ancestor: {
+        select: {
+          id: true,
+          role: true,
+          isArchived: true,
+          entitlements: {
+            where: { effectiveTo: null },
+            take: 1,
+            select: { plSharePct: true },
+          },
+        },
+      },
+    },
+  });
+
+  // Only enforce strict ancestor chain checks when hierarchy closure rows exist
+  if (paths.length === 0) {
+    return;
+  }
+
+  let childCap = actorCap;
+  let childRole: UserRole = actorRole;
+
+  for (const node of paths) {
+    const anc = node.ancestor;
+    if (anc.isArchived || DIRECT_CHILD_ROLE[anc.role] !== childRole) {
+      throw new FinanceForbiddenError(
+        "Hierarchy integrity check failed for P&L share update.",
+        "P&L शेयर अपडेट के लिए पदानुक्रम जांच असफल रही।",
+        "HIERARCHY_INTEGRITY_ERROR"
+      );
+    }
+    const ancCap =
+      anc.role === "MASTER_ADMIN"
+        ? HUNDRED_PCT
+        : toMoneyDecimal(anc.entitlements[0]?.plSharePct ?? 0);
+    if (childCap.gt(ancCap)) {
+      throw new FinanceError(
+        422,
+        "PL_CAP_EXCEEDED",
+        `Branch entitlement hierarchy check failed: ${childRole} effective share (${childCap.toFixed(2)}%) exceeds parent ${anc.role} limit (${ancCap.toFixed(2)}%).`,
+        `पदानुक्रम सीमा जांच असफल: ${childRole} का हिस्सा (${childCap.toFixed(2)}%) अपलाइन सीमा (${ancCap.toFixed(2)}%) से अधिक है।`
+      );
+    }
+    childCap = ancCap;
+    childRole = anc.role;
+  }
+}
+
+export async function auditParentPlAllocations() {
+  const parents = await prisma.user.findMany({
+    where: { isArchived: false, role: { not: "CLIENT" } },
+    select: {
+      id: true,
+      username: true,
+      role: true,
+      status: true,
+      entitlements: {
+        where: { effectiveTo: null },
+        take: 1,
+        select: { plSharePct: true },
+      },
+      children: {
+        where: { isArchived: false },
+        select: {
+          id: true,
+          username: true,
+          role: true,
+          status: true,
+          entitlements: {
+            where: { effectiveTo: null },
+            take: 1,
+            select: { plSharePct: true },
+          },
+        },
+      },
+    },
+  });
+
+  const exceptions: Array<{
+    parentId: string;
+    parentUsername: string;
+    parentRole: UserRole;
+    grantedPct: string;
+    totalAllocatedPct: string;
+    excessPct: string;
+    nonZeroChildren: Array<{ id: string; username: string; role: UserRole; plSharePct: string }>;
+  }> = [];
+
+  for (const p of parents) {
+    if (p.children.length === 0) continue;
+    const granted =
+      p.role === "MASTER_ADMIN"
+        ? HUNDRED_PCT
+        : toMoneyDecimal(p.entitlements[0]?.plSharePct ?? 0);
+    let sum = ZERO_DECIMAL;
+    const nonZeroChildren: Array<{ id: string; username: string; role: UserRole; plSharePct: string }> = [];
+
+    for (const c of p.children) {
+      const pct = toMoneyDecimal(c.entitlements[0]?.plSharePct ?? 0);
+      sum = sum.plus(pct);
+      if (pct.gt(0)) {
+        nonZeroChildren.push({
+          id: c.id,
+          username: c.username,
+          role: c.role,
+          plSharePct: formatMoney(pct, 4),
+        });
+      }
+    }
+
+    if (sum.gt(granted)) {
+      exceptions.push({
+        parentId: p.id,
+        parentUsername: p.username,
+        parentRole: p.role,
+        grantedPct: formatMoney(granted, 4),
+        totalAllocatedPct: formatMoney(sum, 4),
+        excessPct: formatMoney(sum.minus(granted), 4),
+        nonZeroChildren,
+      });
+    }
+  }
+
+  return {
+    checkedParents: parents.length,
+    exceptionCount: exceptions.length,
+    status: exceptions.length === 0 ? ("COMPLIANT" as const) : ("EXCEPTIONS_FOUND" as const),
+    exceptions,
+  };
 }
 
 export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
@@ -179,19 +357,40 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       })
     : [];
 
-  const childItems = children.map((child) => {
+  let totalAllocatedToChildren = ZERO_DECIMAL;
+  const childCalc = children.map((child) => {
     const activeEnt = child.entitlements[0] ?? null;
     const childPct = toMoneyDecimal(activeEnt?.plSharePct ?? 0);
+    totalAllocatedToChildren = totalAllocatedToChildren.plus(childPct);
 
-    let maxDownlinePct = ZERO_DECIMAL;
+    let totalDownlineAllocated = ZERO_DECIMAL;
     for (const gc of child.children) {
       const gcPct = toMoneyDecimal(gc.entitlements[0]?.plSharePct ?? 0);
-      if (gcPct.gt(maxDownlinePct)) {
-        maxDownlinePct = gcPct;
-      }
+      totalDownlineAllocated = totalDownlineAllocated.plus(gcPct);
     }
 
-    const unallocatedFromActor = actorCap.minus(childPct);
+    return { child, activeEnt, childPct, totalDownlineAllocated };
+  });
+
+  const canConfigure = canConfigureDownlinePlShare(actor.role);
+  const effectivePoolLimit = canConfigure ? actorCap : ZERO_DECIMAL;
+  const remainingCapacity = effectivePoolLimit.minus(totalAllocatedToChildren);
+  const isOverAllocated = canConfigure && remainingCapacity.lt(0);
+  const excessAllocated = isOverAllocated ? totalAllocatedToChildren.minus(effectivePoolLimit) : ZERO_DECIMAL;
+  const allocationStatus = !canConfigure
+    ? ("READ_ONLY" as const)
+    : isOverAllocated
+      ? ("OVER_ALLOCATED" as const)
+      : remainingCapacity.eq(0)
+        ? ("FULLY_ALLOCATED" as const)
+        : ("AVAILABLE" as const);
+
+  const childItems = childCalc.map(({ child, activeEnt, childPct, totalDownlineAllocated }) => {
+    const otherChildrenAllocated = totalAllocatedToChildren.minus(childPct);
+    const availableForThisChild = effectivePoolLimit.minus(otherChildrenAllocated);
+    const clampedMaxPermitted = availableForThisChild.lt(0) ? ZERO_DECIMAL : availableForThisChild;
+    const clampedActorRemaining = remainingCapacity.lt(0) ? ZERO_DECIMAL : remainingCapacity;
+
     return {
       id: child.id,
       username: child.username,
@@ -200,11 +399,12 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       status: child.status,
       plSharePct: formatMoney(childPct, 2),
       plSharePctExact: formatMoney(childPct, 4),
-      maxDownlineGrantedPct: formatMoney(maxDownlinePct, 2),
-      unallocatedFromActorPct: formatMoney(
-        unallocatedFromActor.lt(0) ? ZERO_DECIMAL : unallocatedFromActor,
-        2
-      ),
+      totalDownlineAllocatedPct: formatMoney(totalDownlineAllocated, 2),
+      maxDownlineGrantedPct: formatMoney(totalDownlineAllocated, 2),
+      otherChildrenAllocatedPct: formatMoney(otherChildrenAllocated, 2),
+      maxPermittedPct: canConfigure ? formatMoney(clampedMaxPermitted, 2) : "0.00",
+      maxPermittedPctExact: canConfigure ? formatMoney(clampedMaxPermitted, 4) : "0.0000",
+      unallocatedFromActorPct: formatMoney(clampedActorRemaining, 2),
       lastUpdatedAt: activeEnt?.effectiveFrom.toISOString() ?? child.createdAt.toISOString(),
       configuredBy: activeEnt?.configurator ?? null,
       isConfigurable: child.role !== "CLIENT",
@@ -245,8 +445,7 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
     },
   });
 
-  const canConfigure = canConfigureDownlinePlShare(actor.role);
-  const maxAllocationLimit = canConfigure ? formatMoney(actorCap, 2) : "0.00";
+  const maxAllocationLimit = formatMoney(effectivePoolLimit, 2);
 
   return {
     actor: {
@@ -256,6 +455,16 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       effectivePlSharePct: formatMoney(actorCap, 2),
       effectivePlSharePctExact: formatMoney(actorCap, 4),
       myGrantedPlSharePct: formatMoney(actorCap, 2),
+      totalAllocatedToChildrenPct: formatMoney(totalAllocatedToChildren, 2),
+      totalAllocatedToChildrenPctExact: formatMoney(totalAllocatedToChildren, 4),
+      remainingAllocationCapacityPct: formatMoney(
+        remainingCapacity.lt(0) ? ZERO_DECIMAL : remainingCapacity,
+        2
+      ),
+      remainingAllocationCapacitySignedPct: formatMoney(remainingCapacity, 2),
+      isOverAllocated,
+      excessAllocatedPct: formatMoney(excessAllocated, 2),
+      allocationStatus,
       maxAllocationLimitPct: maxAllocationLimit,
       canSelfEdit: false,
       canConfigureDirectChildren: canConfigure,
@@ -332,7 +541,8 @@ export async function getUserPlShareDetailsForActor(
   const active = target.entitlements.find((e) => e.effectiveTo === null) ?? null;
   const effectivePct =
     target.role === "MASTER_ADMIN" ? HUNDRED_PCT : toMoneyDecimal(active?.plSharePct ?? 0);
-  const maxDownlineGrantedPct = await resolveMaxDownlineGrantedPct(prisma, target.id);
+  const downlineSummary = await resolveDirectChildrenPoolSummary(prisma, target.id);
+  const maxDownlineGrantedPct = downlineSummary.totalAll;
 
   const auditHistory = await prisma.auditLog.findMany({
     where: {
@@ -480,22 +690,37 @@ export async function updateDirectChildPlShare(
     }
 
     const actorCap = await resolveActorEffectiveCap(tx, actorUser.id, actorUser.role);
-    if (newPct.gt(actorCap)) {
+    await revalidateActorHierarchyChain(tx, actorUser.id, actorUser.role, actorCap);
+
+    const actorPool = await resolveDirectChildrenPoolSummary(tx, actorUser.id, targetUser.id);
+    const previousPct = actorPool.targetCurrentPct;
+    const previousAggregatePct = actorPool.totalAll;
+    const previousRemainingPct = actorCap.minus(previousAggregatePct);
+    const newAggregatePct = actorPool.totalExcludingTarget.plus(newPct);
+    const remainingCapacityPct = actorCap.minus(newAggregatePct);
+
+    // Phase 4.3.2 (A2): Allow strict downward remediation ONLY when parent was already over-allocated
+    const isStrictDownwardRemediation =
+      previousAggregatePct.gt(actorCap) && newPct.lt(previousPct);
+
+    if (newPct.gt(actorCap) || (newAggregatePct.gt(actorCap) && !isStrictDownwardRemediation)) {
+      const availableBeforeTarget = actorCap.minus(actorPool.totalExcludingTarget);
+      const maxPermittedForTarget = availableBeforeTarget.lt(0) ? ZERO_DECIMAL : availableBeforeTarget;
       throw new FinanceError(
         422,
         "PL_CAP_EXCEEDED",
-        `Cannot grant ${newPct.toFixed(2)}% because your own effective P&L share cap is ${actorCap.toFixed(2)}%.`,
-        `आप ${newPct.toFixed(2)}% नहीं दे सकते क्योंकि आपकी अपनी P&L सीमा ${actorCap.toFixed(2)}% है।`
+        `Cannot allocate ${newPct.toFixed(2)}% to @${targetUser.username}. Cumulative direct-child allocation would reach ${newAggregatePct.toFixed(2)}% (other children: ${actorPool.totalExcludingTarget.toFixed(2)}% + requested: ${newPct.toFixed(2)}%), exceeding your granted cap of ${actorCap.toFixed(2)}% (maximum available: ${maxPermittedForTarget.toFixed(2)}%).`,
+        `@${targetUser.username} को ${newPct.toFixed(2)}% नहीं दिया जा सकता। कुल डायरेक्ट चाइल्ड हिस्सा ${newAggregatePct.toFixed(2)}% हो जाएगा (अन्य: ${actorPool.totalExcludingTarget.toFixed(2)}% + नया: ${newPct.toFixed(2)}%), जो आपकी सीमा ${actorCap.toFixed(2)}% से अधिक है (अधिकतम उपलब्ध: ${maxPermittedForTarget.toFixed(2)}%)।`
       );
     }
 
-    const maxChildDownline = await resolveMaxDownlineGrantedPct(tx, targetUser.id);
-    if (newPct.lt(maxChildDownline)) {
+    const downlinePool = await resolveDirectChildrenPoolSummary(tx, targetUser.id);
+    if (newPct.lt(downlinePool.totalAll)) {
       throw new FinanceError(
         422,
-        "DOWNLINE_SHARE_EXCEEDS_NEW_PCT",
-        `Cannot reduce ${targetUser.username} to ${newPct.toFixed(2)}% while a direct child already holds ${maxChildDownline.toFixed(2)}%.`,
-        `${targetUser.username} का हिस्सा ${newPct.toFixed(2)}% तक कम नहीं किया जा सकता क्योंकि इसके डाउनलाइन के पास पहले से ${maxChildDownline.toFixed(2)}% है।`
+        "DOWNLINE_TOTAL_EXCEEDS_NEW_CAP",
+        `Cannot reduce @${targetUser.username} to ${newPct.toFixed(2)}% while active direct children hold a combined ${downlinePool.totalAll.toFixed(2)}%. Reduce downline child allocations first.`,
+        `@${targetUser.username} का हिस्सा ${newPct.toFixed(2)}% तक कम नहीं किया जा सकता क्योंकि इसके सक्रिय डायरेक्ट चाइल्ड के पास कुल ${downlinePool.totalAll.toFixed(2)}% आवंटित है।`
       );
     }
 
@@ -504,7 +729,6 @@ export async function updateDirectChildPlShare(
       orderBy: [{ effectiveFrom: "desc" }],
     });
 
-    const previousPct = toMoneyDecimal(currentEntitlement?.plSharePct ?? 0);
     const now = new Date();
 
     if (currentEntitlement) {
@@ -538,6 +762,8 @@ export async function updateDirectChildPlShare(
         targetUsername: targetUser.username,
         targetRole: targetUser.role,
         plSharePct: previousPct.toFixed(4),
+        previousAggregateAllocatedPct: previousAggregatePct.toFixed(4),
+        previousRemainingCapacityPct: previousRemainingPct.toFixed(4),
       },
       afterState: {
         targetUserId: targetUser.id,
@@ -545,6 +771,9 @@ export async function updateDirectChildPlShare(
         targetRole: targetUser.role,
         plSharePct: newPct.toFixed(4),
         actorCapPct: actorCap.toFixed(4),
+        previousAggregateAllocatedPct: previousAggregatePct.toFixed(4),
+        newAggregateAllocatedPct: newAggregatePct.toFixed(4),
+        remainingCapacityPct: remainingCapacityPct.toFixed(4),
         reason,
       },
       ipAddress: meta.ipAddress,
@@ -562,6 +791,9 @@ export async function updateDirectChildPlShare(
       previousPlSharePct: formatMoney(previousPct, 2),
       plSharePct: formatMoney(newPct, 2),
       plSharePctExact: formatMoney(newPct, 4),
+      previousAggregateAllocatedPct: formatMoney(previousAggregatePct, 2),
+      newAggregateAllocatedPct: formatMoney(newAggregatePct, 2),
+      remainingCapacityPct: formatMoney(remainingCapacityPct, 2),
       effectiveFrom: createdEntitlement.effectiveFrom.toISOString(),
       configuredBy: {
         id: actorUser.id,

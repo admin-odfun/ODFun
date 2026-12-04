@@ -92,8 +92,9 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 
 ---
 
-## Phase 4.3.1 UI & UX Updates — Parent-Controlled P&L Share Console (`/pl-shares`)
+## Phase 4.3.1 & 4.3.2 UI & UX Updates — Cumulative P&L Allocation Console (`/pl-shares`)
 
-- **Parent-Controlled Summary Header**: Explicitly displays **My Granted P&L Percentage** with locked self-edit badge (`Parent-controlled — you cannot change your own percentage`), **My Maximum Allocation Limit**, and **Direct Child Accounts** count.
-- **Direct Child Cards & Table**: Displays **Granted P&L %**, **Min (Downline Cap)**, and **Remaining Edge Diff.** per direct child; displays inline client-side boundary warning (`pl-inline-limit-warning`) while allowing authoritative server validation (`422`); renders zero edit controls for `AGENT` (`0.00%` allocation ceiling, `CLIENT = 0%` fixed).
-- **Audit Log Visibility**: Displays `PL_SHARE_CONFIG_UPDATED` history with old/new %, actor username, actor role, reason note, and `Request ID`.
+- **Cumulative Pool Summary Strip (`/pl-shares` + Role Dashboards)**: Explicitly displays **My Granted P&L Percentage** (`actor-pl-share`, self-edit locked), **Total Allocated to Direct Children** (`actor-total-allocated`), **Remaining Allocation Capacity** (`actor-remaining-capacity`), **Direct Child Accounts**, and **Aggregate Allocation Status** badge (`Available`, `Fully Allocated`, `Over-Allocated`, `Read-Only`). Displays an explicit non-destructive exception alert banner if any pre-existing over-allocation exists.
+- **Direct Child Cards & Table**: Displays **Granted P&L %**, **Downline Total (Min)**, and **Max Permitted Now** (excluding siblings' committed shares) across responsive mobile cards and desktop table; renders zero edit controls for `AGENT` (`0.00%` limit, `CLIENT = 0%` fixed).
+- **Edit Modal Disclosures & Validation**: Displays **Available allocation: X%**, **Maximum permitted value: X%**, and **Downline commitments (minimum): Y%**, with exact `Decimal.js` live inline warning (`pl-inline-limit-warning`) prior to submit while retaining authoritative backend `422` enforcement (`pl-save-error`).
+- **Audit Log Visibility**: Displays child `%` transitions alongside pool deltas (`Agg: X% → Y% • Rem: Z%`), `actorRole`, `reason`, and `Request ID`.

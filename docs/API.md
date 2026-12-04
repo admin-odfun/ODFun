@@ -74,9 +74,9 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 ### 2.5 Share & Commission Configuration (`/api/v1/shares`, `/api/v1/commissions`)
 | Method | Path | Purpose | Access |
 |---|---|---|---|
-| `GET` | `/shares` | View actor `myGrantedPlSharePct`, `maxAllocationLimitPct`, `canSelfEdit: false`, configurable direct children (`childMaxAllowedPct`, `downlineMaxPct`, `edgeDiffPct`), `policyMetadata` & `auditLogs` (`actorId`, `actorRole`, `requestId`, `ipAddress`, `userAgent`) | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) |
-| `GET` | `/shares/:userId` | View effective P&L share %, version history (`user_entitlements`) & full audit trail | Direct Parent / Ancestor / Self |
-| `PATCH` | `/shares/:userId` | Parent-controlled direct child P&L share % update (`0 <= child <= parent`, `>= maxDirectDownline`, self-edit/non-direct-child -> `403`) | Direct Parent (`MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`) |
+| `GET` | `/shares` | View actor `myGrantedPlSharePct`, `totalAllocatedToChildrenPct`, `remainingAllocationCapacityPct`, `allocationStatus`, `maxAllocationLimitPct`, direct children (`totalDownlineAllocatedPct`, `maxPermittedPct`), `policyMetadata` & `auditLogs` (`actorId`, `actorRole`, `requestId`, `ipAddress`, `userAgent`) | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) |
+| `GET` | `/shares/:userId` | View effective P&L share %, aggregate downline total, version history (`user_entitlements`) & full audit trail | Direct Parent / Ancestor / Self |
+| `PATCH` | `/shares/:userId` | Cumulative pool direct-child P&L update (`otherChildren + newPct <= parentGrantedPct`, `newPct >= sum(childDownline)`, returning `422 PL_CAP_EXCEEDED` / `DOWNLINE_TOTAL_EXCEEDS_NEW_CAP` & logging pool transition) | Direct Parent (`MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`) |
 | `GET` | `/commissions/:userId` | View Match, Session, and Casino commission entitlements | Direct Parent / Ancestor / Self |
 | `PATCH` | `/commissions/:userId` | Update direct child's Match / Session / Casino commission % (`<= own`) | Direct Parent (Master Admin → Super Agent) |
 | `GET` | `/commissions/statements` | Separate Match Commission, Session Commission & Casino statements | Master Admin → Agent |

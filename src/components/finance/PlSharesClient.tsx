@@ -5,6 +5,7 @@ import type { UserRole } from "@prisma/client";
 import { AlertTriangle, CheckCircle2, History, Lock, Percent, ShieldAlert } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
 import { formatTimestampIST } from "@/components/finance/format-helpers";
+import { Decimal } from "@/lib/decimal";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,11 @@ interface ChildPlItem {
   status: string;
   plSharePct: string;
   plSharePctExact: string;
+  totalDownlineAllocatedPct: string;
   maxDownlineGrantedPct: string;
+  otherChildrenAllocatedPct: string;
+  maxPermittedPct: string;
+  maxPermittedPctExact: string;
   unallocatedFromActorPct: string;
   lastUpdatedAt: string;
   configuredBy: { id: string; username: string; role: string } | null;
@@ -31,8 +36,19 @@ interface PlAuditItem {
   actorRole: string | null;
   actor: { id: string | null; username: string; role: string | null };
   targetId: string | null;
-  beforeState: { targetUsername?: string; plSharePct?: string } | null;
-  afterState: { targetUsername?: string; plSharePct?: string; reason?: string | null } | null;
+  beforeState: {
+    targetUsername?: string;
+    plSharePct?: string;
+    previousAggregateAllocatedPct?: string;
+  } | null;
+  afterState: {
+    targetUsername?: string;
+    plSharePct?: string;
+    previousAggregateAllocatedPct?: string;
+    newAggregateAllocatedPct?: string;
+    remainingCapacityPct?: string;
+    reason?: string | null;
+  } | null;
   requestId: string | null;
   ipAddress: string | null;
   userAgent: string | null;
@@ -47,6 +63,13 @@ interface PlOverviewPayload {
     effectivePlSharePct: string;
     effectivePlSharePctExact: string;
     myGrantedPlSharePct: string;
+    totalAllocatedToChildrenPct: string;
+    totalAllocatedToChildrenPctExact: string;
+    remainingAllocationCapacityPct: string;
+    remainingAllocationCapacitySignedPct: string;
+    isOverAllocated: boolean;
+    excessAllocatedPct: string;
+    allocationStatus: "AVAILABLE" | "FULLY_ALLOCATED" | "OVER_ALLOCATED" | "READ_ONLY";
     maxAllocationLimitPct: string;
     canSelfEdit: boolean;
     canConfigureDirectChildren: boolean;
@@ -161,26 +184,56 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
   }
 
   const { actor, children, recentAuditLogs, policyMetadata } = data;
-  const maxLimitNum = Number(actor.maxAllocationLimitPct);
-  const parsedInputNum = Number(newPctInput);
-  const minDownlineNum = editingChild ? Number(editingChild.maxDownlineGrantedPct) : 0;
 
   let inlineLimitWarning: string | null = null;
-  if (editingChild && newPctInput.trim() !== "" && !Number.isNaN(parsedInputNum)) {
-    if (parsedInputNum < 0 || parsedInputNum > 100) {
-      inlineLimitWarning = isHi
-        ? "प्रतिशत 0.00% से 100.00% के बीच होना चाहिए।"
-        : "Percentage must be between 0.00% and 100.00%.";
-    } else if (parsedInputNum > maxLimitNum) {
-      inlineLimitWarning = isHi
-        ? `चेतावनी: ${parsedInputNum.toFixed(2)}% आपकी अधिकतम सीमा (${actor.maxAllocationLimitPct}%) से अधिक है — सर्वर इसे अस्वीकार करेगा।`
-        : `Exceeds your granted cap: ${parsedInputNum.toFixed(2)}% > max allocation limit ${actor.maxAllocationLimitPct}%.`;
-    } else if (parsedInputNum < minDownlineNum) {
-      inlineLimitWarning = isHi
-        ? `चेतावनी: ${parsedInputNum.toFixed(2)}% डाउनलाइन द्वारा पहले से दिए गए ${editingChild.maxDownlineGrantedPct}% से कम है।`
-        : `Below downline minimum: child already granted ${editingChild.maxDownlineGrantedPct}% downstream.`;
+  if (editingChild && newPctInput.trim() !== "") {
+    try {
+      const inputDec = new Decimal(newPctInput.trim());
+      const maxPermittedDec = new Decimal(editingChild.maxPermittedPctExact);
+      const minDownlineDec = new Decimal(editingChild.totalDownlineAllocatedPct);
+      const currentChildDec = new Decimal(editingChild.plSharePctExact);
+      const isAllowedRemediationReduction =
+        actor.isOverAllocated && inputDec.lt(currentChildDec) && inputDec.gte(0);
+
+      if (!inputDec.isFinite() || inputDec.lt(0) || inputDec.gt(100)) {
+        inlineLimitWarning = isHi
+          ? "प्रतिशत 0.00% से 100.00% के बीच होना चाहिए।"
+          : "Percentage must be between 0.00% and 100.00%.";
+      } else if (inputDec.gt(maxPermittedDec) && !isAllowedRemediationReduction) {
+        inlineLimitWarning = isHi
+          ? `चेतावनी: ${inputDec.toFixed(2)}% उपलब्ध एलोकेशन क्षमता (${editingChild.maxPermittedPct}%) से अधिक है — सर्वर इसे अस्वीकार करेगा।`
+          : `Exceeds cumulative cap: ${inputDec.toFixed(2)}% > available allocation ${editingChild.maxPermittedPct}% (other children: ${editingChild.otherChildrenAllocatedPct}%).`;
+      } else if (inputDec.lt(minDownlineDec)) {
+        inlineLimitWarning = isHi
+          ? `चेतावनी: ${inputDec.toFixed(2)}% इस चाइल्ड के डाउनलाइन के कुल आवंटन (${editingChild.totalDownlineAllocatedPct}%) से कम है।`
+          : `Below downline commitments: active children hold a combined ${editingChild.totalDownlineAllocatedPct}%.`;
+      }
+    } catch {
+      inlineLimitWarning = isHi ? "अमान्य दशमलव संख्या।" : "Invalid decimal percentage.";
     }
   }
+
+  const statusBadgeVariant =
+    actor.allocationStatus === "OVER_ALLOCATED"
+      ? "warning"
+      : actor.allocationStatus === "FULLY_ALLOCATED"
+        ? "default"
+        : "success";
+
+  const statusBadgeLabel =
+    actor.allocationStatus === "OVER_ALLOCATED"
+      ? isHi
+        ? `Over-Allocated (+${actor.excessAllocatedPct}%)`
+        : `Over-Allocated (+${actor.excessAllocatedPct}%)`
+      : actor.allocationStatus === "FULLY_ALLOCATED"
+        ? isHi
+          ? "Fully Allocated (100% Pool Used)"
+          : "Fully Allocated (0.00% Remaining)"
+        : actor.allocationStatus === "READ_ONLY"
+          ? "Read-Only (Client = 0%)"
+          : isHi
+            ? `Available (${actor.remainingAllocationCapacityPct}% Free)`
+            : `Available (${actor.remainingAllocationCapacityPct}% Free)`;
 
   return (
     <div className="space-y-6">
@@ -206,10 +259,10 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <div className="flex items-start gap-2.5">
           <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-bold">
+              <p className="font-bold">
               {isHi
-                ? "Parent-Controlled Cap मॉडल सक्रिय — आप केवल अपने डायरेक्ट चाइल्ड का हिस्सा सेट कर सकते हैं"
-                : "Parent-Controlled Cap Model Active — Strictly Enforced on Backend"}
+                ? "Cumulative Downline Cap मॉडल सक्रिय — सभी डायरेक्ट चाइल्ड का कुल योग आपकी सीमा से अधिक नहीं हो सकता"
+                : "Cumulative Downline Allocation Cap Active — Shared Parent Pool Enforced"}
             </p>
             <ul className="list-disc pl-4 space-y-0.5 text-slate-700 font-medium">
               <li>
@@ -219,14 +272,35 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
               </li>
               <li>
                 {isHi
-                  ? "आप केवल अपने सीधे डायरेक्ट चाइल्ड का प्रतिशत अपनी सीमा के भीतर सेट कर सकते हैं (Child % ≤ Parent %)। Client/Player 0% पर स्थिर है।"
-                  : "You can edit only direct children strictly within your granted cap (Child % ≤ Parent %). Client accounts remain fixed at 0%."}
+                  ? "सभी सक्रिय डायरेक्ट चाइल्ड का कुल योग (SUM) ≤ आपका Granted P&L % होना आवश्यक है। Client/Player 0% पर स्थिर है।"
+                  : "Total Direct Child Allocation = SUM(all active direct children) ≤ Parent Effective Granted %. Client accounts remain fixed at 0%."}
               </li>
               <li>{policyMetadata.multiChildNote}</li>
             </ul>
           </div>
         </div>
       </div>
+
+      {actor.isOverAllocated && (
+        <div
+          data-testid="pl-over-allocated-banner"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-300 bg-red-50 p-4 text-xs font-semibold text-red-900"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              {isHi
+                ? `Legacy Exception Alert: कुल आवंटन (${actor.totalAllocatedToChildrenPct}%) आपकी सीमा (${actor.myGrantedPlSharePct}%) से ${actor.excessAllocatedPct}% अधिक है`
+                : `Aggregate Allocation Exception: Allocated (${actor.totalAllocatedToChildrenPct}%) exceeds your granted cap (${actor.myGrantedPlSharePct}%) by ${actor.excessAllocatedPct}%`}
+            </p>
+            <p className="mt-0.5 text-red-800">
+              {isHi
+                ? "कोई ऑटोमैटिक कटौती नहीं की गई है। नए पॉजिटिव आवंटन ब्लॉक हैं; कृपया पहले डाउनलाइन प्रतिशत कम करें।"
+                : "No automatic reductions were performed. Positive increases are blocked until downline allocations are reduced within your granted pool."}
+            </p>
+          </div>
+        </div>
+      )}
 
       {saveSuccess && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">
@@ -235,8 +309,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         </div>
       )}
 
-      {/* Actor Effective Summary */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* Actor Cumulative Pool Summary */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-t-4 border-t-amber-500">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-bold uppercase text-slate-600">
@@ -267,26 +341,23 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <Card className="border-t-4 border-t-[#0D47A1]">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "My Maximum Allocation Limit / अधिकतम सीमा" : "My Maximum Allocation Limit"}
+              {isHi ? "Total Allocated to Direct Children" : "Total Allocated to Direct Children"}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p data-testid="actor-max-allocation-limit" className="text-3xl font-black tabular-nums text-[#0D47A1]">
-              {actor.maxAllocationLimitPct}%
+            <p data-testid="actor-total-allocated" className="text-3xl font-black tabular-nums text-[#0D47A1]">
+              {actor.totalAllocatedToChildrenPct}%
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              {actor.targetChildRole
-                ? `${isHi ? "Direct tier:" : "Direct tier:"} ${dict.roles[actor.targetChildRole]}`
-                : "No downline tier"}
+              Max Pool:{" "}
+              <span data-testid="actor-max-allocation-limit" className="font-bold">
+                {actor.maxAllocationLimitPct}%
+              </span>
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              {actor.canConfigureDirectChildren
-                ? isHi
-                  ? `आप किसी डायरेक्ट चाइल्ड को 0.00% से ${actor.maxAllocationLimitPct}% तक दे सकते हैं`
-                  : `Assign 0.00% to ${actor.maxAllocationLimitPct}% per direct child`
-                : isHi
-                  ? "Client/Player का हिस्सा नीति के तहत 0% पर स्थिर है (रीड-ओनली)।"
-                  : "Clients are fixed at 0% under current policy (read-only view)."}
+              {actor.targetChildRole
+                ? `SUM across direct ${dict.roles[actor.targetChildRole]} accounts`
+                : "No downline tier"}
             </p>
           </CardContent>
         </Card>
@@ -294,17 +365,52 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "Direct Child Accounts / सीधे चाइल्ड" : "Direct Child Accounts"}
+              {isHi ? "Remaining Allocation Capacity / शेष क्षमता" : "Remaining Allocation Capacity"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p
+              data-testid="actor-remaining-capacity"
+              className={`text-3xl font-black tabular-nums ${
+                actor.isOverAllocated ? "text-red-700" : "text-emerald-700"
+              }`}
+            >
+              {actor.remainingAllocationCapacitySignedPct}%
+            </p>
+            <p className="mt-1 text-xs text-slate-600">
+              Granted {actor.maxAllocationLimitPct}% − Allocated {actor.totalAllocatedToChildrenPct}%
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {actor.canConfigureDirectChildren
+                ? isHi
+                  ? `नए चाइल्ड के लिए उपलब्ध पूल: ${actor.remainingAllocationCapacityPct}%`
+                  : `Available pool for new allocations: ${actor.remainingAllocationCapacityPct}%`
+                : isHi
+                  ? "Client/Player का हिस्सा नीति के तहत 0% पर स्थिर है।"
+                  : "Clients remain fixed at 0.00% under current policy."}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-t-4 border-t-slate-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-bold uppercase text-slate-600">
+              {isHi ? "Direct Children & Pool Status" : "Direct Children & Pool Status"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p data-testid="direct-children-count" className="text-3xl font-black tabular-nums text-[#06122E]">
               {children.length}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <div className="mt-2">
+              <Badge variant={statusBadgeVariant} data-testid="allocation-status-badge">
+                {statusBadgeLabel}
+              </Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
               {isHi
                 ? "हर बदलाव ऑडिट लॉग व वर्जन इतिहास में सेव होता है"
-                : "Versioned history + Request ID audit trail recorded"}
+                : "Versioned entitlements + Request ID audit trail"}
             </p>
           </CardContent>
         </Card>
@@ -319,8 +425,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
           <CardDescription>
             {actor.canConfigureDirectChildren
               ? isHi
-                ? `अधिकतम एलोकेशन सीमा: ${actor.maxAllocationLimitPct}%। कोई चाइल्ड अपनी सीमा से अधिक या अपने डाउनलाइन द्वारा दिए गए हिस्से से कम नहीं पा सकता।`
-                : `Maximum allocation limit: ${actor.maxAllocationLimitPct}%. Each child must remain within 0% – ${actor.maxAllocationLimitPct}% and ≥ downline commitments.`
+                ? `पूल सीमा: ${actor.maxAllocationLimitPct}% • कुल आवंटित: ${actor.totalAllocatedToChildrenPct}% • शेष: ${actor.remainingAllocationCapacitySignedPct}%।`
+                : `Pool cap: ${actor.maxAllocationLimitPct}% • Total Allocated: ${actor.totalAllocatedToChildrenPct}% • Remaining: ${actor.remainingAllocationCapacitySignedPct}%.`
               : isHi
                 ? "Agent के अंतर्गत Client खाते 0.00% पर रीड-ओनली हैं।"
                 : "Direct Client accounts remain read-only at 0.00% under current policy."}
@@ -352,12 +458,12 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
                       <div>
-                        <span className="block text-[11px] text-slate-500">Downline Granted Cap</span>
-                        <span className="font-bold">{child.maxDownlineGrantedPct}%</span>
+                        <span className="block text-[11px] text-slate-500">Downline Total (Min Cap)</span>
+                        <span className="font-bold">{child.totalDownlineAllocatedPct}%</span>
                       </div>
                       <div>
-                        <span className="block text-[11px] text-slate-500">Remaining / Edge Diff.</span>
-                        <span className="font-bold">{child.unallocatedFromActorPct}%</span>
+                        <span className="block text-[11px] text-slate-500">Max Permitted Now</span>
+                        <span className="font-bold">{child.maxPermittedPct}%</span>
                       </div>
                     </div>
                     {actor.canConfigureDirectChildren && child.isConfigurable ? (
@@ -386,8 +492,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                       <th className="px-4 py-3">Direct Child Account</th>
                       <th className="px-4 py-3">Role</th>
                       <th className="px-4 py-3">Granted P&amp;L %</th>
-                      <th className="px-4 py-3">Min (Downline Cap)</th>
-                      <th className="px-4 py-3">Remaining Edge Diff.</th>
+                      <th className="px-4 py-3">Downline Total (Min)</th>
+                      <th className="px-4 py-3">Max Permitted Now</th>
                       <th className="px-4 py-3">Last Updated</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
@@ -404,10 +510,10 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                           {child.plSharePct}%
                         </td>
                         <td className="px-4 py-3 text-xs tabular-nums text-slate-600">
-                          {child.maxDownlineGrantedPct}%
+                          {child.totalDownlineAllocatedPct}%
                         </td>
-                        <td className="px-4 py-3 text-xs tabular-nums text-slate-600">
-                          {child.unallocatedFromActorPct}%
+                        <td className="px-4 py-3 text-xs font-semibold tabular-nums text-emerald-700">
+                          {child.maxPermittedPct}%
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600">
                           <p>{formatTimestampIST(child.lastUpdatedAt)}</p>
@@ -473,6 +579,13 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                         {Number(log.beforeState?.plSharePct ?? 0).toFixed(2)}% →{" "}
                         {Number(log.afterState?.plSharePct ?? 0).toFixed(2)}%
                       </span>
+                      {log.afterState?.newAggregateAllocatedPct ? (
+                        <span className="ml-2 text-[11px] font-semibold text-slate-600">
+                          [Agg: {Number(log.afterState.previousAggregateAllocatedPct ?? 0).toFixed(2)}% →{" "}
+                          {Number(log.afterState.newAggregateAllocatedPct).toFixed(2)}% • Rem:{" "}
+                          {Number(log.afterState.remainingCapacityPct ?? 0).toFixed(2)}%]
+                        </span>
+                      ) : null}
                       {log.afterState?.reason ? (
                         <span className="ml-2 text-slate-600">({log.afterState.reason})</span>
                       ) : null}
@@ -494,6 +607,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <div
           role="dialog"
           aria-modal="true"
+          data-testid="pl-edit-modal"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
@@ -502,11 +616,30 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                 ? `@${editingChild.username} का P&L शेयर बदलें`
                 : `Configure P&L Share for @${editingChild.username}`}
             </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              {isHi
-                ? `मान्य सीमा: ${editingChild.maxDownlineGrantedPct}% (डाउनलाइन) से ${actor.maxAllocationLimitPct}% (आपकी अधिकतम सीमा)`
-                : `Allowed range: ${editingChild.maxDownlineGrantedPct}% (downline commitments) to ${actor.maxAllocationLimitPct}% (your max allocation limit).`}
-            </p>
+            <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Available allocation:</span>
+                <span data-testid="pl-modal-available-allocation" className="font-black text-emerald-700">
+                  {editingChild.maxPermittedPct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">Maximum permitted value:</span>
+                <span data-testid="pl-modal-max-permitted" className="font-black text-[#0D47A1]">
+                  {editingChild.maxPermittedPct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Downline commitments (minimum):</span>
+                <span data-testid="pl-modal-downline-min" className="font-semibold">
+                  {editingChild.totalDownlineAllocatedPct}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Other direct children allocated:</span>
+                <span>{editingChild.otherChildrenAllocatedPct}%</span>
+              </div>
+            </div>
 
             {inlineLimitWarning && (
               <div

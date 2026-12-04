@@ -106,13 +106,15 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 
 ---
 
-## Phase 4.3 & 4.3.1 Approved Business Decisions & Pending P&L Semantics
+## Phase 4.3, 4.3.1 & 4.3.2 Approved Business Decisions & Pending P&L Semantics
 
 - **Permanent 5-Tier Role Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → CLIENT` (`SUB_ADMIN` permanently removed from active roles, creation flows, dashboards, and Prisma/PostgreSQL enums; legacy accounts archived non-destructively in `legacy_sub_admin_archives` with frozen Coins/Cash preserved).
-- **Parent-Controlled P&L Share Allocation & Downline Cap Model (Phase 4.3.1):**
-  - Per-user `pl_share_pct` stored in versioned `user_entitlements` rows with non-destructive history and `PL_SHARE_CONFIG_UPDATED` before/after audit logging (including `actorRole`, `requestId`, `ipAddress`, `userAgent`).
-  - **Self-Edit Prohibition:** No child (`MASTER`, `SUPER_AGENT`, `AGENT`, `CLIENT`) can increase or modify its own granted percentage (`403 SELF_PL_EDIT_FORBIDDEN`) or modify any ancestor/parent/sibling/cross-branch/skip-level account (`403 NOT_DIRECT_CHILD`).
-  - **Downline Cap Propagation:** `MASTER_ADMIN` controls direct `MASTER` grants up to the root `100.00%` ceiling. Every intermediate role (`MASTER`, `SUPER_AGENT`) can only assign `0 <= child_pct <= actor_granted_pct` to its direct children, and cannot reduce an active child below that child's highest direct downline grant (`422 DOWNLINE_SHARE_EXCEEDS_NEW_PCT`).
+- **Cumulative Downline P&L Share Allocation Pool (Phase 4.3.2):**
+  - Exact `Decimal.js` arithmetic (`ROUND_HALF_EVEN`, zero floating-point cap validation) stored in versioned `user_entitlements` rows with non-destructive history and `PL_SHARE_CONFIG_UPDATED` audit logging (`previousAggregateAllocatedPct`, `newAggregateAllocatedPct`, `remainingCapacityPct`, `actorRole`, `requestId`, `ipAddress`, `userAgent`).
+  - **Shared Parent Pool Formula:** `Total Direct Child Allocation = SUM(all active direct children's granted %)`, `Remaining Allocation Capacity = Parent Effective Granted % - Total Direct Child Allocation`. Updating child `i` excludes child `i`'s prior share first and requires `SUM(other active direct children) + newPct <= Parent Granted %` (`422 PL_CAP_EXCEEDED`).
+  - **Cumulative Downline Reduction Guard:** A parent cannot reduce a direct child below the aggregate sum already distributed across all active direct children of that child (`newPct < SUM(target direct children)` -> `422 DOWNLINE_TOTAL_EXCEEDS_NEW_CAP`).
+  - **Self-Edit Prohibition & Direct-Parent Isolation:** No child can modify its own granted percentage (`403 SELF_PL_EDIT_FORBIDDEN`) or modify any ancestor/parent/sibling/cross-branch/skip-level account (`403 NOT_DIRECT_CHILD`).
+  - **Over-Allocated Legacy Exception Policy (`A2`):** Existing data exceptions are never silently auto-reduced; strict downward remediation (`newPct < currentPct` and `>= downlineTotal`) is permitted to restore compliance while positive increases remain blocked (`422 PL_CAP_EXCEEDED`).
   - **CLIENT Policy Confirmation:** `CLIENT` remains fixed at `0.00%` entitlement; `AGENT` sees `0.00%` maximum allocation limit and views direct `CLIENT` accounts read-only (`PATCH` by `AGENT` rejected `403 PL_CONFIG_FORBIDDEN`).
-- **Pending Multi-Child & Settlement Semantics (`settlementExecutionActive = false`):**
-  - The current engine validates each direct child's percentage against the parent's granted cap (`0 <= child <= parent`) and displays per-child **Remaining Edge Diff** (`Parent Granted % - Child Granted %`). Whether a parent with multiple direct children can grant overlapping shares per branch or shares a pooled sibling sum (`sum(children) <= parent`), and how bet-time P&L settlement calculates/distributes winnings & losses (`Q8` bet-time snapshot rule), remain explicitly pending Phase 5 settlement business confirmation.
+- **Pending Phase 5 Settlement Semantics (`settlementExecutionActive = false`):**
+  - Bet-time P&L settlement payout calculations (`Q8` bet-time snapshot rule, exact match/session settlement distribution formulas) remain explicitly deferred to Phase 5; Coin Wallet & Cash Ledgers are completely untouched by P&L share changes.
