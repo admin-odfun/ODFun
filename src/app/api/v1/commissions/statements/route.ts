@@ -18,6 +18,8 @@ export async function GET(request: Request) {
   const commissionTypeParam = url.searchParams.get("commissionType");
   const statusParam = url.searchParams.get("status");
   const marketId = url.searchParams.get("marketId") ?? undefined;
+  const playerId = url.searchParams.get("playerId") ?? undefined;
+  const gameCategory = url.searchParams.get("gameCategory") ?? undefined;
   const from = url.searchParams.get("from") ?? undefined;
   const to = url.searchParams.get("to") ?? undefined;
   const page = Number(url.searchParams.get("page") ?? 1);
@@ -40,6 +42,8 @@ export async function GET(request: Request) {
       commissionType,
       status,
       marketId,
+      playerId,
+      gameCategory,
       from,
       to,
       page,

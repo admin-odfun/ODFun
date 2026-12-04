@@ -118,7 +118,7 @@ export function SecuritySettingsView({
     });
     const data = await res.json();
     if (!res.ok) {
-      setMfaError(data?.error?.messageHiEn ?? data?.error?.message ?? "Failed to disable 2FA");
+      setMfaError(data?.error?.messageHiEn ?? data?.error?.message ?? "2FA बंद करने में त्रुटि हुई");
       return;
     }
     setMfaEnabled(false);
@@ -159,7 +159,7 @@ export function SecuritySettingsView({
       const json = await res.json();
       if (!res.ok) {
         setPwdError(
-          json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to update password."
+          json?.error?.messageHiEn ?? json?.error?.message ?? "पासवर्ड अपडेट करने में त्रुटि हुई।"
         );
         return;
       }

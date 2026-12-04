@@ -431,6 +431,8 @@ export async function executeCoinOperation(
 export interface ListCoinAllocationsQuery {
   userId?: string;
   direction?: CoinDirection;
+  from?: string;
+  to?: string;
   page?: number;
   limit?: number;
 }
@@ -467,6 +469,19 @@ export async function listCoinAllocationsForActor(
 
   if (query.direction) {
     where.direction = query.direction;
+  }
+
+  if (query.from || query.to) {
+    const createdAt: Prisma.DateTimeFilter = {};
+    if (query.from) {
+      const d = new Date(query.from);
+      if (!Number.isNaN(d.getTime())) createdAt.gte = d;
+    }
+    if (query.to) {
+      const d = new Date(query.to);
+      if (!Number.isNaN(d.getTime())) createdAt.lte = d;
+    }
+    if (Object.keys(createdAt).length > 0) where.createdAt = createdAt;
   }
 
   const [total, rows] = await Promise.all([

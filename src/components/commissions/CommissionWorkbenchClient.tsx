@@ -160,11 +160,11 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
 
       if (!policyRes.ok) {
         const err = await policyRes.json().catch(() => ({}));
-        throw new Error(err.messageHi ?? "कमीशन नीति लोड करने में त्रुटि हुई।");
+        throw new Error(err.error?.messageHiEn ?? err.messageHi ?? "कमीशन नीति लोड करने में त्रुटि हुई।");
       }
       if (!stmtRes.ok) {
         const err = await stmtRes.json().catch(() => ({}));
-        throw new Error(err.messageHi ?? "कमीशन विवरण लोड करने में त्रुटि हुई।");
+        throw new Error(err.error?.messageHiEn ?? err.messageHi ?? "कमीशन विवरण लोड करने में त्रुटि हुई।");
       }
 
       const [policyJson, stmtJson] = (await Promise.all([
@@ -217,7 +217,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
         });
         const catJson = await catRes.json().catch(() => ({}));
         if (!catRes.ok) {
-          throw new Error(catJson.messageHi ?? catJson.message ?? "कैसीनो श्रेणी नीति अपडेट करने में त्रुटि हुई।");
+          throw new Error(catJson.error?.messageHiEn ?? catJson.messageHi ?? catJson.error?.message ?? "कैसीनो श्रेणी नीति अपडेट करने में त्रुटि हुई।");
         }
         setSuccessMsg(
           `@${editingChild.username} की ${cat} कैसीनो श्रेणी नीति अपडेट हुई (${editCasinoPct}%)।`
@@ -235,7 +235,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(json.messageHi ?? json.message ?? "कमीशन नीति अपडेट करने में त्रुटि हुई।");
+          throw new Error(json.error?.messageHiEn ?? json.messageHi ?? json.error?.message ?? "कमीशन नीति अपडेट करने में त्रुटि हुई।");
         }
         setSuccessMsg(
           `@${editingChild.username} की कमीशन नीति सफलतापूर्वक अपडेट हुई (मैच: ${editMatchPct}%, सेशन: ${editSessionPct}%, कैसीनो: ${editCasinoPct}%)।`

@@ -153,7 +153,7 @@ export function PlSettlementsView({
       const repJson = await repRes.json();
       if (!repRes.ok) {
         throw new Error(
-          repJson?.error?.messageHiEn ?? repJson?.error?.message ?? "Failed to load P&L report"
+          repJson?.error?.messageHiEn ?? repJson?.error?.message ?? "P&L रिपोर्ट लोड करने में त्रुटि हुई"
         );
       }
       setReport(repJson as PlReportResponse);
@@ -167,7 +167,7 @@ export function PlSettlementsView({
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load P&L settlements");
+      setError(err instanceof Error ? err.message : "P&L सेटलमेंट लोड करने में त्रुटि हुई");
     } finally {
       setLoading(false);
     }
@@ -194,7 +194,7 @@ export function PlSettlementsView({
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to create market");
+        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "मार्केट बनाने में त्रुटि हुई");
       }
       setEventName("");
       setSelectedMarketId(json.market.id);
@@ -205,7 +205,7 @@ export function PlSettlementsView({
       );
       await loadData();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Failed to create market");
+      setActionError(err instanceof Error ? err.message : "मार्केट बनाने में त्रुटि हुई");
     } finally {
       setCreatingMarket(false);
     }
@@ -247,7 +247,7 @@ export function PlSettlementsView({
       );
       await loadData();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Failed to settle market");
+      setActionError(err instanceof Error ? err.message : "मार्केट सेटल करने में त्रुटि हुई");
     } finally {
       setSettling(false);
     }

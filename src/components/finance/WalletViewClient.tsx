@@ -179,12 +179,12 @@ export function WalletViewClient({
 
       if (!walletRes.ok) {
         throw new Error(
-          walletJson?.error?.messageHiEn ?? walletJson?.error?.message ?? "Failed to load wallet"
+          walletJson?.error?.messageHiEn ?? walletJson?.error?.message ?? "वॉलेट लोड करने में त्रुटि हुई"
         );
       }
       if (!txRes.ok) {
         throw new Error(
-          txJson?.error?.messageHiEn ?? txJson?.error?.message ?? "Failed to load transactions"
+          txJson?.error?.messageHiEn ?? txJson?.error?.message ?? "ट्रांजैक्शन लोड करने में त्रुटि हुई"
         );
       }
 
@@ -192,7 +192,7 @@ export function WalletViewClient({
       setTransactions(txJson.transactions);
       setPagination(txJson.pagination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load wallet data");
+      setError(err instanceof Error ? err.message : "वॉलेट डेटा लोड करने में त्रुटि हुई");
     } finally {
       setLoading(false);
     }
@@ -252,7 +252,7 @@ export function WalletViewClient({
       const json = await res.json();
       if (!res.ok) {
         throw new Error(
-          json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to add coins"
+          json?.error?.messageHiEn ?? json?.error?.message ?? "कॉइन्स जोड़ने में त्रुटि हुई"
         );
       }
 
@@ -269,7 +269,7 @@ export function WalletViewClient({
       ]);
     } catch (err) {
       setSupplyStep("FORM");
-      setSupplyError(err instanceof Error ? err.message : "Failed to add coins");
+      setSupplyError(err instanceof Error ? err.message : "कॉइन्स जोड़ने में त्रुटि हुई");
     } finally {
       setSupplySubmitting(false);
     }

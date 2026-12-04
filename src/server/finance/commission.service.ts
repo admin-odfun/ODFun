@@ -724,6 +724,8 @@ export interface CommissionStatementQuery {
   commissionType?: CommissionType;
   status?: CommissionSettlementStatus;
   marketId?: string;
+  playerId?: string;
+  gameCategory?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -769,7 +771,24 @@ export async function queryCommissionStatementsForActor(
     ...(query.commissionType ? { commissionType: query.commissionType } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(Object.keys(settledAtFilter).length > 0 ? { settledAt: settledAtFilter } : {}),
-    ...(query.marketId ? { bet: { marketId: query.marketId } } : {}),
+    ...(query.marketId || query.playerId || query.gameCategory
+      ? {
+          bet: {
+            ...(query.marketId ? { marketId: query.marketId } : {}),
+            ...(query.playerId ? { playerId: query.playerId } : {}),
+            ...(query.gameCategory
+              ? {
+                  market: {
+                    sportOrCategory: {
+                      equals: query.gameCategory.trim(),
+                      mode: "insensitive",
+                    },
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
     ...(scopedUserIds
       ? {
           distributions: {

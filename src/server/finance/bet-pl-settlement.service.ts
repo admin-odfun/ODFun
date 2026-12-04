@@ -1549,10 +1549,44 @@ export async function listMarketsForActor() {
   };
 }
 
-export async function listBetsForActor(actor: AuthenticatedActor) {
+export interface ListBetsQuery {
+  playerId?: string;
+  marketType?: MarketType;
+  status?: BetStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export async function listBetsForActor(actor: AuthenticatedActor, query: ListBetsQuery = {}) {
+  const page = Math.max(1, Number(query.page ?? 1));
+  const limit = Math.min(100, Math.max(1, Number(query.limit ?? 50)));
+  const skip = (page - 1) * limit;
+
   let where: Prisma.BetWhereInput = {};
   if (actor.role === "PLAYER") {
+    if (query.playerId && query.playerId !== actor.userId) {
+      throw new FinanceForbiddenError(
+        "Players can only view their own bets.",
+        "खिलाड़ी केवल अपनी बेट देख सकते हैं।",
+        "BRANCH_FORBIDDEN"
+      );
+    }
     where = { playerId: actor.userId };
+  } else if (query.playerId) {
+    if (!UUID_REGEX.test(query.playerId)) {
+      throw new FinanceValidationError("Invalid playerId UUID.", "अमान्य खिलाड़ी आईडी।");
+    }
+    const allowed = await canViewTargetUser(actor, query.playerId);
+    if (!allowed) {
+      throw new FinanceForbiddenError(
+        "Cross-branch bet history access denied.",
+        "अन्य ब्रांच की बेट इतिहास देखना मना है।",
+        "BRANCH_FORBIDDEN"
+      );
+    }
+    where = { playerId: query.playerId };
   } else if (actor.role !== "MASTER_ADMIN") {
     const descendants = await prisma.userHierarchyPath.findMany({
       where: { ancestorId: actor.userId, depth: { gt: 0 } },
@@ -1561,17 +1595,46 @@ export async function listBetsForActor(actor: AuthenticatedActor) {
     where = { playerId: { in: descendants.map((d) => d.descendantId) } };
   }
 
-  const bets = await prisma.bet.findMany({
-    where,
-    orderBy: [{ placedAt: "desc" }],
-    take: 50,
-    include: {
-      player: { select: { id: true, username: true, fullName: true } },
-      market: { select: { id: true, eventName: true, marketType: true, status: true } },
-    },
-  });
+  if (query.marketType) {
+    where.betType = query.marketType as unknown as BetType;
+  }
+  if (query.status) {
+    where.status = query.status;
+  }
+  if (query.from || query.to) {
+    const placedAt: Prisma.DateTimeFilter = {};
+    if (query.from) {
+      const d = new Date(query.from);
+      if (!Number.isNaN(d.getTime())) placedAt.gte = d;
+    }
+    if (query.to) {
+      const d = new Date(query.to);
+      if (!Number.isNaN(d.getTime())) placedAt.lte = d;
+    }
+    if (Object.keys(placedAt).length > 0) where.placedAt = placedAt;
+  }
+
+  const [total, bets] = await Promise.all([
+    prisma.bet.count({ where }),
+    prisma.bet.findMany({
+      where,
+      orderBy: [{ placedAt: "desc" }],
+      skip,
+      take: limit,
+      include: {
+        player: { select: { id: true, username: true, fullName: true } },
+        market: { select: { id: true, eventName: true, marketType: true, status: true } },
+      },
+    }),
+  ]);
 
   return {
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
     bets: bets.map((b) => ({
       id: b.id,
       betRef: b.betRef,
@@ -1593,7 +1656,15 @@ export async function listBetsForActor(actor: AuthenticatedActor) {
 
 export async function queryPlSettlementReportForActor(
   actor: AuthenticatedActor,
-  options?: { playerId?: string; limit?: number }
+  options?: {
+    playerId?: string;
+    marketType?: MarketType;
+    status?: PLSettlementStatus;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+  }
 ) {
   if (actor.role === "PLAYER") {
     throw new FinanceForbiddenError(
@@ -1603,7 +1674,9 @@ export async function queryPlSettlementReportForActor(
     );
   }
 
+  const page = Math.max(1, options?.page ?? 1);
   const limit = Math.min(100, Math.max(1, options?.limit ?? 30));
+  const skip = (page - 1) * limit;
   let betWhere: Prisma.BetWhereInput = {};
 
   if (options?.playerId) {
@@ -1627,9 +1700,28 @@ export async function queryPlSettlementReportForActor(
     betWhere = { playerId: { in: descendants.map((d) => d.descendantId) } };
   }
 
+  if (options?.marketType) {
+    betWhere.betType = options.marketType as unknown as BetType;
+  }
+
+  const settledAtFilter: Prisma.DateTimeFilter = {};
+  if (options?.from) {
+    const d = new Date(options.from);
+    if (!Number.isNaN(d.getTime())) settledAtFilter.gte = d;
+  }
+  if (options?.to) {
+    const d = new Date(options.to);
+    if (!Number.isNaN(d.getTime())) settledAtFilter.lte = d;
+  }
+
   const rows = await prisma.pLSettlement.findMany({
-    where: { bet: betWhere },
+    where: {
+      bet: betWhere,
+      ...(options?.status ? { status: options.status } : {}),
+      ...(Object.keys(settledAtFilter).length > 0 ? { settledAt: settledAtFilter } : {}),
+    },
     orderBy: [{ settledAt: "desc" }],
+    skip,
     take: limit,
     include: {
       bet: {

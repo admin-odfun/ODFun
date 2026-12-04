@@ -104,7 +104,7 @@ export function PlayerBetWorkbench({
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to place bet");
+        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "बेट लगाने में त्रुटि हुई");
       }
       setSuccess(
         isHi
@@ -113,7 +113,7 @@ export function PlayerBetWorkbench({
       );
       await Promise.all([loadMarketsAndBets(), onBetPlaced()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to place bet");
+      setError(err instanceof Error ? err.message : "बेट लगाने में त्रुटि हुई");
     } finally {
       setSubmitting(false);
     }

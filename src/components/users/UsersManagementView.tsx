@@ -149,7 +149,7 @@ export function UsersManagementView({
         const res = await fetch(`/api/v1/users?${params.toString()}`, { cache: "no-store" });
         const data = await res.json();
         if (!res.ok) {
-          setError(data?.error?.messageHiEn ?? data?.error?.message ?? "Failed to load users");
+          setError(data?.error?.messageHiEn ?? data?.error?.message ?? "उपयोगकर्ता लोड करने में त्रुटि हुई");
           return;
         }
         setItems(data.items ?? []);
@@ -203,7 +203,7 @@ export function UsersManagementView({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFormError(data?.error?.messageHiEn ?? data?.error?.message ?? "Failed to create user");
+        setFormError(data?.error?.messageHiEn ?? data?.error?.message ?? "उपयोगकर्ता बनाने में त्रुटि हुई");
         return;
       }
 

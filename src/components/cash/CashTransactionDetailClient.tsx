@@ -141,7 +141,7 @@ export function CashTransactionDetailClient({
       router.refresh();
     } catch (err) {
       setConfirmReverse(false);
-      setError(err instanceof Error ? err.message : "Failed to reverse cash transaction");
+      setError(err instanceof Error ? err.message : "कैश ट्रांजैक्शन रिवर्स करने में त्रुटि हुई");
     } finally {
       setSubmitting(false);
     }

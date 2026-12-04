@@ -203,10 +203,10 @@ export function CashTransactionsClient({
       const reportsJson = await reportsRes.json();
 
       if (!listRes.ok) {
-        throw new Error(listJson?.error?.messageHiEn ?? listJson?.error?.message ?? "Failed to fetch cash transactions");
+        throw new Error(listJson?.error?.messageHiEn ?? listJson?.error?.message ?? "कैश ट्रांजैक्शन लोड करने में त्रुटि हुई");
       }
       if (!reportsRes.ok) {
-        throw new Error(reportsJson?.error?.messageHiEn ?? reportsJson?.error?.message ?? "Failed to fetch cash reports");
+        throw new Error(reportsJson?.error?.messageHiEn ?? reportsJson?.error?.message ?? "कैश रिपोर्ट लोड करने में त्रुटि हुई");
       }
 
       setTransactions(listJson.transactions ?? []);
@@ -218,7 +218,7 @@ export function CashTransactionsClient({
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load cash ledger");
+      setError(err instanceof Error ? err.message : "कैश खाता लोड करने में त्रुटि हुई");
     } finally {
       setLoading(false);
     }

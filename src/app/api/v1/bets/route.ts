@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BetSide } from "@prisma/client";
+import { BetSide, BetStatus, MarketType } from "@prisma/client";
 import { z } from "zod";
 import { consumeRateLimit } from "@/server/auth/rate-limit";
 import {
@@ -22,8 +22,32 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
 
   const { actor, meta } = auth.ctx;
+  const { searchParams } = new URL(request.url);
+  const marketTypeParam = searchParams.get("marketType");
+  const statusParam = searchParams.get("status");
+  const marketType =
+    marketTypeParam === "MATCH" || marketTypeParam === "SESSION" || marketTypeParam === "CASINO"
+      ? (marketTypeParam as MarketType)
+      : undefined;
+  const status =
+    statusParam === "OPEN" ||
+    statusParam === "WON" ||
+    statusParam === "LOST" ||
+    statusParam === "VOID" ||
+    statusParam === "CANCELLED"
+      ? (statusParam as BetStatus)
+      : undefined;
+
   try {
-    const data = await listBetsForActor(actor);
+    const data = await listBetsForActor(actor, {
+      playerId: searchParams.get("playerId") || undefined,
+      marketType,
+      status,
+      from: searchParams.get("from") || undefined,
+      to: searchParams.get("to") || undefined,
+      page: Number(searchParams.get("page") || 1),
+      limit: Number(searchParams.get("limit") || 50),
+    });
     return NextResponse.json(data);
   } catch (err) {
     return toFinanceHttpError(err, meta.requestId);

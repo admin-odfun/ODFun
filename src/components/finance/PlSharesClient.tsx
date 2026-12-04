@@ -112,7 +112,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
       const res = await fetch("/api/v1/shares", { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) {
-        setError(json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to load P&L configuration");
+        setError(json?.error?.messageHiEn ?? json?.error?.message ?? "P&L नीति लोड करने में त्रुटि हुई");
         return;
       }
       setData(json as PlOverviewPayload);
@@ -153,7 +153,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
       });
       const json = await res.json();
       if (!res.ok) {
-        setSaveError(json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to update P&L share");
+        setSaveError(json?.error?.messageHiEn ?? json?.error?.message ?? "P&L शेयर अपडेट करने में त्रुटि हुई");
         return;
       }
       setSaveSuccess(

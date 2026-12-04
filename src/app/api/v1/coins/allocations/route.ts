@@ -9,6 +9,8 @@ import { listDirectChildrenCoinAccounts } from "@/server/finance/wallet.service"
 const querySchema = z.object({
   userId: z.string().uuid().optional(),
   direction: z.nativeEnum(CoinDirection).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
   page: z.coerce.number().int().min(1).max(1000).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   includeDirectChildren: z.enum(["true", "false"]).optional(),
@@ -23,6 +25,8 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse({
     userId: url.searchParams.get("userId") || undefined,
     direction: url.searchParams.get("direction") || undefined,
+    from: url.searchParams.get("from") || undefined,
+    to: url.searchParams.get("to") || undefined,
     page: url.searchParams.get("page") || undefined,
     limit: url.searchParams.get("limit") || undefined,
     includeDirectChildren: url.searchParams.get("includeDirectChildren") || undefined,

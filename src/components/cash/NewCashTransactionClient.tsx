@@ -166,7 +166,7 @@ export function NewCashTransactionClient({
       const json = await res.json();
       if (!res.ok) {
         throw new Error(
-          json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to record cash transaction"
+          json?.error?.messageHiEn ?? json?.error?.message ?? "कैश ट्रांजैक्शन दर्ज करने में त्रुटि हुई"
         );
       }
 
@@ -186,7 +186,7 @@ export function NewCashTransactionClient({
       router.refresh();
     } catch (err) {
       setConfirmOpen(false);
-      setError(err instanceof Error ? err.message : "Failed to submit cash entry");
+      setError(err instanceof Error ? err.message : "कैश प्रविष्टि सबमिट करने में त्रुटि हुई");
     } finally {
       setSubmitting(false);
     }

@@ -9,6 +9,7 @@ import {
   BadgePercent,
   Banknote,
   Coins,
+  FileSpreadsheet,
   GitFork,
   Languages,
   LayoutDashboard,
@@ -74,6 +75,7 @@ export function PortalShell({
         ]
       : [{ href: "/cash-transactions", label: dict.nav.cash, icon: Banknote }]),
     { href: "/ledger", label: dict.nav.ledger, icon: ScrollText },
+    { href: "/reports", label: dict.nav.reports, icon: FileSpreadsheet },
     { href: "/settings/security", label: dict.nav.security, icon: ShieldCheck },
   ];
 

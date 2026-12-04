@@ -107,13 +107,13 @@ export function LedgerViewClient({
       const res = await fetch(`/api/v1/ledger/entries?${qs.toString()}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to fetch ledger");
+        throw new Error(json?.error?.messageHiEn ?? json?.error?.message ?? "खाता बही लोड करने में त्रुटि हुई");
       }
 
       setEntries(json.entries);
       setPagination(json.pagination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load ledger");
+      setError(err instanceof Error ? err.message : "खाता बही लोड करने में त्रुटि हुई");
     } finally {
       setLoading(false);
     }

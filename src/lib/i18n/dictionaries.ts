@@ -11,6 +11,7 @@ export interface Dictionary {
     plShares: string;
     plSettlements: string;
     commissions: string;
+    reports: string;
     users: string;
     hierarchy: string;
     ledger: string;
@@ -84,6 +85,7 @@ const hindiDictionary: Dictionary = {
     plShares: "P&L शेयर",
     plSettlements: "P&L सेटलमेंट",
     commissions: "कमीशन प्रबंधन",
+    reports: "वित्तीय रिपोर्ट्स",
     users: "उपयोगकर्ता",
     hierarchy: "नेटवर्क ट्री",
     ledger: "खाता बही",
