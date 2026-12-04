@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = { title: "कॉइन वॉलेट ट्रांसफर" };
 import type { AppLocale } from "@/lib/i18n/dictionaries";
 import { ROLE_DASHBOARD_PATH } from "@/server/rbac/hierarchy";
 import { requirePortalActor } from "@/server/rbac/page-auth";

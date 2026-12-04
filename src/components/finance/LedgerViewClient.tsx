@@ -143,32 +143,26 @@ export function LedgerViewClient({
       <div className="relative overflow-hidden rounded-2xl bg-stadium-hero p-5 text-white shadow-md sm:p-6">
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-300">
               <CricketBallSvg className="h-4 w-4" />
-              <span>Append-Only Double-Entry Ledger • DEBIT = CREDIT</span>
+              <span>अपरिवर्तनीय दोहरी प्रविष्टि खाता बही • DEBIT = CREDIT</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {isHi ? "अपरिवर्तनीय लेजर / Financial Ledger" : "Immutable Financial Ledger"}
+              अपरिवर्तनीय वित्तीय खाता बही
             </h1>
             <p className="mt-1 text-sm text-slate-200">
               {actorRole === "MASTER_ADMIN"
-                ? isHi
-                  ? "सिस्टम-व्यापी एंट्री और रिकॉन्सिलिएशन निगरानी"
-                  : "System-wide ledger visibility and reconciliation monitoring"
+                ? "सिस्टम-व्यापी प्रविष्टियाँ एवं मिलान निगरानी"
                 : actorRole === "PLAYER"
-                  ? isHi
-                    ? "केवल आपके अपने वॉलेट की लेजर एंट्री"
-                    : "Your personal wallet double-entry ledger entries"
-                  : isHi
-                    ? "आपके और आपके ब्रांच डाउनलाइन की लेजर एंट्री"
-                    : "Scoped ledger entries for your account and authorized branch"}
+                  ? "केवल आपके अपने वॉलेट की खाता बही प्रविष्टियाँ"
+                  : "आपके और आपकी ब्रांच डाउनलाइन की खाता बही प्रविष्टियाँ"}
             </p>
           </div>
           <Link
             href="/wallet"
             className="inline-flex min-h-[44px] items-center rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white hover:bg-white/20"
           >
-            Wallet Summary →
+            वॉलेट सारांश →
           </Link>
         </div>
       </div>
@@ -181,7 +175,7 @@ export function LedgerViewClient({
               <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#0D47A1]" />
                 <span className="font-extrabold text-[#06122E]">
-                  {isHi ? "सिस्टम रिकॉन्सिलिएशन / Ledger Reconciliation" : "System Reconciliation Status"}
+                  सिस्टम खाता मिलान स्थिति
                 </span>
                 <Badge variant={reconciliation.status === "PASS" ? "success" : "danger"}>
                   {reconciliation.status === "PASS" ? (
@@ -189,22 +183,22 @@ export function LedgerViewClient({
                   ) : (
                     <ShieldAlert className="mr-1 h-3 w-3" />
                   )}
-                  {reconciliation.status} ({reconciliation.discrepanciesCount} discrepancies)
+                  {reconciliation.status} ({reconciliation.discrepanciesCount} विसंगतियाँ)
                 </Badge>
               </div>
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
                 <span>
-                  Txns: <strong>{reconciliation.summary.checkedTransactions}</strong> • Accounts:{" "}
+                  लेन-देन: <strong>{reconciliation.summary.checkedTransactions}</strong> • खाते:{" "}
                   <strong>{reconciliation.summary.checkedAccounts}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  • Treasury Issued:{" "}
+                  • कोष निर्गम:{" "}
                   <strong className="tabular-nums">
                     <CoinAmount value={reconciliation.summary.treasuryNetIssued} iconClassName="h-3.5 w-3.5" />
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  • User Holdings:{" "}
+                  • कुल उपयोगकर्ता बैलेंस:{" "}
                   <strong className="tabular-nums">
                     <CoinAmount value={reconciliation.summary.totalUserHoldings} iconClassName="h-3.5 w-3.5" />
                   </strong>
@@ -221,11 +215,7 @@ export function LedgerViewClient({
               disabled={runningRecon}
             >
               <RefreshCw className={`h-4 w-4 ${runningRecon ? "animate-spin" : ""}`} />
-              {runningRecon
-                ? "Running..."
-                : isHi
-                  ? "जांच सेव करें / Run Check"
-                  : "Run & Save Check"}
+              {runningRecon ? "जांच हो रही है..." : "जांच चलाएं और सहेजें"}
             </Button>
           </CardContent>
         </Card>
@@ -244,18 +234,16 @@ export function LedgerViewClient({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ScrollText className="h-5 w-5 text-[#0D47A1]" />
-            {isHi ? "लेजर एंट्री सूची / Ledger Entries" : "Ledger Entries"}
+            खाता बही प्रविष्टियाँ
           </CardTitle>
           <CardDescription>
-            {isHi
-              ? "एडिट या डिलीट असंभव है; किसी त्रुटि को सुधारने के लिए केवल रिवर्सल होता है।"
-              : "Rows cannot be updated or deleted; corrections occur strictly via balanced reversal entries."}
+            प्रविष्टियों को बदला या हटाया नहीं जा सकता; सुधार केवल संतुलित रिवर्सल द्वारा होता है।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-6">
             <div>
-              <Label htmlFor="ledger-dir">Direction</Label>
+              <Label htmlFor="ledger-dir">दिशा</Label>
               <select
                 id="ledger-dir"
                 value={direction}
@@ -265,14 +253,14 @@ export function LedgerViewClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
-                <option value="CREDIT">CREDIT</option>
-                <option value="DEBIT">DEBIT</option>
+                <option value="">सभी</option>
+                <option value="CREDIT">जमा (CREDIT)</option>
+                <option value="DEBIT">नामे (DEBIT)</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="ledger-cat">Category</Label>
+              <Label htmlFor="ledger-cat">श्रेणी</Label>
               <select
                 id="ledger-cat"
                 value={category}
@@ -282,18 +270,21 @@ export function LedgerViewClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
-                <option value="OPENING_BALANCE">OPENING_BALANCE</option>
-                <option value="COIN_SUPPLY">COIN_SUPPLY</option>
-                <option value="COIN_ALLOCATION">COIN_ALLOCATION</option>
-                <option value="COIN_RECLAIM">COIN_RECLAIM</option>
-                <option value="CASH_SETTLEMENT">CASH_SETTLEMENT</option>
-                <option value="REVERSAL">REVERSAL</option>
+                <option value="">सभी</option>
+                <option value="OPENING_BALANCE">ओपनिंग बैलेंस</option>
+                <option value="COIN_SUPPLY">कॉइन सप्लाई</option>
+                <option value="COIN_ALLOCATION">कॉइन आवंटन</option>
+                <option value="COIN_RECLAIM">कॉइन वापसी</option>
+                <option value="CASH_SETTLEMENT">कैश रिकॉर्ड</option>
+                <option value="BET_LOCK">बेट लॉक</option>
+                <option value="BET_SETTLEMENT">बेट सेटलमेंट</option>
+                <option value="PL_SHARE">P&amp;L वितरण</option>
+                <option value="REVERSAL">रिवर्सल</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="ledger-bucket">Bucket</Label>
+              <Label htmlFor="ledger-bucket">बकेट</Label>
               <select
                 id="ledger-bucket"
                 value={bucket}
@@ -303,15 +294,17 @@ export function LedgerViewClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
+                <option value="">सभी</option>
                 <option value="COINS">COINS</option>
                 <option value="WALLET">WALLET</option>
+                <option value="EXPOSURE">EXPOSURE</option>
                 <option value="CASH">CASH</option>
+                <option value="PL_SHARE">PL_SHARE</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="ledger-from">From</Label>
+              <Label htmlFor="ledger-from">प्रारंभ तिथि</Label>
               <Input
                 id="ledger-from"
                 type="date"
@@ -321,7 +314,7 @@ export function LedgerViewClient({
             </div>
 
             <div>
-              <Label htmlFor="ledger-to">To</Label>
+              <Label htmlFor="ledger-to">अंतिम तिथि</Label>
               <Input
                 id="ledger-to"
                 type="date"
@@ -337,7 +330,7 @@ export function LedgerViewClient({
                 onClick={() => void fetchLedger(1)}
               >
                 <Filter className="h-4 w-4" />
-                Apply
+                लागू करें
               </Button>
               <Button
                 type="button"
@@ -435,16 +428,16 @@ export function LedgerViewClient({
               {/* Desktop Table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                     <tr>
-                      <th className="px-3 py-3 font-bold">Ref</th>
-                      <th className="px-3 py-3 font-bold">Account</th>
-                      <th className="px-3 py-3 font-bold">Counterparty</th>
-                      <th className="px-3 py-3 font-bold">Bucket / Category</th>
-                      <th className="px-3 py-3 font-bold">Dir</th>
-                      <th className="px-3 py-3 text-right font-bold">Amount</th>
-                      <th className="px-3 py-3 text-right font-bold">Bal After</th>
-                      <th className="px-3 py-3 font-bold">Time</th>
+                      <th className="px-3 py-3 font-bold">संदर्भ</th>
+                      <th className="px-3 py-3 font-bold">खाता</th>
+                      <th className="px-3 py-3 font-bold">विपरीत पक्ष</th>
+                      <th className="px-3 py-3 font-bold">बकेट / श्रेणी</th>
+                      <th className="px-3 py-3 font-bold">दिशा</th>
+                      <th className="px-3 py-3 text-right font-bold">राशि</th>
+                      <th className="px-3 py-3 text-right font-bold">बैलेंस बाद में</th>
+                      <th className="px-3 py-3 font-bold">समय</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -515,7 +508,7 @@ export function LedgerViewClient({
 
               <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
                 <span>
-                  Page {pagination.page} of {pagination.totalPages} ({pagination.total} entries)
+                  पृष्ठ {pagination.page} / {pagination.totalPages} ({pagination.total} प्रविष्टियाँ)
                 </span>
                 <div className="flex gap-2">
                   <Button
@@ -525,7 +518,7 @@ export function LedgerViewClient({
                     disabled={pagination.page <= 1 || loading}
                     onClick={() => void fetchLedger(pagination.page - 1)}
                   >
-                    Previous
+                    पिछला
                   </Button>
                   <Button
                     type="button"
@@ -534,7 +527,7 @@ export function LedgerViewClient({
                     disabled={pagination.page >= pagination.totalPages || loading}
                     onClick={() => void fetchLedger(pagination.page + 1)}
                   >
-                    Next
+                    अगला
                   </Button>
                 </div>
               </div>

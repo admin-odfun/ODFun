@@ -136,7 +136,7 @@ test.describe("OD Fun Phase 4.2.1 — Coin Wallet Transfer Integration & Global 
     expect(refMatch).not.toBeNull();
     const sharedCoinRef = refMatch![0];
 
-    await expect(page.getByText("Coins Transferred / भेजे गए").first()).toBeVisible();
+    await expect(page.getByText("भेजे गए कॉइन्स").first()).toBeVisible();
     await assertNoCurrencySymbolsRendered(page, "/coins");
 
     // Verify Cash KPI was NOT mutated by Coin transfer

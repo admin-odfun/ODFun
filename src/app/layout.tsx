@@ -26,11 +26,11 @@ const devanagari = Noto_Sans_Devanagari({
 
 export const metadata: Metadata = {
   title: {
-    default: "OD Fun — Play • Bet • Win | Cricket & Role Management Portal",
+    default: "OD Fun — खेल, कॉइन वॉलेट एवं सुरक्षित प्रबंधन पोर्टल",
     template: "%s | OD Fun",
   },
   description:
-    "OD Fun is an energetic, mobile-first, Hindi-English cricket and multi-level role management platform.",
+    "OD Fun एक आधुनिक, मोबाइल-प्रथम, हिंदी 5-स्तरीय भूमिका, कॉइन वॉलेट एवं P&L प्रबंधन पोर्टल है।",
 };
 
 export const viewport: Viewport = {

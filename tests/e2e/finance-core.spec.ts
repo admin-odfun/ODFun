@@ -45,7 +45,7 @@ test.describe("OD Fun Phase 4.0 — Wallet, Coin Allocation, Ledger & Branch Iso
     // Check /ledger and run Reconciliation Check
     await page.goto("/ledger");
     await page.getByTestId("run-reconciliation-btn").click();
-    await expect(page.getByText(/PASS \(0 discrepancies\)/)).toBeVisible();
+    await expect(page.getByText(/PASS \(0 विसंगतियाँ\)/)).toBeVisible();
 
     // Verify master_b (other branch) receives 403 / unavailable on Branch A's transaction
     await page.evaluate(async () => {

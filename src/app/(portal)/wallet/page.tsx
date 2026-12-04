@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import type { AppLocale } from "@/lib/i18n/dictionaries";
+
+export const metadata: Metadata = { title: "कॉइन वॉलेट" };
 import { requirePortalActor } from "@/server/rbac/page-auth";
 import {
   getWalletSummaryForActor,

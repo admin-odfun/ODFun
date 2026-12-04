@@ -53,7 +53,7 @@ test.describe("OD Fun Phase 4.2 — Cash Transaction Engine, Opposite Perspectiv
     await page.getByTestId("cash-search-input").fill(sharedRef);
     await page.getByTestId("cash-apply-filters-btn").click();
     await expect(page.locator(`text=${sharedRef} >> visible=true`).first()).toBeVisible();
-    await expect(page.locator("text=Cash Paid / भुगतान >> visible=true").first()).toBeVisible();
+    await expect(page.locator("text=कैश भुगतान >> visible=true").first()).toBeVisible();
 
     // Switch through Cash Reports tabs
     await page.getByTestId("cash-tab-byMethod").click();
@@ -88,7 +88,7 @@ test.describe("OD Fun Phase 4.2 — Cash Transaction Engine, Opposite Perspectiv
     await page.getByTestId("cash-search-input").fill(sharedRef);
     await page.getByTestId("cash-apply-filters-btn").click();
     await expect(page.locator(`text=${sharedRef} >> visible=true`).first()).toBeVisible();
-    await expect(page.locator("text=Cash Received / प्राप्त >> visible=true").first()).toBeVisible();
+    await expect(page.locator("text=कैश प्राप्त >> visible=true").first()).toBeVisible();
   });
 
   test("mobile 390x844 Cash Received flow, filters, zero horizontal overflow & Branch B 403 isolation", async ({

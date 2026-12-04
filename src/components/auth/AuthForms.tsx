@@ -18,14 +18,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Label } from "@/components/ui/primitives";
 
 function AuthShell({
-  locale,
-  onToggleLocale,
+  locale: _locale,
+  onToggleLocale: _onToggleLocale,
   children,
 }: {
   locale: AppLocale;
   onToggleLocale: () => void;
   children: React.ReactNode;
 }) {
+  void _locale;
+  void _onToggleLocale;
   return (
     <div className="relative min-h-screen flex flex-col justify-between px-4 py-5 sm:px-6 overflow-hidden">
       <div aria-hidden="true" className="fixed inset-0 z-0 bg-stadium-hero" />
@@ -41,15 +43,10 @@ function AuthShell({
         </Link>
         <div className="flex items-center gap-2">
           <CricketBallSvg className="h-6 w-6" />
-          <button
-            type="button"
-            onClick={onToggleLocale}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-400/40 bg-[#0A1D47]/90 px-3 text-xs font-bold text-amber-200 hover:bg-[#0D47A1] cursor-pointer"
-            aria-label="Toggle language"
-          >
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-amber-400/40 bg-[#0A1D47]/90 px-3 text-xs font-bold text-amber-200">
             <Languages className="h-4 w-4" />
-            {locale === "hi-en" ? "EN" : "हिं/EN"}
-          </button>
+            हिंदी पोर्टल
+          </span>
         </div>
       </header>
 
@@ -57,7 +54,7 @@ function AuthShell({
 
       <footer className="relative z-10 mx-auto flex w-full max-w-md items-center justify-center gap-2 text-center text-xs text-slate-300">
         <CricketWicketsSvg className="h-4 w-4" />
-        <span>OD Fun • Play • Bet • Win • Protected Session Auth</span>
+        <span>OD Fun • खेल, कॉइन एवं सुरक्षित सत्र प्रमाणीकरण</span>
       </footer>
     </div>
   );
@@ -121,7 +118,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <BrandLoader compact label={locale === "hi-en" ? "Signing in / लॉग-इन हो रहा है..." : "Signing in..."} />
+            <BrandLoader compact label="लॉग-इन हो रहा है..." />
           ) : (
             <>
               {error && (
@@ -256,7 +253,7 @@ export function MfaChallengeForm() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <BrandLoader compact label="Verifying 2FA..." />
+            <BrandLoader compact label="2FA सत्यापित हो रहा है..." />
           ) : (
             <>
               {error && (
@@ -435,7 +432,7 @@ export function ResetPasswordForm({ initialToken = "" }: { initialToken?: string
           )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="reset-token">Reset Token</Label>
+              <Label htmlFor="reset-token">रीसेट टोकन</Label>
               <Input
                 id="reset-token"
                 required

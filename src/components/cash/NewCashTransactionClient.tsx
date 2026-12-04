@@ -222,12 +222,12 @@ export function NewCashTransactionClient({
       {/* Header */}
       <div className="relative overflow-hidden rounded-2xl bg-stadium-hero p-5 text-white shadow-md sm:p-6">
         <div className="relative z-10">
-          <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          <div className="mb-1 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-300">
             <CricketBallSvg className="h-4 w-4" />
-            <span>Single Shared Transaction Record • Double-Entry CASH Bucket</span>
+            <span>साझा कैश लेन-देन रिकॉर्ड • दोहरी प्रविष्टि CASH बकेट</span>
           </div>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-            {isHi ? "नया कैश ट्रांजैक्शन दर्ज करें / Record Cash Transaction" : "Record Cash Transaction"}
+            नया कैश लेन-देन दर्ज करें
           </h1>
           <p className="mt-1 text-sm text-slate-200">
             @{actorUsername} ({actorRole})
@@ -238,9 +238,7 @@ export function NewCashTransactionClient({
       {counterparties.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center text-sm text-slate-600">
-            {isHi
-              ? "कोई अधिकृत Direct Parent या Direct Child अकाउंट उपलब्ध नहीं है।"
-              : "No authorized Direct Parent or Direct Child counterparties are available yet."}
+            अभी कोई अधिकृत पेरेंट या सीधा डाउनलाइन खाता उपलब्ध नहीं है।
           </CardContent>
         </Card>
       ) : (
@@ -248,13 +246,9 @@ export function NewCashTransactionClient({
           {/* Entry Form */}
           <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle>
-                {isHi ? "ट्रांजैक्शन विवरण / Cash Entry Form" : "Cash Entry Details"}
-              </CardTitle>
+              <CardTitle>कैश प्रविष्टि विवरण</CardTitle>
               <CardDescription>
-                {isHi
-                  ? "केवल सीधे Parent या सीधे Direct Child के साथ ही एंट्री संभव है।"
-                  : "Strictly restricted to your direct parent or direct children."}
+                केवल सीधे पेरेंट या सीधे डाउनलाइन खाते के साथ ही प्रविष्टि संभव है।
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -303,7 +297,7 @@ export function NewCashTransactionClient({
 
                 {/* Transaction Type */}
                 <div>
-                  <Label>Transaction Type / लेन-देन का प्रकार</Label>
+                  <Label>लेन-देन का प्रकार</Label>
                   <div className="mt-1.5 grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -316,7 +310,7 @@ export function NewCashTransactionClient({
                       }`}
                     >
                       <ArrowDownLeft className="h-4 w-4" />
-                      Cash Received / प्राप्त
+                      कैश प्राप्त
                     </button>
                     <button
                       type="button"
@@ -329,16 +323,14 @@ export function NewCashTransactionClient({
                       }`}
                     >
                       <ArrowUpRight className="h-4 w-4" />
-                      Cash Paid / भुगतान
+                      कैश भुगतान
                     </button>
                   </div>
                 </div>
 
                 {/* Authorized Counterparty */}
                 <div>
-                  <Label htmlFor="cash-counterparty">
-                    {isHi ? "प्रतिपक्ष चुनें (Parent या Direct Child)" : "Direct Parent or Child Account"}
-                  </Label>
+                  <Label htmlFor="cash-counterparty">प्रतिपक्ष चुनें (पेरेंट या सीधा डाउनलाइन)</Label>
                   <select
                     id="cash-counterparty"
                     data-testid="cash-counterparty-select"
@@ -348,7 +340,7 @@ export function NewCashTransactionClient({
                   >
                     {counterparties.map((c) => (
                       <option key={c.id} value={c.id}>
-                        [{c.relationship === "PARENT" ? "Direct Parent" : "Direct Child"}] @
+                        [{c.relationship === "PARENT" ? "पेरेंट" : "डाउनलाइन"}] @
                         {c.username} ({c.role}) — {c.fullName} [{c.status}]
                       </option>
                     ))}
@@ -357,13 +349,13 @@ export function NewCashTransactionClient({
 
                 {/* Amount */}
                 <div>
-                  <Label htmlFor="cash-amount">Amount (Coins) / कॉइन राशि</Label>
+                  <Label htmlFor="cash-amount">राशि (Coins)</Label>
                   <Input
                     id="cash-amount"
                     data-testid="cash-amount-input"
                     type="text"
                     inputMode="decimal"
-                    placeholder="e.g. 10000"
+                    placeholder="उदा. 10000"
                     value={amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
                     required
@@ -385,7 +377,7 @@ export function NewCashTransactionClient({
                 {/* Payment Method & Optional External Ref */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="cash-method-input">Payment Method / माध्यम</Label>
+                    <Label htmlFor="cash-method-input">भुगतान माध्यम</Label>
                     <select
                       id="cash-method-input"
                       data-testid="cash-method-select"

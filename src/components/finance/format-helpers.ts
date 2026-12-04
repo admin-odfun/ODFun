@@ -41,28 +41,31 @@ export function formatTimestampIST(iso: string): string {
   }).format(dt);
 }
 
-export function getCategoryLabel(category: string, locale: "hi-en" | "en"): string {
-  const map: Record<string, { "hi-en": string; en: string }> = {
-    OPENING_BALANCE: { "hi-en": "Opening Balance / ओपनिंग", en: "Opening Balance" },
-    COIN_SUPPLY: { "hi-en": "Coin Supply / कॉइन सप्लाई", en: "Coin Supply" },
-    COIN_ALLOCATION: { "hi-en": "Coin Transfer / कॉइन ट्रांसफर", en: "Coin Transfer" },
-    COIN_RECLAIM: { "hi-en": "Coin Reclaim / कॉइन वापसी", en: "Coin Reclaim" },
-    CASH_SETTLEMENT: { "hi-en": "Cash Transaction / कैश रिकॉर्ड", en: "Cash Record" },
-    BET_PLACEMENT: { "hi-en": "Bet Placement / बेट लॉक", en: "Bet Placement" },
-    BET_SETTLEMENT: { "hi-en": "Bet Settlement / बेट सेटलमेंट", en: "Bet Settlement" },
-    PL_SHARE: { "hi-en": "P&L Share / P&L वितरण", en: "P&L Share" },
-    REVERSAL: { "hi-en": "Reversal / रिवर्सल", en: "Reversal" },
-    ADJUSTMENT: { "hi-en": "Adjustment / सुधार", en: "Adjustment" },
+export function getCategoryLabel(category: string, _locale: "hi-en" | "en" = "hi-en"): string {
+  void _locale;
+  const map: Record<string, string> = {
+    OPENING_BALANCE: "ओपनिंग बैलेंस",
+    COIN_SUPPLY: "कॉइन सप्लाई",
+    COIN_ALLOCATION: "कॉइन ट्रांसफर",
+    COIN_RECLAIM: "कॉइन वापसी",
+    CASH_SETTLEMENT: "कैश रिकॉर्ड",
+    BET_PLACEMENT: "बेट लॉक",
+    BET_LOCK: "बेट लॉक",
+    BET_SETTLEMENT: "बेट सेटलमेंट",
+    PL_SHARE: "P&L वितरण",
+    REVERSAL: "रिवर्सल",
+    ADJUSTMENT: "समायोजन",
   };
-  return map[category]?.[locale] ?? category;
+  return map[category] ?? category;
 }
 
-export function getPaymentMethodLabel(method: string, locale: "hi-en" | "en"): string {
-  const map: Record<string, { "hi-en": string; en: string }> = {
-    CASH: { "hi-en": "Cash / नकद", en: "Cash" },
-    BANK_TRANSFER: { "hi-en": "Bank Transfer / बैंक ट्रांसफर", en: "Bank Transfer" },
-    UPI: { "hi-en": "UPI / यूपीआई", en: "UPI" },
-    OTHER: { "hi-en": "Other / अन्य", en: "Other" },
+export function getPaymentMethodLabel(method: string, _locale: "hi-en" | "en" = "hi-en"): string {
+  void _locale;
+  const map: Record<string, string> = {
+    CASH: "नकद (Cash)",
+    BANK_TRANSFER: "बैंक ट्रांसफर",
+    UPI: "UPI",
+    OTHER: "अन्य",
   };
-  return map[method]?.[locale] ?? method;
+  return map[method] ?? method;
 }

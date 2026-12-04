@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import type { AppLocale } from "@/lib/i18n/dictionaries";
+
+export const metadata: Metadata = { title: "वित्तीय खाता बही" };
 import { requirePortalActor } from "@/server/rbac/page-auth";
 import { queryLedgerEntriesForActor } from "@/server/finance/ledger.service";
 import { runReconciliationCheck } from "@/server/finance/reconciliation.service";

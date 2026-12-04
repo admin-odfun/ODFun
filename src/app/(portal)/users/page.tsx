@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = { title: "उपयोगकर्ता प्रबंधन" };
 import { UsersManagementView } from "@/components/users/UsersManagementView";
 import type { AppLocale } from "@/lib/i18n/dictionaries";
 import { getAllowedChildRole, ROLE_DASHBOARD_PATH } from "@/server/rbac/hierarchy";

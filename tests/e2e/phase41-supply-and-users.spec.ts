@@ -31,7 +31,7 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     // Verify /ledger reconciliation still PASS (0 discrepancies)
     await page.goto("/ledger");
     await page.getByTestId("run-reconciliation-btn").click();
-    await expect(page.getByText(/PASS \(0 discrepancies\)/)).toBeVisible();
+    await expect(page.getByText(/PASS \(0 विसंगतियाँ\)/)).toBeVisible();
 
     // Allocate 1,000 of those coins directly to master_a on /coins
     await page.goto("/coins");
@@ -74,7 +74,7 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.getByTestId("toggle-create-user-btn").click();
     const roleOptions = await page.locator("#child-role-select option").allTextContents();
     expect(roleOptions).toHaveLength(1);
-    expect(roleOptions[0]).toMatch(/Super Agent/i);
+    expect(roleOptions[0]).toMatch(/सुपर एजेंट/);
 
     const uniqueUser = `e2e_sup_${Date.now().toString().slice(-6)}`;
     const initPwd = "SuperInitPass123!";
@@ -93,15 +93,15 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.getByTestId("users-search-input").fill(uniqueUser);
     await expect(page.getByText(`@${uniqueUser}`).first()).toBeVisible();
 
-    await page.getByRole("button", { name: /^Details$/i }).first().click();
-    await expect(page.getByRole("heading", { name: "User Details" })).toBeVisible();
+    await page.getByRole("button", { name: /^विवरण$/i }).first().click();
+    await expect(page.getByRole("heading", { name: "उपयोगकर्ता विवरण" })).toBeVisible();
     await expect(page.getByText("@master_a").first()).toBeVisible();
-    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "बंद करें" }).click();
 
-    await page.getByRole("button", { name: /Reset/i }).first().click();
+    await page.getByRole("button", { name: /रीसेट/i }).first().click();
     await page.getByTestId("confirm-pwd-reset-btn").click();
     await expect(page.getByTestId("admin-reset-result-card")).toBeVisible();
-    await page.locator("[data-testid='admin-reset-result-card'] button", { hasText: "Close" }).click();
+    await page.locator("[data-testid='admin-reset-result-card'] button", { hasText: "बंद करें" }).click();
 
     // First-login login -> redirected to /settings/security?forcePasswordChange=1 -> change password
     await page.evaluate(async () => {
@@ -117,7 +117,7 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.fill("#change-current-pwd", initPwd);
     await page.fill("#change-new-pwd", updatedPwd);
     await page.fill("#change-confirm-pwd", updatedPwd);
-    await page.click("button:has-text('Update Password')");
+    await page.click("button:has-text('पासवर्ड अपडेट करें')");
     await expect(page.getByTestId("force-password-change-banner")).toHaveCount(0);
 
     // Log back in as master_a, suspend uniqueUser via Confirmation modal, verify suspended login rejected
@@ -133,9 +133,9 @@ test.describe("OD Fun Phase 4.1 — Master Admin Coin Supply, Google Hold & Hier
     await page.goto("/users");
     await page.getByTestId("users-search-input").fill(uniqueUser);
     await expect(page.getByText(`@${uniqueUser}`).first()).toBeVisible();
-    await page.getByRole("button", { name: /Suspend/i }).first().click();
+    await page.getByRole("button", { name: /निलंबित करें/i }).first().click();
     await page.getByTestId("confirm-status-update-btn").click();
-    await expect(page.getByRole("button", { name: /Activate/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /सक्रिय करें/i }).first()).toBeVisible();
 
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });

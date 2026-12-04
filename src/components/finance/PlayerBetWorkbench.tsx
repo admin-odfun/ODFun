@@ -127,17 +127,15 @@ export function PlayerBetWorkbench({
         <div>
           <CardTitle className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-amber-600" />
-            {isHi ? "सक्रिय मार्केट व बेट प्लेसमेंट / Active Markets" : "Active Markets & Bet Slip"}
+            सक्रिय मार्केट व बेट प्लेसमेंट
           </CardTitle>
           <CardDescription>
-            {isHi
-              ? "कॉइन्स स्टेक लॉक होते ही आपका पदानुक्रम P&L स्नैपशॉट लॉक हो जाता है।"
-              : "Placing a bet locks Coin exposure and snapshots your upline P&L entitlement chain."}
+            कॉइन्स स्टेक लॉक होते ही आपका पदानुक्रम P&amp;L स्नैपशॉट लॉक हो जाता है।
           </CardDescription>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => void loadMarketsAndBets()}>
           <RefreshCw className="h-4 w-4 mr-1" />
-          Refresh
+          ताज़ा करें
         </Button>
       </CardHeader>
 
@@ -160,7 +158,7 @@ export function PlayerBetWorkbench({
 
         <form onSubmit={handlePlaceBet} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2 lg:col-span-2">
-            <Label htmlFor="bet-market">Open Market</Label>
+            <Label htmlFor="bet-market">खुला मार्केट</Label>
             <select
               id="bet-market"
               data-testid="bet-market-select"
@@ -169,7 +167,7 @@ export function PlayerBetWorkbench({
               className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-[#06122E]"
               required
             >
-              <option value="">-- Select Open Market ({openMarkets.length}) --</option>
+              <option value="">-- खुला मार्केट चुनें ({openMarkets.length}) --</option>
               {openMarkets.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.eventName} ({m.marketType})
@@ -179,7 +177,7 @@ export function PlayerBetWorkbench({
           </div>
 
           <div>
-            <Label htmlFor="bet-selection">Selection</Label>
+            <Label htmlFor="bet-selection">चयन</Label>
             <Input
               id="bet-selection"
               data-testid="bet-selection-input"
@@ -190,7 +188,7 @@ export function PlayerBetWorkbench({
           </div>
 
           <div>
-            <Label htmlFor="bet-side">Side &amp; Odds</Label>
+            <Label htmlFor="bet-side">साइड व भाव</Label>
             <div className="flex gap-2">
               <select
                 id="bet-side"
@@ -217,7 +215,7 @@ export function PlayerBetWorkbench({
           </div>
 
           <div>
-            <Label htmlFor="bet-stake">Stake (Coins)</Label>
+            <Label htmlFor="bet-stake">दांव (Coins)</Label>
             <div className="flex gap-2">
               <Input
                 id="bet-stake"
@@ -231,7 +229,7 @@ export function PlayerBetWorkbench({
               />
               <Button type="submit" variant="gold" disabled={submitting || !marketId} data-testid="place-bet-btn">
                 <Coins className="h-4 w-4 mr-1" />
-                {submitting ? "..." : "Bet"}
+                {submitting ? "..." : "बेट लगाएं"}
               </Button>
             </div>
           </div>
@@ -239,8 +237,8 @@ export function PlayerBetWorkbench({
 
         {bets.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-              Your Recent Bets ({bets.length})
+            <p className="text-xs font-black tracking-wider text-slate-500">
+              आपके हाल के बेट्स ({bets.length})
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {bets.slice(0, 6).map((b) => (
@@ -269,10 +267,10 @@ export function PlayerBetWorkbench({
                     {b.market.eventName} · {b.selection} ({b.side} @ {b.oddsOrRun})
                   </p>
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Stake: {formatCoins(b.stake)} Coins</span>
+                    <span>दांव: {formatCoins(b.stake)} Coins</span>
                     {b.settledAt ? (
                       <span className="font-bold text-[#06122E]">
-                        Net P&amp;L: <CoinAmount value={b.playerNetPl} showUnit />
+                        शुद्ध P&amp;L: <CoinAmount value={b.playerNetPl} showUnit />
                       </span>
                     ) : (
                       <span>{formatTimestampIST(b.placedAt)}</span>

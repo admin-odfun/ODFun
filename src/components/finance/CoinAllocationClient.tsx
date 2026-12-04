@@ -239,24 +239,20 @@ export function CoinAllocationClient({
       <div className="relative overflow-hidden rounded-2xl bg-stadium-hero p-5 text-white shadow-md sm:p-6">
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-300">
               <CricketBallSvg className="h-4 w-4" />
-              <span>Instant Direct-Child Coin Transfer • Atomic Settlement</span>
+              <span>त्वरित डायरेक्ट-चाइल्ड कॉइन ट्रांसफर • सुरक्षित सेटलमेंट</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {isHi ? "कॉइन वॉलेट ट्रांसफर / Coin Wallet Transfer" : "Coin Wallet Transfer"}
+              कॉइन वॉलेट ट्रांसफर
             </h1>
             <p className="mt-1 text-sm text-slate-200">
-              {isHi
-                ? "डायरेक्ट चाइल्ड के कॉइन वॉलेट में तुरंत कॉइन्स भेजें — किसी अनुमोदन की आवश्यकता नहीं"
-                : "Transfer Coins directly to an immediate child wallet immediately (no approval required)"}
+              सीधे अधीनस्थ उपयोगकर्ता के वॉलेट में तुरंत कॉइन्स भेजें।
             </p>
           </div>
 
           <div className="rounded-xl border border-amber-300/30 bg-white/10 px-4 py-3 text-right backdrop-blur-xs">
-            <p className="text-xs font-bold uppercase text-amber-300">
-              {isHi ? "आपके उपलब्ध कॉइन्स" : "Your Available Coins"}
-            </p>
+            <p className="text-xs font-bold text-amber-300">आपके उपलब्ध कॉइन्स</p>
             <p
               data-testid="coins-parent-balance"
               className="text-2xl font-black tabular-nums text-white"
@@ -295,7 +291,7 @@ export function CoinAllocationClient({
               href={`/transactions/${successReceipt.transactionId}`}
               className="font-bold text-emerald-800 underline"
             >
-              {isHi ? "रसीद देखें / View Receipt" : "View Transaction"} →
+              रसीद देखें →
             </Link>
           )}
         </div>
@@ -307,40 +303,32 @@ export function CoinAllocationClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CricketBatsCrossedSvg className="h-5 w-5" />
-              {isHi ? "कॉइन ट्रांसफर फॉर्म / Transfer Coins" : "Transfer Coins"}
+              कॉइन ट्रांसफर फ़ॉर्म
             </CardTitle>
             <CardDescription>
-              {isHi
-                ? "डबल-एंट्री और row-lock सुरक्षा के साथ तुरंत बैलेंस अपडेट"
-                : "Locked atomically with idempotency protection"}
+              प्रत्येक ट्रांसफर दोहरी प्रविष्टि खाता बही में तुरंत दर्ज होता है।
             </CardDescription>
           </CardHeader>
           <CardContent>
             {children.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
                 <Users className="mx-auto h-8 w-8 text-slate-400" />
-                <p className="mt-2 font-bold text-[#06122E]">
-                  {isHi ? "कोई Direct Child नहीं मिला" : "No Direct Child Accounts"}
-                </p>
+                <p className="mt-2 font-bold text-[#06122E]">कोई सीधा डाउनलाइन खाता नहीं मिला</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {isHi
-                    ? "कॉइन भेजने के लिए पहले Users पेज से एक Direct Child बनाएं।"
-                    : "Create a direct child account in Users before allocating coins."}
+                  कॉइन भेजने से पहले उपयोगकर्ता पृष्ठ से नया खाता बनाएं।
                 </p>
                 <Link
                   href="/users"
                   className="mt-3 inline-flex min-h-[40px] items-center rounded-xl bg-[#0D47A1] px-4 text-xs font-bold text-white"
                 >
-                  Open Users / यूज़र्स खोलें
+                  उपयोगकर्ता खोलें
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleReviewSubmit} className="space-y-4">
                 {/* Direct Child Selector */}
                 <div>
-                  <Label htmlFor="coin-target-select">
-                    {isHi ? "Direct Child चुनें / Select Recipient" : "Select Direct Child"}
-                  </Label>
+                  <Label htmlFor="coin-target-select">प्राप्तकर्ता खाता चुनें</Label>
                   <select
                     id="coin-target-select"
                     value={targetUserId}
@@ -358,14 +346,12 @@ export function CoinAllocationClient({
 
                 {/* Amount Input + Quick Presets */}
                 <div>
-                  <Label htmlFor="coin-amount-input">
-                    {isHi ? "कॉइन राशि / Coin Amount" : "Coin Amount (Coins)"}
-                  </Label>
+                  <Label htmlFor="coin-amount-input">कॉइन राशि (Coins)</Label>
                   <Input
                     id="coin-amount-input"
                     type="text"
                     inputMode="decimal"
-                    placeholder="e.g. 5000"
+                    placeholder="उदा. 5000"
                     value={amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
                     required
@@ -386,14 +372,12 @@ export function CoinAllocationClient({
 
                 {/* Remarks */}
                 <div>
-                  <Label htmlFor="coin-remarks-input">
-                    {isHi ? "टिप्पणी (वैकल्पिक) / Remarks" : "Remarks (Optional)"}
-                  </Label>
+                  <Label htmlFor="coin-remarks-input">टिप्पणी (वैकल्पिक)</Label>
                   <Input
                     id="coin-remarks-input"
                     type="text"
                     maxLength={500}
-                    placeholder={isHi ? "जैसे: Initial bankroll" : "e.g. Opening working coins"}
+                    placeholder="उदा. प्रारंभिक बैलेंस"
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                   />
@@ -403,7 +387,7 @@ export function CoinAllocationClient({
                 {selectedChild && (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                     <div className="flex items-center justify-between font-bold text-slate-600">
-                      <span>Your Coins After</span>
+                      <span>ट्रांसफर के बाद आपके कॉइन्स</span>
                       <CoinAmount
                         value={
                           preview.validAmount && preview.parentAfter
@@ -415,7 +399,7 @@ export function CoinAllocationClient({
                       />
                     </div>
                     <div className="mt-1.5 flex items-center justify-between font-bold text-slate-600">
-                      <span>@{selectedChild.username} Coins After</span>
+                      <span>@{selectedChild.username} के कॉइन्स</span>
                       <CoinAmount
                         value={
                           preview.validAmount && preview.childAfter
@@ -427,9 +411,7 @@ export function CoinAllocationClient({
                       />
                     </div>
                     {preview.insufficient && (
-                      <p className="mt-2 font-bold text-red-600">
-                        {isHi ? "अपर्याप्त कॉइन बैलेंस!" : "Insufficient available balance!"}
-                      </p>
+                      <p className="mt-2 font-bold text-red-600">अपर्याप्त कॉइन बैलेंस!</p>
                     )}
                   </div>
                 )}
@@ -441,9 +423,7 @@ export function CoinAllocationClient({
                   disabled={submitting || children.length === 0}
                 >
                   <Coins className="h-4 w-4" />
-                  {isHi
-                    ? "पुष्टि के लिए आगे बढ़ें / Review Allocation"
-                    : "Review Coin Allocation"}
+                  पुष्टि के लिए आगे बढ़ें
                 </Button>
               </form>
             )}
@@ -455,10 +435,8 @@ export function CoinAllocationClient({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>{isHi ? "Direct Children बैलेंस" : "Direct Children Balances"}</CardTitle>
-                <CardDescription>
-                  {isHi ? "आपके सीधे नीचे वाले अकाउंट" : "Immediate child accounts in your branch"}
-                </CardDescription>
+                <CardTitle>सीधे डाउनलाइन खातों का बैलेंस</CardTitle>
+                <CardDescription>आपकी ब्रांच के सीधे अधीनस्थ खाते</CardDescription>
               </div>
               <Button
                 type="button"
@@ -468,12 +446,12 @@ export function CoinAllocationClient({
                 disabled={refreshing}
               >
                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                Refresh
+                ताज़ा करें
               </Button>
             </CardHeader>
             <CardContent>
               {children.length === 0 ? (
-                <p className="text-sm text-slate-500">No direct children yet.</p>
+                <p className="text-sm text-slate-500">अभी कोई सीधा डाउनलाइन खाता नहीं है।</p>
               ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {children.map((child) => (
@@ -507,15 +485,11 @@ export function CoinAllocationClient({
 
           <Card>
             <CardHeader>
-              <CardTitle>
-                {isHi ? "हालिया कॉइन ट्रांसफर / Recent Allocations" : "Recent Coin Allocations"}
-              </CardTitle>
+              <CardTitle>हाल के कॉइन ट्रांसफर</CardTitle>
             </CardHeader>
             <CardContent>
               {allocations.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  {isHi ? "अभी तक कोई कॉइन ट्रांसफर नहीं हुआ है।" : "No coin allocations recorded yet."}
-                </p>
+                <p className="text-sm text-slate-500">अभी तक कोई कॉइन ट्रांसफर दर्ज नहीं हुआ है।</p>
               ) : (
                 <div className="space-y-2.5">
                   {allocations.map((alloc) => {
@@ -532,17 +506,13 @@ export function CoinAllocationClient({
                               variant={isIncoming ? "success" : isOutgoing ? "danger" : "default"}
                             >
                               {isIncoming
-                                ? isHi
-                                  ? "Coins Received / प्राप्त"
-                                  : "Coins Received"
+                                ? "प्राप्त कॉइन्स"
                                 : isOutgoing
-                                  ? isHi
-                                    ? "Coins Transferred / भेजे गए"
-                                    : "Coins Transferred"
+                                  ? "भेजे गए कॉइन्स"
                                   : alloc.direction}
                             </Badge>
                             {alloc.transactionStatus === "REVERSED" && (
-                              <Badge variant="danger">REVERSED</Badge>
+                              <Badge variant="danger">रिवर्स किया गया</Badge>
                             )}
                             <span className="font-mono text-xs font-bold text-slate-700">
                               {alloc.transactionRef}
@@ -602,37 +572,37 @@ export function CoinAllocationClient({
             <div className="flex items-center gap-2 text-amber-600">
               <AlertTriangle className="h-5 w-5" />
               <h2 id="coin-confirm-title" className="text-lg font-black text-[#06122E]">
-                {isHi ? "कॉइन ट्रांसफर की पुष्टि करें" : "Confirm Coin Transfer"}
+                कॉइन ट्रांसफर की पुष्टि करें
               </h2>
             </div>
             <p className="mt-2 text-xs text-slate-600">
-              {isHi
-                ? "यह कार्रवाई अपरिवर्तनीय लेजर एंट्री बनाएगी। विवरण जांचें:"
-                : "This creates an immutable double-entry ledger transaction. Verify details:"}
+              यह कार्रवाई अपरिवर्तनीय लेजर प्रविष्टि बनाएगी। कृपया विवरण जांचें:
             </p>
 
             <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-600">Type</span>
-                <span className="font-bold text-[#06122E]">{direction}</span>
+                <span className="text-slate-600">प्रकार</span>
+                <span className="font-bold text-[#06122E]">
+                  {direction === "ALLOCATE" ? "कॉइन आवंटन" : direction}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">From</span>
+                <span className="text-slate-600">प्रेषक</span>
                 <span className="font-bold text-[#06122E]">@{wallet.user.username}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">To</span>
+                <span className="text-slate-600">प्राप्तकर्ता</span>
                 <span className="font-bold text-[#06122E]">@{selectedChild.username}</span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2">
-                <span className="font-bold text-slate-700">Amount</span>
+                <span className="font-bold text-slate-700">राशि</span>
                 <span className="text-base font-black tabular-nums text-[#0D47A1]">
                   <CoinAmount value={preview.parsed.toFixed(4)} showUnit />
                 </span>
               </div>
               {remarks.trim() && (
                 <div className="flex justify-between text-xs">
-                  <span className="text-slate-500">Remarks</span>
+                  <span className="text-slate-500">टिप्पणी</span>
                   <span className="max-w-[200px] truncate text-slate-800">{remarks.trim()}</span>
                 </div>
               )}
@@ -645,7 +615,7 @@ export function CoinAllocationClient({
                 onClick={() => setConfirmOpen(false)}
                 disabled={submitting}
               >
-                {isHi ? "रद्द करें / Cancel" : "Cancel"}
+                रद्द करें
               </Button>
               <Button
                 type="button"
@@ -654,13 +624,7 @@ export function CoinAllocationClient({
                 onClick={() => void executeConfirmedTransfer()}
                 disabled={submitting}
               >
-                {submitting
-                  ? isHi
-                    ? "प्रोसेस हो रहा है..."
-                    : "Processing..."
-                  : isHi
-                    ? "पक्का करें और भेजें / Confirm"
-                    : "Confirm & Transfer"}
+                {submitting ? "प्रोसेस हो रहा है..." : "पुष्टि करें और भेजें"}
               </Button>
             </div>
           </div>

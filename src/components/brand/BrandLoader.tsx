@@ -2,7 +2,7 @@
 import { cn } from "@/lib/utils";
 
 export function BrandLoader({
-  label = "Loading OD Fun / लोड हो रहा है...",
+  label = "OD Fun लोड हो रहा है...",
   compact = false,
   className,
 }: {

@@ -28,7 +28,7 @@ test.describe("OD Fun Phase 4.3, 4.3.1 & 4.3.2 — Cumulative Downline P&L Alloc
     await page.getByTestId("toggle-create-user-btn").click();
     const roleOptions = await page.locator("#child-role-select option").allTextContents();
     expect(roleOptions).toHaveLength(1);
-    expect(roleOptions[0]).toMatch(/Master/i);
+    expect(roleOptions[0]).toMatch(/मास्टर/);
     expect(roleOptions[0]).not.toMatch(/Sub Admin/i);
 
     const apiRejectSub = await page.evaluate(async (pwd) => {

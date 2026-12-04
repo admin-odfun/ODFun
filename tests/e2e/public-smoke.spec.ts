@@ -18,7 +18,7 @@ test.describe("OD Fun Phase 3 — Mobile & Desktop Public/Auth Smoke & Branding 
 
     // Verify landing page header logo, watermark, and screenshot
     await page.goto("/");
-    const landingLogo = page.locator("header img[alt='OD Fun Logo']");
+    const landingLogo = page.locator("header img[alt='OD Fun लोगो']");
     await expect(landingLogo).toBeVisible();
     expect(await landingLogo.evaluate((img: HTMLImageElement) => img.naturalWidth > 0)).toBe(true);
 
@@ -44,14 +44,13 @@ test.describe("OD Fun Phase 3 — Mobile & Desktop Public/Auth Smoke & Branding 
     // Verify login page header logo, language toggle, and screenshot
     await page.goto("/login");
     await expect(page.locator("header img[alt='OD Fun Logo']")).toBeVisible();
-    await expect(page.getByText("OD Fun में Sign In करें")).toBeVisible();
+    await expect(page.getByText("OD Fun में लॉग-इन करें")).toBeVisible();
     await page.screenshot({
       path: `${ARTIFACT_DIR}/login-${testInfo.project.name}.png`,
       fullPage: false,
     });
 
-    await page.getByRole("button", { name: "Toggle language" }).click();
-    await expect(page.getByText("Sign in to OD Fun")).toBeVisible();
+    await expect(page.getByText("हिंदी पोर्टल")).toBeVisible();
 
     // Verify uncropped favicons & robots.txt
     const iconRes = await page.request.get("/icon.png");

@@ -51,7 +51,7 @@ export function PortalShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [locale, setLocale] = useState<AppLocale>(user.preferredLocale === "en" ? "en" : "hi-en");
+  const [locale] = useState<AppLocale>("hi-en");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -74,17 +74,6 @@ export function PortalShell({
     { href: "/ledger", label: dict.nav.ledger, icon: ScrollText },
     { href: "/settings/security", label: dict.nav.security, icon: ShieldCheck },
   ];
-
-  async function toggleLocale() {
-    const nextLocale: AppLocale = locale === "hi-en" ? "en" : "hi-en";
-    setLocale(nextLocale);
-    await fetch("/api/v1/auth/preferences", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preferredLocale: nextLocale }),
-    }).catch(() => undefined);
-    router.refresh();
-  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -141,17 +130,12 @@ export function PortalShell({
 
         <div className="border-t border-white/10 p-3 space-y-2">
           <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-[11px] text-slate-300">
-            <span className="font-semibold">Cricket Arena Mode</span>
+            <span className="font-semibold flex items-center gap-1.5">
+              <Languages className="h-3.5 w-3.5 text-amber-300" />
+              हिंदी पोर्टल
+            </span>
             <CricketBatsCrossedSvg className="h-5 w-5" />
           </div>
-          <button
-            type="button"
-            onClick={toggleLocale}
-            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-white/15 px-3.5 text-sm font-semibold text-slate-100 hover:bg-white/10 cursor-pointer"
-          >
-            <Languages className="h-4 w-4 text-amber-300" />
-            <span>{locale === "hi-en" ? "Switch to English" : "हिंदी-English"}</span>
-          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -195,14 +179,10 @@ export function PortalShell({
 
           <div className="flex items-center gap-2">
             <CricketBallSvg className="hidden sm:block h-6 w-6" />
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#06122E] hover:bg-slate-50 lg:hidden cursor-pointer"
-            >
-              <Languages className="h-4 w-4 text-[#0D47A1]" />
-              {locale === "hi-en" ? "EN" : "हिं/EN"}
-            </button>
+            <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] lg:hidden">
+              <Languages className="h-3.5 w-3.5 text-[#0D47A1]" />
+              हिंदी
+            </span>
           </div>
         </header>
 
@@ -217,15 +197,13 @@ export function PortalShell({
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-800"
             >
               <span>
-                {locale === "hi-en"
-                  ? "पहली बार लॉग-इन: सुरक्षा के लिए कृपया अपना पासवर्ड बदलें / Please change your initial password."
-                  : "First-login security requirement: please update your initial password."}
+                पहली बार लॉग-इन: सुरक्षा के लिए कृपया अपना प्रारंभिक पासवर्ड बदलें।
               </span>
               <Link
                 href="/settings/security?forcePasswordChange=1"
                 className="rounded-lg bg-red-700 px-3 py-1.5 text-white hover:bg-red-800"
               >
-                Change Password →
+                पासवर्ड बदलें →
               </Link>
             </div>
           )}
@@ -316,7 +294,7 @@ export function PortalShell({
               )}
             >
               <Icon className="h-5 w-5 mb-0.5" />
-              <span className="truncate max-w-[76px]">{item.label.split("/")[0].trim()}</span>
+              <span className="truncate max-w-[76px]">{item.label}</span>
             </Link>
           );
         })}
@@ -326,7 +304,7 @@ export function PortalShell({
           className="flex min-h-[48px] min-w-[64px] flex-col items-center justify-center rounded-xl px-2 text-[11px] font-bold text-slate-600 cursor-pointer"
         >
           <Menu className="h-5 w-5 mb-0.5" />
-          <span>{dict.nav.more.split("/")[0].trim()}</span>
+          <span>{dict.nav.more}</span>
         </button>
       </nav>
     </div>

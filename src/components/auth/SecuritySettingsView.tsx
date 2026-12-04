@@ -196,16 +196,12 @@ export function SecuritySettingsView({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-[#0D47A1]" />
-            {locale === "hi-en" ? "पासवर्ड बदलें / Change Password" : "Change Password"}
+            पासवर्ड बदलें
           </CardTitle>
           <CardDescription>
             {pendingForceChange
-              ? locale === "hi-en"
-                ? "कृपया अपना पहला लॉग-इन पासवर्ड अभी बदलें (कम से कम 10 अक्षर, Uppercase + Lowercase + Digit)।"
-                : "Required first-login password update (min 10 chars, uppercase, lowercase, digit)."
-              : locale === "hi-en"
-                ? "अपना वर्तमान पासवर्ड अपडेट करें। बदलने पर अन्य सक्रिय डिवाइस सत्र समाप्त हो जाएंगे।"
-                : "Update your account password. Changing it revokes all other device sessions."}
+              ? "कृपया अपना पहला लॉग-इन पासवर्ड अभी बदलें (कम से कम 10 अक्षर, बड़े अक्षर + छोटे अक्षर + अंक)।"
+              : "अपना वर्तमान पासवर्ड अपडेट करें। बदलने पर अन्य सक्रिय डिवाइस सत्र समाप्त हो जाएंगे।"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -221,7 +217,7 @@ export function SecuritySettingsView({
           )}
           <form onSubmit={handleChangePassword} className="grid gap-3 sm:grid-cols-3">
             <div>
-              <Label htmlFor="change-current-pwd">Current Password</Label>
+              <Label htmlFor="change-current-pwd">वर्तमान पासवर्ड</Label>
               <Input
                 id="change-current-pwd"
                 type="password"
@@ -231,7 +227,7 @@ export function SecuritySettingsView({
               />
             </div>
             <div>
-              <Label htmlFor="change-new-pwd">New Password</Label>
+              <Label htmlFor="change-new-pwd">नया पासवर्ड</Label>
               <Input
                 id="change-new-pwd"
                 type="password"
@@ -241,7 +237,7 @@ export function SecuritySettingsView({
               />
             </div>
             <div>
-              <Label htmlFor="change-confirm-pwd">Confirm New Password</Label>
+              <Label htmlFor="change-confirm-pwd">नए पासवर्ड की पुष्टि करें</Label>
               <Input
                 id="change-confirm-pwd"
                 type="password"
@@ -252,7 +248,7 @@ export function SecuritySettingsView({
             </div>
             <div className="sm:col-span-3 flex justify-end">
               <Button type="submit" disabled={pwdLoading}>
-                {pwdLoading ? "Updating..." : "Update Password / पासवर्ड अपडेट करें"}
+                {pwdLoading ? "अपडेट हो रहा है..." : "पासवर्ड अपडेट करें"}
               </Button>
             </div>
           </form>
@@ -268,11 +264,11 @@ export function SecuritySettingsView({
               {dict.security.mfaSection}
             </CardTitle>
             <Badge variant={mfaEnabled ? "success" : "warning"}>
-              {mfaEnabled ? "Enabled / सक्रिय" : "Disabled / बंद"}
+              {mfaEnabled ? "सक्रिय" : "बंद"}
             </Badge>
           </div>
           <CardDescription>
-            Protect your account with an authenticator app (Google Authenticator / Authy).
+            Authenticator ऐप (Google Authenticator / Authy) से अपने खाते की सुरक्षा बढ़ाएं।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -285,7 +281,7 @@ export function SecuritySettingsView({
           {backupCodes && backupCodes.length > 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
               <p className="text-sm font-bold text-amber-900">
-                Save these one-time backup codes safely (shown once):
+                इन एक-बारगी बैकअप कोड को सुरक्षित स्थान पर सेव करें (केवल एक बार दिखेंगे):
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
                 {backupCodes.map((c) => (
@@ -304,12 +300,12 @@ export function SecuritySettingsView({
           {!mfaEnabled && setupData && (
             <div className="space-y-4 rounded-xl border border-slate-200 p-4">
               <p className="text-sm font-medium">
-                1. Scan this QR code or enter manual secret in your authenticator app:
+                1. अपने Authenticator ऐप में यह QR कोड स्कैन करें या मैनुअल सीक्रेट दर्ज करें:
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={setupData.qrDataUrl}
-                alt="TOTP QR Code"
+                alt="TOTP QR कोड"
                 className="h-40 w-40 rounded-lg border border-slate-200"
               />
               <p className="font-mono text-xs bg-slate-100 p-2 rounded break-all">
@@ -319,10 +315,10 @@ export function SecuritySettingsView({
                 <Input
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value)}
-                  placeholder="Enter 6-digit code"
+                  placeholder="6-अंकीय कोड दर्ज करें"
                   required
                 />
-                <Button type="submit">Verify & Enable</Button>
+                <Button type="submit">सत्यापित कर सक्रिय करें</Button>
               </form>
             </div>
           )}
@@ -330,7 +326,7 @@ export function SecuritySettingsView({
           {mfaEnabled && (
             <form onSubmit={handleDisableMfa} className="flex flex-col sm:flex-row gap-3 items-end">
               <div className="flex-1 w-full">
-                <Label htmlFor="disable-pwd">Current password to disable 2FA</Label>
+                <Label htmlFor="disable-pwd">2FA बंद करने के लिए वर्तमान पासवर्ड</Label>
                 <Input
                   id="disable-pwd"
                   type="password"
@@ -359,7 +355,7 @@ export function SecuritySettingsView({
           {loadingSessions ? (
             <Skeleton className="h-20 w-full" />
           ) : sessions.length === 0 ? (
-            <p className="text-sm text-slate-600">No active sessions found.</p>
+            <p className="text-sm text-slate-600">कोई सक्रिय सत्र नहीं मिला।</p>
           ) : (
             sessions.map((s) => (
               <div
@@ -368,12 +364,12 @@ export function SecuritySettingsView({
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <p className="font-semibold text-sm">{s.deviceName ?? "Browser Session"}</p>
-                    {s.isCurrent && <Badge variant="success">Current</Badge>}
+                    <p className="font-semibold text-sm">{s.deviceName ?? "ब्राउज़र सत्र"}</p>
+                    {s.isCurrent && <Badge variant="success">वर्तमान</Badge>}
                   </div>
                   <p className="text-xs text-slate-500">
-                    IP: {s.ipAddress ?? "unknown"} • Last active:{" "}
-                    {new Date(s.lastActiveAt).toLocaleString()}
+                    IP: {s.ipAddress ?? "अज्ञात"} • अंतिम सक्रिय:{" "}
+                    {new Date(s.lastActiveAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
                   </p>
                 </div>
                 <Button
@@ -397,7 +393,7 @@ export function SecuritySettingsView({
         </CardHeader>
         <CardContent className="space-y-2">
           {loginHistory.length === 0 ? (
-            <p className="text-sm text-slate-600">No login events recorded yet.</p>
+            <p className="text-sm text-slate-600">अभी तक कोई लॉग-इन इतिहास दर्ज नहीं है।</p>
           ) : (
             loginHistory.map((h) => (
               <div
@@ -411,10 +407,10 @@ export function SecuritySettingsView({
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={h.success ? "success" : "danger"}>
-                    {h.success ? "Success" : "Failed"}
+                    {h.success ? "सफल" : "विफल"}
                   </Badge>
                   <span className="text-slate-500">
-                    {new Date(h.createdAt).toLocaleString()}
+                    {new Date(h.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
                   </span>
                 </div>
               </div>

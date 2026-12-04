@@ -249,17 +249,15 @@ export function CashTransactionsClient({
       <div className="relative overflow-hidden rounded-2xl bg-stadium-hero p-5 text-white shadow-md sm:p-6">
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <div className="mb-1 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-300">
               <CricketBallSvg className="h-4 w-4" />
-              <span>Real Cash Module • Separate From Coin Wallet</span>
+              <span>कैश खाता बही • कॉइन वॉलेट से पूरी तरह पृथक</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {isHi ? "कैश ट्रांजैक्शन व रिपोर्ट / Cash Transactions" : "Cash Transactions & Reports"}
+              कैश लेन-देन एवं रिपोर्ट
             </h1>
             <p className="mt-1 text-sm text-slate-200">
-              {isHi
-                ? "डायरेक्ट पेरेंट-चाइल्ड कैश प्राप्ति (Cash Received) व भुगतान (Cash Paid) — कॉइन वॉलेट से पूरी तरह अलग"
-                : "Shared parent-child Cash Received & Cash Paid ledger — strictly isolated from Coin Wallet & P&L"}
+              सीधे पेरेंट-चाइल्ड कैश प्राप्ति व भुगतान का रिकॉर्ड — कॉइन वॉलेट एवं P&amp;L से पूरी तरह अलग
             </p>
           </div>
 
@@ -271,7 +269,7 @@ export function CashTransactionsClient({
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-4 text-sm font-extrabold text-[#06122E] hover:brightness-95"
               >
                 <PlusCircle className="h-4 w-4" />
-                {isHi ? "कैश दर्ज करें / Record Cash" : "Record Cash"}
+                नया कैश रिकॉर्ड दर्ज करें
               </Link>
             )}
             <Button
@@ -282,7 +280,7 @@ export function CashTransactionsClient({
               className="border-white/30 bg-white/10 text-white hover:bg-white/20"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              {isHi ? "रिफ्रेश" : "Refresh"}
+              ताज़ा करें
             </Button>
           </div>
         </div>
@@ -295,15 +293,9 @@ export function CashTransactionsClient({
       >
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
         <div>
-          <p className="font-bold">
-            {isHi
-              ? "स्व-दर्ज एंट्री स्थिति (RECORDED) एवं वॉलेट पृथक्करण:"
-              : "Self-Reported Status (RECORDED) & Wallet Separation:"}
-          </p>
+          <p className="font-bold">स्व-दर्ज प्रविष्टि स्थिति (RECORDED) एवं वॉलेट पृथक्करण:</p>
           <p className="mt-0.5 text-slate-700">
-            {isHi
-              ? "सभी कैश एंट्री RECORDED (स्व-दर्ज — पेमेंट गेटवे या प्रतिपक्ष द्वारा स्वतः सत्यापित नहीं) के रूप में सहेजी जाती हैं और कॉइन वॉलेट बैलेंस को बिल्कुल नहीं बदलतीं।"
-              : "All cash entries are stored as RECORDED (self-reported, not gateway- or counterparty-verified) and never change Coin Wallet or P&L/Commission balances."}
+            सभी कैश प्रविष्टियाँ RECORDED (स्व-दर्ज) स्थिति में सहेजी जाती हैं और कॉइन वॉलेट या P&amp;L बैलेंस को बिल्कुल नहीं बदलतीं।
           </p>
         </div>
       </div>
@@ -312,9 +304,7 @@ export function CashTransactionsClient({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-bold text-slate-600">
-              {isHi ? "कुल कैश प्राप्त / Cash Received" : "Gross Cash Received"}
-            </CardTitle>
+            <CardTitle className="text-sm font-bold text-slate-600">कुल प्राप्त कैश</CardTitle>
             <ArrowDownLeft className="h-4 w-4 text-emerald-700" />
           </CardHeader>
           <CardContent>
@@ -324,17 +314,13 @@ export function CashTransactionsClient({
             >
               <CoinAmount value={summary.grossCashReceived} showUnit iconClassName="h-5 w-5" />
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {summary.receivedCount} {isHi ? "एंट्री प्राप्त" : "received entries"}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{summary.receivedCount} प्राप्त प्रविष्टियाँ</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-red-600">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-bold text-slate-600">
-              {isHi ? "कुल कैश भुगतान / Cash Paid" : "Gross Cash Paid"}
-            </CardTitle>
+            <CardTitle className="text-sm font-bold text-slate-600">कुल भुगतान कैश</CardTitle>
             <ArrowUpRight className="h-4 w-4 text-red-700" />
           </CardHeader>
           <CardContent>
@@ -344,17 +330,13 @@ export function CashTransactionsClient({
             >
               <CoinAmount value={summary.grossCashPaid} showUnit iconClassName="h-5 w-5" />
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {summary.paidCount} {isHi ? "भुगतान एंट्री" : "paid entries"}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{summary.paidCount} भुगतान प्रविष्टियाँ</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-[#0D47A1]">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-bold text-slate-600">
-              {isHi ? "शुद्ध कैश मूवमेंट / Net Cash Movement" : "Net Cash Movement"}
-            </CardTitle>
+            <CardTitle className="text-sm font-bold text-slate-600">शुद्ध कैश अंतर</CardTitle>
             <Banknote className="h-4 w-4 text-[#0D47A1]" />
           </CardHeader>
           <CardContent>
@@ -366,19 +348,13 @@ export function CashTransactionsClient({
             >
               <CoinAmount value={summary.netCashMovement} showUnit iconClassName="h-5 w-5" />
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {isHi
-                ? "प्राप्त − भुगतान (वॉलेट बैलेंस नहीं है)"
-                : "Received − Paid (Not Wallet Balance)"}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">प्राप्त − भुगतान (वॉलेट बैलेंस नहीं)</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-amber-500">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-bold text-slate-600">
-              {isHi ? "कुल ट्रांजैक्शन / Total Transactions" : "Total Transactions"}
-            </CardTitle>
+            <CardTitle className="text-sm font-bold text-slate-600">कुल कैश लेन-देन</CardTitle>
             <FileBarChart2 className="h-4 w-4 text-amber-600" />
           </CardHeader>
           <CardContent>
@@ -389,7 +365,7 @@ export function CashTransactionsClient({
               {summary.totalTransactions}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Recorded: <strong>{summary.statusBreakdown.recordedCount}</strong> • Reversed:{" "}
+              दर्ज: <strong>{summary.statusBreakdown.recordedCount}</strong> • रिवर्स:{" "}
               <strong>{summary.statusBreakdown.reversedCount}</strong>
             </p>
           </CardContent>
@@ -439,13 +415,13 @@ export function CashTransactionsClient({
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Filter className="h-4 w-4 text-[#0D47A1]" />
-            {isHi ? "फ़िल्टर व खोज / Filters & Search" : "Filters & Search"}
+            फ़िल्टर एवं खोज
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <div className="lg:col-span-2">
-              <Label htmlFor="cash-search">Search (Ref, User, External Ref)</Label>
+              <Label htmlFor="cash-search">खोजें (संदर्भ, उपयोगकर्ता, UTR)</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <Input
@@ -453,14 +429,14 @@ export function CashTransactionsClient({
                   data-testid="cash-search-input"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="TXN-CASH-... / username / UTR"
+                  placeholder="TXN-CASH-... / उपयोगकर्ता नाम / UTR"
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div>
-              <Label htmlFor="cash-perspective">Type / प्रकार</Label>
+              <Label htmlFor="cash-perspective">प्रकार</Label>
               <select
                 id="cash-perspective"
                 data-testid="cash-perspective-filter"
@@ -471,14 +447,14 @@ export function CashTransactionsClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
-                <option value="CASH_RECEIVED">Cash Received / प्राप्त</option>
-                <option value="CASH_PAID">Cash Paid / भुगतान</option>
+                <option value="">सभी</option>
+                <option value="CASH_RECEIVED">कैश प्राप्त</option>
+                <option value="CASH_PAID">कैश भुगतान</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="cash-method">Method / माध्यम</Label>
+              <Label htmlFor="cash-method">माध्यम</Label>
               <select
                 id="cash-method"
                 data-testid="cash-method-filter"
@@ -489,16 +465,16 @@ export function CashTransactionsClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
-                <option value="CASH">CASH</option>
-                <option value="BANK_TRANSFER">BANK_TRANSFER</option>
+                <option value="">सभी</option>
+                <option value="CASH">नकद (CASH)</option>
+                <option value="BANK_TRANSFER">बैंक ट्रांसफर</option>
                 <option value="UPI">UPI</option>
-                <option value="OTHER">OTHER</option>
+                <option value="OTHER">अन्य</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="cash-status">Status / स्थिति</Label>
+              <Label htmlFor="cash-status">स्थिति</Label>
               <select
                 id="cash-status"
                 data-testid="cash-status-filter"
@@ -509,9 +485,9 @@ export function CashTransactionsClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">All</option>
-                <option value="RECORDED">RECORDED</option>
-                <option value="REVERSED">REVERSED</option>
+                <option value="">सभी</option>
+                <option value="RECORDED">दर्ज (RECORDED)</option>
+                <option value="REVERSED">रिवर्स (REVERSED)</option>
               </select>
             </div>
 
@@ -523,21 +499,21 @@ export function CashTransactionsClient({
                 data-testid="cash-apply-filters-btn"
                 onClick={() => void fetchCashData(1)}
               >
-                Apply
+                लागू करें
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleResetFilters}
               >
-                Reset
+                रीसेट
               </Button>
             </div>
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <Label htmlFor="cash-from">From Date</Label>
+              <Label htmlFor="cash-from">प्रारंभ तिथि</Label>
               <Input
                 id="cash-from"
                 type="date"
@@ -546,7 +522,7 @@ export function CashTransactionsClient({
               />
             </div>
             <div>
-              <Label htmlFor="cash-to">To Date</Label>
+              <Label htmlFor="cash-to">अंतिम तिथि</Label>
               <Input
                 id="cash-to"
                 type="date"
@@ -558,25 +534,21 @@ export function CashTransactionsClient({
         </CardContent>
       </Card>
 
-      {loading && <BrandLoader label="Loading cash records..." />}
+      {loading && <BrandLoader label="कैश रिकॉर्ड लोड हो रहे हैं..." />}
 
       {/* TAB 1: Transaction History */}
       {!loading && activeTab === "history" && (
         <Card>
           <CardHeader>
-            <CardTitle>{isHi ? "कैश लेन-देन इतिहास / Transaction History" : "Cash Transaction History"}</CardTitle>
+            <CardTitle>कैश लेन-देन इतिहास</CardTitle>
             <CardDescription>
-              {isHi
-                ? "एक साझा ट्रांजैक्शन दोनों प्रतिभागियों को उनके दृष्टिकोण (प्राप्त बनाम भुगतान) से दिखता है।"
-                : "Each shared transaction is shown automatically from your participant perspective."}
+              प्रत्येक साझा लेन-देन दोनों प्रतिभागियों को उनके दृष्टिकोण (प्राप्त बनाम भुगतान) से दिखता है।
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {transactions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center text-sm text-slate-600">
-                {isHi
-                  ? "अभी कोई कैश ट्रांजैक्शन रिकॉर्ड नहीं हुआ है।"
-                  : "No cash transactions match the current filters."}
+                अभी कोई कैश लेन-देन रिकॉर्ड नहीं हुआ है।
               </div>
             ) : (
               <>
@@ -649,16 +621,16 @@ export function CashTransactionsClient({
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-[#06122E] text-xs uppercase text-slate-200">
+                    <thead className="bg-[#06122E] text-xs text-slate-200">
                       <tr>
-                        <th className="px-4 py-3">Transaction Ref</th>
-                        <th className="px-4 py-3">Date (IST)</th>
-                        <th className="px-4 py-3">Participants (Payer → Receiver)</th>
-                        <th className="px-4 py-3">Your View</th>
-                        <th className="px-4 py-3">Method</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Created By</th>
-                        <th className="px-4 py-3 text-right">Amount</th>
+                        <th className="px-4 py-3">संदर्भ ID</th>
+                        <th className="px-4 py-3">तिथि (IST)</th>
+                        <th className="px-4 py-3">भुगतानकर्ता → प्राप्तकर्ता</th>
+                        <th className="px-4 py-3">आपका दृष्टिकोण</th>
+                        <th className="px-4 py-3">माध्यम</th>
+                        <th className="px-4 py-3">स्थिति</th>
+                        <th className="px-4 py-3">दर्जकर्ता</th>
+                        <th className="px-4 py-3 text-right">राशि</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 bg-white">
@@ -686,10 +658,10 @@ export function CashTransactionsClient({
                                 variant={isRecv ? "success" : isPaid ? "danger" : "neutral"}
                               >
                                 {isRecv
-                                  ? "Cash Received / प्राप्त"
+                                  ? "कैश प्राप्त"
                                   : isPaid
-                                    ? "Cash Paid / भुगतान"
-                                    : "Oversight"}
+                                    ? "कैश भुगतान"
+                                    : "निगरानी"}
                               </Badge>
                             </td>
                             <td className="px-4 py-3 text-xs">
@@ -729,7 +701,7 @@ export function CashTransactionsClient({
 
                 <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
                   <span>
-                    Page {pagination.page} of {pagination.totalPages} ({pagination.total} records)
+                    पृष्ठ {pagination.page} / {pagination.totalPages} ({pagination.total} रिकॉर्ड)
                   </span>
                   <div className="flex gap-2">
                     <Button
@@ -739,7 +711,7 @@ export function CashTransactionsClient({
                       disabled={pagination.page <= 1}
                       onClick={() => void fetchCashData(pagination.page - 1)}
                     >
-                      Previous
+                      पिछला
                     </Button>
                     <Button
                       type="button"
@@ -748,7 +720,7 @@ export function CashTransactionsClient({
                       disabled={pagination.page >= pagination.totalPages}
                       onClick={() => void fetchCashData(pagination.page + 1)}
                     >
-                      Next
+                      अगला
                     </Button>
                   </div>
                 </div>

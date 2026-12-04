@@ -37,11 +37,11 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
     await expect(page.locator("text=master_b >> visible=true").first()).toBeVisible();
 
     await page.goto("/hierarchy");
-    await expect(page.getByText("Scoped Nodes")).toBeVisible();
+    await expect(page.getByText("अधिकृत ब्रांच नोड्स")).toBeVisible();
 
     // Enable 2FA on /settings/security
     await page.goto("/settings/security");
-    await page.getByRole("button", { name: /2FA Enable|Enable 2FA/i }).click();
+    await page.getByRole("button", { name: /2FA सक्रिय करें/i }).click();
 
     const secretEl = page.locator("p.font-mono");
     await expect(secretEl).toBeVisible();
@@ -56,9 +56,9 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
       secret: OTPAuth.Secret.fromBase32(manualSecret),
     });
 
-    await page.fill("input[placeholder='Enter 6-digit code']", totp.generate());
-    await page.getByRole("button", { name: /Verify & Enable/i }).click();
-    await expect(page.getByText(/Save these one-time backup codes/i)).toBeVisible();
+    await page.fill("input[placeholder='6-अंकीय कोड दर्ज करें']", totp.generate());
+    await page.getByRole("button", { name: /सत्यापित कर सक्रिय करें/i }).click();
+    await expect(page.getByText(/एक-बारगी बैकअप कोड/i)).toBeVisible();
 
     // Logout via API and verify MFA challenge on next login
     await page.evaluate(async () => {
@@ -79,8 +79,8 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
     // Clean up: disable MFA so subsequent test runs remain deterministic
     await page.goto("/settings/security");
     await page.fill("#disable-pwd", DEV_PASSWORD);
-    await page.getByRole("button", { name: /2FA Disable|Disable 2FA/i }).click();
-    await expect(page.getByRole("button", { name: /2FA Enable|Enable 2FA/i })).toBeVisible();
+    await page.getByRole("button", { name: /2FA बंद करें/i }).click();
+    await expect(page.getByRole("button", { name: /2FA सक्रिय करें/i })).toBeVisible();
   });
 
   test("RBAC enforces cross-branch isolation (HTTP 403) and role dashboard isolation", async ({

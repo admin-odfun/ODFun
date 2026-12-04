@@ -387,7 +387,7 @@ export function UsersManagementView({
                 }}
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy
+                कॉपी करें
               </Button>
               <Button
                 type="button"
@@ -395,7 +395,7 @@ export function UsersManagementView({
                 variant="outline"
                 onClick={() => setResetResult(null)}
               >
-                Close
+                बंद करें
               </Button>
             </div>
           </CardContent>
@@ -408,12 +408,10 @@ export function UsersManagementView({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-indigo-700" />
-              New {dict.roles[allowedChildRole]}
+              नया {dict.roles[allowedChildRole]} खाता
             </CardTitle>
             <CardDescription>
-              {isHi
-                ? "केवल आपके सीधे अगले डायरेक्ट चाइल्ड रोल का अकाउंट बनेगा (0 कॉइन बैलेंस के साथ)।"
-                : "Created strictly as your immediate direct child with zero initial financial balance."}
+              यह खाता सीधे आपके अधीन शून्य प्रारंभिक कॉइन बैलेंस के साथ बनाया जाएगा।
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -427,18 +425,18 @@ export function UsersManagementView({
             )}
             <form onSubmit={handleCreateChild} className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="child-username">Username *</Label>
+                <Label htmlFor="child-username">उपयोगकर्ता नाम *</Label>
                 <Input
                   id="child-username"
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. master_south"
+                  placeholder="उदा. master_south"
                 />
               </div>
 
               <div>
-                <Label htmlFor="child-role-select">Authorized Role *</Label>
+                <Label htmlFor="child-role-select">अधिकृत भूमिका *</Label>
                 <select
                   id="child-role-select"
                   value={selectedRole}
@@ -450,18 +448,18 @@ export function UsersManagementView({
               </div>
 
               <div>
-                <Label htmlFor="child-fullname">Full Name / पूरा नाम *</Label>
+                <Label htmlFor="child-fullname">पूरा नाम *</Label>
                 <Input
                   id="child-fullname"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder="उदा. राहुल शर्मा"
                 />
               </div>
 
               <div>
-                <Label htmlFor="child-phone">Phone (Optional)</Label>
+                <Label htmlFor="child-phone">फ़ोन नंबर (वैकल्पिक)</Label>
                 <Input
                   id="child-phone"
                   type="tel"
@@ -472,7 +470,7 @@ export function UsersManagementView({
               </div>
 
               <div>
-                <Label htmlFor="child-email">Email (Optional)</Label>
+                <Label htmlFor="child-email">ईमेल (वैकल्पिक)</Label>
                 <Input
                   id="child-email"
                   type="email"
@@ -486,7 +484,7 @@ export function UsersManagementView({
 
               <div>
                 <Label htmlFor="child-password">
-                  Initial Password * (Min 10 chars, Upper+Lower+Digit)
+                  प्रारंभिक पासवर्ड * (कम से कम 10 अक्षर, बड़े+छोटे अक्षर व अंक)
                 </Label>
                 <Input
                   id="child-password"
@@ -498,7 +496,7 @@ export function UsersManagementView({
               </div>
 
               <div>
-                <Label htmlFor="child-confirm-password">Confirm Password *</Label>
+                <Label htmlFor="child-confirm-password">पासवर्ड की पुष्टि करें *</Label>
                 <Input
                   id="child-confirm-password"
                   type="password"
@@ -517,18 +515,16 @@ export function UsersManagementView({
                     onChange={(e) => setMustChangePassword(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300"
                   />
-                  <span>
-                    Require user to change initial password on first login / पहले लॉग-इन पर पासवर्ड बदलना अनिवार्य करें
-                  </span>
+                  <span>पहले लॉग-इन पर पासवर्ड बदलना अनिवार्य करें</span>
                 </label>
               </div>
 
               <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>
-                  Cancel
+                  रद्द करें
                 </Button>
                 <Button type="submit" variant="gold" disabled={submitting}>
-                  {submitting ? "Creating..." : "Create User"}
+                  {submitting ? "बनाया जा रहा है..." : "उपयोगकर्ता बनाएं"}
                 </Button>
               </div>
             </form>
@@ -551,12 +547,12 @@ export function UsersManagementView({
 
         <div>
           <select
-            aria-label="Filter by role"
+            aria-label="भूमिका से फ़िल्टर करें"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
           >
-            <option value="">All Downline Roles</option>
+            <option value="">सभी डाउनलाइन भूमिकाएँ</option>
             {filterableRoles.map((r) => (
               <option key={r} value={r}>
                 {dict.roles[r]}
@@ -567,16 +563,16 @@ export function UsersManagementView({
 
         <div>
           <select
-            aria-label="Filter by status"
+            aria-label="स्थिति से फ़िल्टर करें"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
           >
-            <option value="">All Statuses</option>
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="SUSPENDED">SUSPENDED</option>
-            <option value="LOCKED">LOCKED</option>
-            <option value="BET_LOCKED">BET_LOCKED</option>
+            <option value="">सभी स्थितियाँ</option>
+            <option value="ACTIVE">{dict.users.statusActive}</option>
+            <option value="SUSPENDED">{dict.users.statusSuspended}</option>
+            <option value="LOCKED">{dict.users.statusLocked}</option>
+            <option value="BET_LOCKED">{dict.users.statusBetLocked}</option>
           </select>
         </div>
       </div>
@@ -621,8 +617,8 @@ export function UsersManagementView({
                         @{item.username} • {dict.roles[item.role]}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        Created: {formatTimestampIST(item.createdAt)}
-                        {item.creator ? ` by @${item.creator.username}` : ""}
+                        निर्मित: {formatTimestampIST(item.createdAt)}
+                        {item.creator ? ` • @${item.creator.username}` : ""}
                       </p>
                     </div>
                     {statusBadge(item.status)}
@@ -634,7 +630,7 @@ export function UsersManagementView({
                       onClick={() => void handleOpenDetails(item.id)}
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      Details
+                      विवरण
                     </Button>
                     {item.status !== "ACTIVE" ? (
                       <Button
@@ -644,7 +640,7 @@ export function UsersManagementView({
                           setStatusConfirmTarget({ user: item, nextStatus: "ACTIVE" })
                         }
                       >
-                        Activate
+                        सक्रिय करें
                       </Button>
                     ) : (
                       <Button
@@ -654,7 +650,7 @@ export function UsersManagementView({
                           setStatusConfirmTarget({ user: item, nextStatus: "SUSPENDED" })
                         }
                       >
-                        Suspend
+                        निलंबित करें
                       </Button>
                     )}
                     <Button
@@ -663,7 +659,7 @@ export function UsersManagementView({
                       onClick={() => setResetConfirmTarget(item)}
                     >
                       <KeyRound className="h-3.5 w-3.5" />
-                      Reset Password
+                      पासवर्ड रीसेट
                     </Button>
                   </div>
                 </CardContent>
@@ -674,13 +670,13 @@ export function UsersManagementView({
           {/* Desktop / Tablet Table (>=768px) */}
           <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Parent / Created</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">उपयोगकर्ता</th>
+                  <th className="px-4 py-3">भूमिका</th>
+                  <th className="px-4 py-3">पेरेंट / निर्माण</th>
+                  <th className="px-4 py-3">स्थिति</th>
+                  <th className="px-4 py-3 text-right">कार्रवाई</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -709,7 +705,7 @@ export function UsersManagementView({
                           onClick={() => void handleOpenDetails(item.id)}
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          Details
+                          विवरण
                         </Button>
                         {item.status !== "ACTIVE" ? (
                           <Button
@@ -719,7 +715,7 @@ export function UsersManagementView({
                               setStatusConfirmTarget({ user: item, nextStatus: "ACTIVE" })
                             }
                           >
-                            Activate
+                            सक्रिय करें
                           </Button>
                         ) : (
                           <Button
@@ -729,7 +725,7 @@ export function UsersManagementView({
                               setStatusConfirmTarget({ user: item, nextStatus: "SUSPENDED" })
                             }
                           >
-                            Suspend
+                            निलंबित करें
                           </Button>
                         )}
                         <Button
@@ -738,7 +734,7 @@ export function UsersManagementView({
                           onClick={() => setResetConfirmTarget(item)}
                         >
                           <KeyRound className="h-3.5 w-3.5" />
-                          Reset
+                          रीसेट
                         </Button>
                       </div>
                     </td>
@@ -751,7 +747,7 @@ export function UsersManagementView({
           {/* Pagination */}
           <div className="flex items-center justify-between text-xs text-slate-600">
             <span>
-              Page {pagination.page} of {pagination.totalPages} ({pagination.total} users)
+              पृष्ठ {pagination.page} / {pagination.totalPages} ({pagination.total} उपयोगकर्ता)
             </span>
             <div className="flex gap-2">
               <Button
@@ -763,7 +759,7 @@ export function UsersManagementView({
                   void loadUsers(search, roleFilter, statusFilter, pagination.page - 1)
                 }
               >
-                Previous
+                पिछला
               </Button>
               <Button
                 type="button"
@@ -774,7 +770,7 @@ export function UsersManagementView({
                   void loadUsers(search, roleFilter, statusFilter, pagination.page + 1)
                 }
               >
-                Next
+                अगला
               </Button>
             </div>
           </div>
@@ -792,7 +788,7 @@ export function UsersManagementView({
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-black text-[#06122E]">
                 <UserCheck className="h-5 w-5 text-[#0D47A1]" />
-                User Details
+                उपयोगकर्ता विवरण
               </h2>
               <button
                 type="button"
@@ -810,42 +806,42 @@ export function UsersManagementView({
                 <div className="mt-4 space-y-2.5 text-sm">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1.5">
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Username</span>
+                      <span className="text-slate-600">उपयोगकर्ता नाम</span>
                       <span className="font-mono font-bold">@{detailUser.username}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Full Name</span>
+                      <span className="text-slate-600">पूरा नाम</span>
                       <span className="font-semibold">{detailUser.fullName}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Role</span>
+                      <span className="text-slate-600">भूमिका</span>
                       <span className="font-semibold">{dict.roles[detailUser.role]}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Status</span>
+                      <span className="text-slate-600">स्थिति</span>
                       {statusBadge(detailUser.status)}
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Parent</span>
+                      <span className="text-slate-600">पेरेंट</span>
                       <span>{detailUser.parent ? `@${detailUser.parent.username}` : "—"}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Created By</span>
+                      <span className="text-slate-600">निर्माता</span>
                       <span>{detailUser.creator ? `@${detailUser.creator.username}` : "—"}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Created At</span>
+                      <span className="text-slate-600">निर्माण समय</span>
                       <span className="text-xs">{formatTimestampIST(detailUser.createdAt)}</span>
                     </div>
                     {detailUser.credential && (
                       <div className="flex justify-between">
-                        <span className="text-slate-600">Password Change Req.</span>
-                        <span>{detailUser.credential.mustChangePassword ? "Yes" : "No"}</span>
+                        <span className="text-slate-600">पासवर्ड बदलाव आवश्यक</span>
+                        <span>{detailUser.credential.mustChangePassword ? "हाँ" : "नहीं"}</span>
                       </div>
                     )}
                     {detailUser.account && (
                       <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                        <span className="font-bold text-slate-700">Available Coins</span>
+                        <span className="font-bold text-slate-700">उपलब्ध कॉइन्स</span>
                         <CoinAmount
                           value={
                             detailUser.role === "PLAYER"
@@ -859,7 +855,7 @@ export function UsersManagementView({
                     )}
                     {detailUser.role !== "PLAYER" && (
                       <div className="flex justify-between">
-                        <span className="font-bold text-slate-700">Granted P&amp;L Share (Parent-Controlled)</span>
+                        <span className="font-bold text-slate-700">प्रदत्त P&amp;L शेयर</span>
                         <span className="font-black text-[#06122E]">
                           {Number(detailUser.entitlements?.[0]?.plSharePct ?? 0).toFixed(2)}%
                         </span>
@@ -875,20 +871,20 @@ export function UsersManagementView({
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-3.5 text-xs font-extrabold text-[#06122E] hover:brightness-95"
                           >
                             <Coins className="h-3.5 w-3.5" />
-                            {isHi ? "Transfer Coins / कॉइन भेजें" : "Transfer Coins"}
+                            कॉइन भेजें
                           </Link>
                           {detailUser.role !== "PLAYER" && (
                             <Link
                               href="/pl-shares"
                               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-[#06122E] hover:bg-slate-50"
                             >
-                              {isHi ? "P&L Share सेट करें" : "Configure P&L Share"}
+                              P&amp;L शेयर सेट करें
                             </Link>
                           )}
                         </>
                       )}
                     <Button type="button" variant="outline" onClick={() => setDetailUser(null)}>
-                      Close
+                      बंद करें
                     </Button>
                   </div>
                 </div>
@@ -908,14 +904,14 @@ export function UsersManagementView({
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center gap-2 text-amber-600">
               <AlertTriangle className="h-5 w-5" />
-              <h2 className="text-lg font-black text-[#06122E]">Confirm Status Update</h2>
+              <h2 className="text-lg font-black text-[#06122E]">स्थिति अपडेट की पुष्टि करें</h2>
             </div>
             <p className="mt-2 text-sm text-slate-600">
-              Change status of <strong>@{statusConfirmTarget.user.username}</strong> from{" "}
-              <strong>{statusConfirmTarget.user.status}</strong> to{" "}
-              <strong>{statusConfirmTarget.nextStatus}</strong>?{" "}
+              क्या आप <strong>@{statusConfirmTarget.user.username}</strong> की स्थिति{" "}
+              <strong>{statusConfirmTarget.user.status}</strong> से{" "}
+              <strong>{statusConfirmTarget.nextStatus}</strong> करना चाहते हैं?{" "}
               {statusConfirmTarget.nextStatus !== "ACTIVE" &&
-                "Active sessions for this account will be revoked immediately."}
+                "इस खाते के सभी सक्रिय सत्र तुरंत समाप्त कर दिए जाएंगे।"}
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button
@@ -924,7 +920,7 @@ export function UsersManagementView({
                 onClick={() => setStatusConfirmTarget(null)}
                 disabled={statusSubmitting}
               >
-                Cancel
+                रद्द करें
               </Button>
               <Button
                 type="button"
@@ -933,7 +929,7 @@ export function UsersManagementView({
                 onClick={() => void handleConfirmedStatusUpdate()}
                 disabled={statusSubmitting}
               >
-                {statusSubmitting ? "Saving..." : "Confirm"}
+                {statusSubmitting ? "सहेजा जा रहा है..." : "पुष्टि करें"}
               </Button>
             </div>
           </div>
@@ -950,12 +946,11 @@ export function UsersManagementView({
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center gap-2 text-[#0D47A1]">
               <KeyRound className="h-5 w-5" />
-              <h2 className="text-lg font-black text-[#06122E]">Initiate Password Reset</h2>
+              <h2 className="text-lg font-black text-[#06122E]">पासवर्ड रीसेट शुरू करें</h2>
             </div>
             <p className="mt-2 text-sm text-slate-600">
-              Generate a single-use 15-minute password reset link for{" "}
-              <strong>@{resetConfirmTarget.username}</strong>? Any prior unused reset tokens will be
-              invalidated and logged in AuditLog.
+              क्या आप <strong>@{resetConfirmTarget.username}</strong> के लिए 15-मिनट का एक-बारगी
+              पासवर्ड रीसेट लिंक बनाना चाहते हैं? पुराने अनुपयोगी टोकन स्वतः अमान्य हो जाएंगे।
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button
@@ -964,7 +959,7 @@ export function UsersManagementView({
                 onClick={() => setResetConfirmTarget(null)}
                 disabled={resetSubmitting}
               >
-                Cancel
+                रद्द करें
               </Button>
               <Button
                 type="button"
@@ -973,7 +968,7 @@ export function UsersManagementView({
                 onClick={() => void handleInitiatePasswordReset()}
                 disabled={resetSubmitting}
               >
-                {resetSubmitting ? "Generating..." : "Generate Reset Link"}
+                {resetSubmitting ? "लिंक बन रहा है..." : "रीसेट लिंक बनाएं"}
               </Button>
             </div>
           </div>

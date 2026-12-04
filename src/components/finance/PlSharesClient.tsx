@@ -184,7 +184,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
     );
   }
 
-  const { actor, children, recentAuditLogs, policyMetadata } = data;
+  const { actor, children, recentAuditLogs } = data;
 
   let inlineLimitWarning: string | null = null;
   if (editingChild && newPctInput.trim() !== "") {
@@ -242,23 +242,19 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black text-[#06122E]">
             <Percent className="h-6 w-6 text-amber-600" />
-            {isHi ? "Parent-Controlled P&L Sharing / P&L शेयर सेटिंग्स" : "Parent-Controlled P&L Share Allocation"}
+            पेरेंट-नियंत्रित P&amp;L शेयर आवंटन
           </h1>
           <p className="text-sm text-slate-600">
-            {isHi
-              ? "रोल पदानुक्रम: Master Admin → Master → Super Agent → Agent → Player"
-              : "Hierarchy: Master Admin → Master → Super Agent → Agent → Player"}
+            पदानुक्रम: मास्टर एडमिन → मास्टर → सुपर एजेंट → एजेंट → खिलाड़ी
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="success">
-            {isHi ? "Differential P&L Settlement Active" : "Differential P&L Settlement Active"}
-          </Badge>
+          <Badge variant="success">डिफरेंशियल P&amp;L सेटलमेंट सक्रिय</Badge>
           <Link
             href="/pl-settlements"
             className="inline-flex min-h-[36px] items-center rounded-xl border border-blue-300 bg-blue-50 px-3 text-xs font-extrabold text-[#0D47A1] hover:bg-blue-100"
           >
-            {isHi ? "P&L Settlements & Reports →" : "P&L Settlements & Reports →"}
+            P&amp;L सेटलमेंट एवं रिपोर्ट →
           </Link>
         </div>
       </div>
@@ -269,22 +265,14 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
           <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
           <div className="space-y-1">
               <p className="font-bold">
-              {isHi
-                ? "Cumulative Downline Cap मॉडल सक्रिय — सभी डायरेक्ट चाइल्ड का कुल योग आपकी सीमा से अधिक नहीं हो सकता"
-                : "Cumulative Downline Allocation Cap Active — Shared Parent Pool Enforced"}
-            </p>
+                संचयी डाउनलाइन सीमा मॉडल सक्रिय — सभी सीधे अधीनस्थों का कुल योग आपकी सीमा से अधिक नहीं हो सकता
+              </p>
             <ul className="list-disc pl-4 space-y-0.5 text-slate-700 font-medium">
+              <li>कोई भी उपयोगकर्ता अपने पेरेंट द्वारा दिया गया P&amp;L प्रतिशत स्वयं नहीं बढ़ा या बदल सकता।</li>
               <li>
-                {isHi
-                  ? "कोई भी यूज़र अपना खुद का दिया गया P&L प्रतिशत नहीं बदल या बढ़ा सकता।"
-                  : "A user cannot edit or increase their own parent-granted P&L percentage."}
+                सभी सक्रिय सीधे अधीनस्थों का कुल योग ≤ आपका प्रदत्त P&amp;L % होना आवश्यक है। खिलाड़ी खाता 0% पर स्थिर रहता है।
               </li>
-              <li>
-                {isHi
-                  ? "सभी सक्रिय डायरेक्ट चाइल्ड का कुल योग (SUM) ≤ आपका Granted P&L % होना आवश्यक है। Player 0% पर स्थिर है।"
-                  : "Total Direct Child Allocation = SUM(all active direct children) ≤ Parent Effective Granted %. Player accounts remain fixed at 0%."}
-              </li>
-              <li>{policyMetadata.multiChildNote}</li>
+              <li>एक पेरेंट का प्रदत्त % उसके सभी सीधे अधीनस्थों के बीच साझा पूल होता है।</li>
             </ul>
           </div>
         </div>
@@ -322,9 +310,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-t-4 border-t-amber-500">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "My Granted P&L Percentage / मेरा मिला प्रतिशत" : "My Granted P&L Percentage"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">मेरा प्रदत्त P&amp;L प्रतिशत</CardTitle>
             <Lock className="h-4 w-4 text-amber-600" aria-hidden="true" />
           </CardHeader>
           <CardContent>
@@ -337,45 +323,37 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
             <p data-testid="self-edit-locked-note" className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-amber-800">
               <Lock className="h-3 w-3" />
               {actor.role === "MASTER_ADMIN"
-                ? isHi
-                  ? "Root Authority (100% Ceiling)"
-                  : "Root Authority (100.00% Ceiling)"
-                : isHi
-                  ? "Parent-Controlled (स्वयं एडिट नहीं हो सकता)"
-                  : "Parent-Controlled (Cannot Edit Own %)"}
+                ? "रूट अधिकार (100% अधिकतम सीमा)"
+                : "पेरेंट-नियंत्रित (स्वयं संपादन निषिद्ध)"}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-[#0D47A1]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "Total Allocated to Direct Children" : "Total Allocated to Direct Children"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">सीधे अधीनस्थों को कुल आवंटन</CardTitle>
           </CardHeader>
           <CardContent>
             <p data-testid="actor-total-allocated" className="text-3xl font-black tabular-nums text-[#0D47A1]">
               {actor.totalAllocatedToChildrenPct}%
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              Max Pool:{" "}
+              अधिकतम पूल:{" "}
               <span data-testid="actor-max-allocation-limit" className="font-bold">
                 {actor.maxAllocationLimitPct}%
               </span>
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
               {actor.targetChildRole
-                ? `SUM across direct ${dict.roles[actor.targetChildRole]} accounts`
-                : "No downline tier"}
+                ? `सभी सीधे ${dict.roles[actor.targetChildRole]} खातों का कुल योग`
+                : "कोई डाउनलाइन स्तर नहीं"}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "Remaining Allocation Capacity / शेष क्षमता" : "Remaining Allocation Capacity"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">शेष आवंटन क्षमता</CardTitle>
           </CardHeader>
           <CardContent>
             <p
@@ -387,25 +365,19 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
               {actor.remainingAllocationCapacitySignedPct}%
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              Granted {actor.maxAllocationLimitPct}% − Allocated {actor.totalAllocatedToChildrenPct}%
+              प्रदत्त {actor.maxAllocationLimitPct}% − आवंटित {actor.totalAllocatedToChildrenPct}%
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
               {actor.canConfigureDirectChildren
-                ? isHi
-                  ? `नए चाइल्ड के लिए उपलब्ध पूल: ${actor.remainingAllocationCapacityPct}%`
-                  : `Available pool for new allocations: ${actor.remainingAllocationCapacityPct}%`
-                : isHi
-                  ? "Player का हिस्सा नीति के तहत 0% पर स्थिर है।"
-                  : "Players remain fixed at 0.00% under current policy."}
+                ? `नए आवंटन के लिए उपलब्ध पूल: ${actor.remainingAllocationCapacityPct}%`
+                : "खिलाड़ी का हिस्सा नीति के तहत 0% पर स्थिर है।"}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-slate-700">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase text-slate-600">
-              {isHi ? "Direct Children & Pool Status" : "Direct Children & Pool Status"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">सीधे अधीनस्थ एवं पूल स्थिति</CardTitle>
           </CardHeader>
           <CardContent>
             <p data-testid="direct-children-count" className="text-3xl font-black tabular-nums text-[#06122E]">
@@ -467,11 +439,11 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs text-slate-600">
                       <div>
-                        <span className="block text-[11px] text-slate-500">Downline Total (Min Cap)</span>
+                        <span className="block text-[11px] text-slate-500">डाउनलाइन कुल (न्यूनतम सीमा)</span>
                         <span className="font-bold">{child.totalDownlineAllocatedPct}%</span>
                       </div>
                       <div>
-                        <span className="block text-[11px] text-slate-500">Max Permitted Now</span>
+                        <span className="block text-[11px] text-slate-500">अधिकतम अनुमत सीमा</span>
                         <span className="font-bold">{child.maxPermittedPct}%</span>
                       </div>
                     </div>
@@ -482,11 +454,11 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                         className="w-full"
                         onClick={() => openEditModal(child)}
                       >
-                        {isHi ? "Edit Share % / शेयर बदलें" : "Edit P&L Share %"}
+                        शेयर % बदलें
                       </Button>
                     ) : (
                       <p className="text-[11px] font-semibold text-slate-500">
-                        Fixed 0.00% (No Edit Access)
+                        0.00% पर स्थिर (संपादन निषिद्ध)
                       </p>
                     )}
                   </div>
@@ -496,15 +468,15 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
               {/* Desktop Table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                     <tr>
-                      <th className="px-4 py-3">Direct Child Account</th>
-                      <th className="px-4 py-3">Role</th>
-                      <th className="px-4 py-3">Granted P&amp;L %</th>
-                      <th className="px-4 py-3">Downline Total (Min)</th>
-                      <th className="px-4 py-3">Max Permitted Now</th>
-                      <th className="px-4 py-3">Last Updated</th>
-                      <th className="px-4 py-3 text-right">Action</th>
+                      <th className="px-4 py-3">सीधा अधीनस्थ खाता</th>
+                      <th className="px-4 py-3">भूमिका</th>
+                      <th className="px-4 py-3">प्रदत्त P&amp;L %</th>
+                      <th className="px-4 py-3">डाउनलाइन योग (न्यूनतम)</th>
+                      <th className="px-4 py-3">अधिकतम अनुमत</th>
+                      <th className="px-4 py-3">अंतिम अपडेट</th>
+                      <th className="px-4 py-3 text-right">कार्रवाई</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -538,10 +510,10 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                               data-testid={`edit-pl-${child.username}`}
                               onClick={() => openEditModal(child)}
                             >
-                              {isHi ? "Edit Share %" : "Configure %"}
+                              शेयर % बदलें
                             </Button>
                           ) : (
-                            <span className="text-xs text-slate-400">Fixed 0.00%</span>
+                            <span className="text-xs text-slate-400">0.00% पर स्थिर</span>
                           )}
                         </td>
                       </tr>
@@ -559,14 +531,12 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <History className="h-4 w-4 text-[#0D47A1]" />
-            {isHi ? "P&L Share Change Audit Trail / बदलाव इतिहास" : "P&L Share Change Audit Trail"}
+            P&amp;L शेयर बदलाव ऑडिट इतिहास
           </CardTitle>
         </CardHeader>
         <CardContent>
           {recentAuditLogs.length === 0 ? (
-            <p className="py-4 text-sm text-slate-500">
-              {isHi ? "अभी तक कोई P&L शेयर बदलाव दर्ज नहीं हुआ है।" : "No P&L configuration changes recorded yet."}
-            </p>
+            <p className="py-4 text-sm text-slate-500">अभी तक कोई P&amp;L शेयर बदलाव दर्ज नहीं हुआ है।</p>
           ) : (
             <div className="space-y-2">
               {recentAuditLogs.map((log) => (

@@ -137,7 +137,7 @@ test.describe("OD Fun Phase 4.4 — OPTION A Bet Snapshots, Differential P&L Set
 
       await expect(page.getByTestId("pl-settle-success")).toBeVisible();
       await expect(page.getByText(eventTitle).first()).toBeVisible();
-      await expect(page.getByText("100% Reconciled").first()).toBeVisible();
+      await expect(page.getByText("100% मिलान सत्यापित").first()).toBeVisible();
       // Verify settled bet retained original placement snapshot % (NOT post-bet 10%)
       await expect(page.getByText(`${origAgentPct}%`).first()).toBeVisible();
       await assertNoCurrencySymbols(page, "/pl-settlements settled");

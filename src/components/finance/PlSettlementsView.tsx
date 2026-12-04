@@ -278,12 +278,10 @@ export function PlSettlementsView({
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-black text-[#06122E]">
             <TrendingUp className="h-6 w-6 text-amber-600" />
-            {isHi ? "P&L Settlements & Reports / P&L सेटलमेंट रिपोर्ट" : "P&L Settlements & Hierarchy Reports"}
+            P&amp;L सेटलमेंट एवं पदानुक्रम रिपोर्ट
           </h1>
           <p className="text-sm text-slate-600">
-            {isHi
-              ? "इम्यूटेबल बेट प्लेसमेंट स्नैपशॉट (Option A) के आधार पर 100% Differential Retained P&L वितरण।"
-              : "100% differential retained P&L computed strictly from immutable Bet Placement Snapshots (Option A)."}
+            अपरिवर्तनीय बेट प्लेसमेंट स्नैपशॉट (Option A) के आधार पर 100% डिफरेंशियल P&amp;L वितरण।
           </p>
         </div>
 
@@ -293,11 +291,11 @@ export function PlSettlementsView({
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-[#06122E] hover:bg-amber-100"
           >
             <Percent className="h-3.5 w-3.5 text-amber-700" />
-            P&amp;L Allocation Config
+            P&amp;L शेयर सेटिंग्स
           </Link>
           <Button variant="outline" size="sm" onClick={() => void loadData()}>
             <RefreshCw className="h-4 w-4 mr-1.5" />
-            Refresh
+            ताज़ा करें
           </Button>
         </div>
       </div>
@@ -306,51 +304,43 @@ export function PlSettlementsView({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-t-4 border-t-[#0D47A1]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {isHi ? "Settled Bets / सेटल बेट्स" : "Settled Bets"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-500">सेटल किए गए बेट्स</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-black text-[#06122E]" data-testid="pl-settlement-count">
               {report.summary.settlementCount}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Branch-scoped P&amp;L settlements</p>
+            <p className="text-xs text-slate-500 mt-1">ब्रांच-स्तरीय P&amp;L सेटलमेंट</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-amber-500">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {isHi ? "Your Retained Net P&L / आपका शुद्ध P&L" : "Your Retained Net P&L"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-500">आपका शुद्ध P&amp;L</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-black text-[#06122E]" data-testid="pl-actor-retained-net">
               <CoinAmount value={report.summary.actorTotalRetainedNet} showUnit />
             </div>
-            <p className="text-xs text-slate-500 mt-1">Differential share posted to PL_SHARE</p>
+            <p className="text-xs text-slate-500 mt-1">PL_SHARE बकेट में दर्ज हिस्सा</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {isHi ? "Scoped Player Net P&L" : "Scoped Player Net P&L"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-500">ब्रांच खिलाड़ी शुद्ध P&amp;L</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-black text-[#06122E]" data-testid="pl-scoped-player-net">
               <CoinAmount value={report.summary.scopedPlayerNetPlTotal} showUnit />
             </div>
-            <p className="text-xs text-slate-500 mt-1">Sum of settled player outcomes in branch</p>
+            <p className="text-xs text-slate-500 mt-1">ब्रांच में सेटल खिलाड़ी परिणामों का योग</p>
           </CardContent>
         </Card>
 
         <Card className="border-t-4 border-t-slate-700">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {isHi ? "Ledger Conservation / लेजर मिलान" : "Ledger Conservation"}
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-500">लेजर मिलान स्थिति</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
@@ -365,8 +355,8 @@ export function PlSettlementsView({
             </div>
             <p className="text-xs text-slate-500 mt-1">
               {report.summary.latestReconciliation
-                ? `Last check: ${formatTimestampIST(report.summary.latestReconciliation.runAt)}`
-                : "100% Double-Entry Verified"}
+                ? `अंतिम जांच: ${formatTimestampIST(report.summary.latestReconciliation.runAt)}`
+                : "100% दोहरी प्रविष्टि सत्यापित"}
             </p>
           </CardContent>
         </Card>
@@ -378,12 +368,10 @@ export function PlSettlementsView({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg font-black text-[#06122E]">
               <Gavel className="h-5 w-5 text-amber-700" />
-              {isHi ? "Market Operations & P&L Settlement / मार्केट सेटलमेंट" : "Master Admin: Market & Settlement Workbench"}
+              मास्टर एडमिन: मार्केट एवं P&amp;L सेटलमेंट कार्यक्षेत्र
             </CardTitle>
             <CardDescription>
-              {isHi
-                ? "नया मार्केट खोलें या ओपन मार्केट को सेटल कर 100% Differential P&L लेजर में पोस्ट करें।"
-                : "Create an open market or declare result to settle open player bets against their placement snapshots."}
+              नया खुला मार्केट बनाएं या परिणाम घोषित कर सभी खुले बेट्स का P&amp;L सेटल करें।
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -408,10 +396,10 @@ export function PlSettlementsView({
                 onSubmit={handleCreateMarket}
                 className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
               >
-                <p className="text-sm font-black text-[#06122E]">1. Create Open Market</p>
+                <p className="text-sm font-black text-[#06122E]">1. नया खुला मार्केट बनाएं</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="mkt-sport">Sport / Category</Label>
+                    <Label htmlFor="mkt-sport">खेल / श्रेणी</Label>
                     <Input
                       id="mkt-sport"
                       data-testid="market-sport-input"
@@ -421,7 +409,7 @@ export function PlSettlementsView({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="mkt-type">Market Type</Label>
+                    <Label htmlFor="mkt-type">मार्केट प्रकार</Label>
                     <select
                       id="mkt-type"
                       data-testid="market-type-select"
@@ -436,11 +424,11 @@ export function PlSettlementsView({
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="mkt-event">Event Name</Label>
+                  <Label htmlFor="mkt-event">इवेंट का नाम</Label>
                   <Input
                     id="mkt-event"
                     data-testid="market-event-input"
-                    placeholder="e.g. India vs Australia Final"
+                    placeholder="उदा. भारत बनाम ऑस्ट्रेलिया फाइनल"
                     value={eventName}
                     onChange={(e) => setEventName(e.target.value)}
                     required
@@ -452,7 +440,7 @@ export function PlSettlementsView({
                   disabled={creatingMarket}
                   data-testid="create-market-btn"
                 >
-                  {creatingMarket ? "Creating..." : "Create Open Market"}
+                  {creatingMarket ? "बन रहा है..." : "खुला मार्केट बनाएं"}
                 </Button>
               </form>
 
@@ -460,9 +448,9 @@ export function PlSettlementsView({
                 onSubmit={handleSettleMarket}
                 className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
               >
-                <p className="text-sm font-black text-[#06122E]">2. Settle Open Market</p>
+                <p className="text-sm font-black text-[#06122E]">2. खुला मार्केट सेटल करें</p>
                 <div>
-                  <Label htmlFor="settle-market-select">Select Open Market</Label>
+                  <Label htmlFor="settle-market-select">खुला मार्केट चुनें</Label>
                   <select
                     id="settle-market-select"
                     data-testid="settle-market-select"
@@ -470,32 +458,32 @@ export function PlSettlementsView({
                     onChange={(e) => setSelectedMarketId(e.target.value)}
                     className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-[#06122E]"
                   >
-                    <option value="">-- Select Open Market ({openMarkets.length} open) --</option>
+                    <option value="">-- खुला मार्केट चुनें ({openMarkets.length} खुले) --</option>
                     {openMarkets.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.eventName} ({m.marketType}) — {m.openBetsCount} open bets
+                        {m.eventName} ({m.marketType}) — {m.openBetsCount} खुले बेट्स
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="settle-declared">Declared Result</Label>
+                    <Label htmlFor="settle-declared">घोषित परिणाम</Label>
                     <Input
                       id="settle-declared"
                       data-testid="settle-declared-input"
-                      placeholder="e.g. India Won"
+                      placeholder="उदा. भारत जीता"
                       value={declaredResult}
                       onChange={(e) => setDeclaredResult(e.target.value)}
                       required
                     />
                   </div>
                   <div>
-                    <Label htmlFor="settle-winner">Winning Selection</Label>
+                    <Label htmlFor="settle-winner">विजेता चयन</Label>
                     <Input
                       id="settle-winner"
                       data-testid="settle-winner-input"
-                      placeholder="e.g. India"
+                      placeholder="उदा. India"
                       value={winningSelection}
                       onChange={(e) => setWinningSelection(e.target.value)}
                       disabled={isVoidMarket}
@@ -509,7 +497,7 @@ export function PlSettlementsView({
                     onChange={(e) => setIsVoidMarket(e.target.checked)}
                     data-testid="settle-void-checkbox"
                   />
-                  Void / Tie Market (Zero Net P&amp;L)
+                  मार्केट रद्द / टाई (शून्य शुद्ध P&amp;L)
                 </label>
                 <Button
                   type="submit"
@@ -517,7 +505,7 @@ export function PlSettlementsView({
                   disabled={settling || !selectedMarketId}
                   data-testid="settle-market-btn"
                 >
-                  {settling ? "Settling..." : "Settle Market & Post P&L"}
+                  {settling ? "सेटल हो रहा है..." : "मार्केट सेटल करें एवं P&L पोस्ट करें"}
                 </Button>
               </form>
             </div>
@@ -529,19 +517,15 @@ export function PlSettlementsView({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-black text-[#06122E]">
-            {isHi ? "Hierarchy P&L Ledger Pair Balances / पेयरवार P&L स्थिति" : "Pairwise Upline/Downline P&L Net Balances"}
+            पेरेंट-अधीनस्थ पेयरवार P&amp;L स्थिति
           </CardTitle>
           <CardDescription>
-            {isHi
-              ? "माता-पिता व सीधे बच्चे के बीच संचित P&L देय/प्राप्य कॉइन्स में।"
-              : "Cumulative differential P&L pass-through net balances across authorized direct parent-child links."}
+            अधिकृत सीधे पेरेंट-चाइल्ड लिंक के बीच संचित P&amp;L देय/प्राप्य कॉइन्स में।
           </CardDescription>
         </CardHeader>
         <CardContent>
           {report.pairwisePlBalances.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              {isHi ? "अभी तक कोई पेयरवार P&L प्रविष्टि नहीं है।" : "No non-zero pairwise P&L balances recorded yet."}
-            </p>
+            <p className="text-sm text-slate-500">अभी तक कोई पेयरवार P&amp;L प्रविष्टि नहीं है।</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {report.pairwisePlBalances.map((pb) => (
@@ -568,19 +552,15 @@ export function PlSettlementsView({
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-black text-[#06122E]">
-            {isHi ? "Bet-Wise P&L Settlement Ledger / बेट-वार P&L वितरण" : "Settled Bets & Snapshot-Backed P&L Breakdown"}
+            बेट-वार P&amp;L सेटलमेंट एवं स्नैपशॉट विवरण
           </CardTitle>
           <CardDescription>
-            {isHi
-              ? "प्रत्येक बेट पर प्लेयर नेट P&L, प्लेसमेंट स्नैपशॉट %, Retained Differential % और 100% वितरण मिलान।"
-              : "Per-bet Player Net P&L, immutable placement snapshot %, retained differential %, and 100% pool reconciliation."}
+            प्रत्येक बेट पर खिलाड़ी शुद्ध P&amp;L, प्लेसमेंट स्नैपशॉट %, Retained % और 100% वितरण मिलान।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {report.settlements.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">
-              {isHi ? "अभी कोई सेटल बेट नहीं मिली।" : "No settled bets with P&L records found in your branch yet."}
-            </p>
+            <p className="py-8 text-center text-sm text-slate-500">अभी कोई सेटल बेट नहीं मिली।</p>
           ) : (
             report.settlements.map((st) => (
               <div
@@ -598,35 +578,35 @@ export function PlSettlementsView({
                         {st.status}
                       </Badge>
                       <Badge variant={st.is100PctReconciled ? "success" : "danger"}>
-                        {st.is100PctReconciled ? "100% Reconciled" : "Mismatch"}
+                        {st.is100PctReconciled ? "100% मिलान सत्यापित" : "विसंगति"}
                       </Badge>
                     </div>
                     <p className="mt-1 text-sm font-bold text-[#06122E]">
                       {st.bet.market.eventName} · {st.bet.selection} ({st.bet.side}) · @{st.bet.player.username}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Bet: <span className="font-mono">{st.bet.betRef}</span> · Result:{" "}
+                      बेट: <span className="font-mono">{st.bet.betRef}</span> · परिणाम:{" "}
                       <span className="font-semibold text-slate-700">{st.marketSettlement.declaredResult}</span> ·{" "}
                       {formatTimestampIST(st.settledAt)}
                     </p>
                   </div>
 
                   <div className="text-right space-y-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Player Net P&amp;L
+                    <p className="text-[11px] font-bold tracking-wider text-slate-500">
+                      खिलाड़ी शुद्ध P&amp;L
                     </p>
                     <div className="text-lg font-black text-[#06122E]">
                       <CoinAmount value={st.playerNetPl} showUnit />
                     </div>
                     <p className="text-[11px] font-semibold text-slate-500">
-                      Stake: {formatCoins(st.bet.stake)} Coins
+                      दांव: {formatCoins(st.bet.stake)} Coins
                     </p>
                   </div>
                 </div>
 
                 {/* Snapshot Proof & Distribution Breakdown */}
                 <div className="text-[11px] font-mono text-slate-500 break-all">
-                  Placement Snapshot SHA-256: {st.snapshot.snapshotHash ?? "N/A"}
+                  प्लेसमेंट स्नैपशॉट SHA-256: {st.snapshot.snapshotHash ?? "N/A"}
                 </div>
 
                 {st.distributions.length > 0 ? (
@@ -634,10 +614,10 @@ export function PlSettlementsView({
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-slate-200 text-slate-500">
                         <tr>
-                          <th className="py-2 pr-3 font-bold">Hierarchy User</th>
-                          <th className="py-2 px-3 font-bold">Assigned % (Snapshot)</th>
-                          <th className="py-2 px-3 font-bold">Retained %</th>
-                          <th className="py-2 pl-3 font-bold text-right">Amount (Coins)</th>
+                          <th className="py-2 pr-3 font-bold">पदानुक्रम उपयोगकर्ता</th>
+                          <th className="py-2 px-3 font-bold">आवंटित % (स्नैपशॉट)</th>
+                          <th className="py-2 px-3 font-bold">रखा गया % (Retained)</th>
+                          <th className="py-2 pl-3 font-bold text-right">राशि (Coins)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">

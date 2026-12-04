@@ -312,7 +312,7 @@ export function WalletViewClient({
                 className="bg-emerald-600 text-white hover:bg-emerald-700"
               >
                 <PlusCircle className="h-4 w-4" />
-                {isHi ? "कॉइन्स जोड़ें / Add Coins" : "Add Coins"}
+                कॉइन्स जोड़ें
               </Button>
             )}
             {actorRole !== "PLAYER" && (
@@ -321,7 +321,7 @@ export function WalletViewClient({
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-4 text-sm font-extrabold text-[#06122E] hover:brightness-95"
               >
                 <Coins className="h-4 w-4" />
-                {isHi ? "कॉइन्स भेजें / Allocate" : "Allocate Coins"}
+                कॉइन्स भेजें
               </Link>
             )}
           </div>
@@ -333,11 +333,7 @@ export function WalletViewClient({
         <Card>
           <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="w-full sm:max-w-md">
-              <Label htmlFor="wallet-user-select">
-                {isHi
-                  ? "खाता चुनें (अपना या Direct Child) / Select Account"
-                  : "Inspect Account (Self or Direct Child)"}
-              </Label>
+              <Label htmlFor="wallet-user-select">खाता चुनें (स्वयं या सीधा अधीनस्थ)</Label>
               <select
                 id="wallet-user-select"
                 value={selectedUserId}
@@ -349,7 +345,7 @@ export function WalletViewClient({
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-[#06122E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <option value={actorUserId}>
-                  My Account (@{initialWallet.user.username}) —{" "}
+                  मेरा खाता (@{initialWallet.user.username}) —{" "}
                   {formatCoinsWithUnit(initialWallet.availableBalance)}
                 </option>
                 {directChildren.map((child) => (
@@ -367,7 +363,7 @@ export function WalletViewClient({
               disabled={loading}
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              {isHi ? "रिफ्रेश / Refresh" : "Refresh"}
+              ताज़ा करें
             </Button>
           </CardContent>
         </Card>
@@ -381,8 +377,8 @@ export function WalletViewClient({
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
             <span className="flex flex-wrap items-center gap-1">
-              {isHi ? "वॉलेट में कॉइन्स जोड़े गए:" : "Coins added to wallet:"}{" "}
-              <CoinAmount value={supplyReceipt.amount} showUnit /> • Ref:{" "}
+              वॉलेट में कॉइन्स जोड़े गए:{" "}
+              <CoinAmount value={supplyReceipt.amount} showUnit /> • संदर्भ:{" "}
               <span className="font-mono font-bold">{supplyReceipt.transactionRef}</span>
             </span>
           </div>
@@ -390,7 +386,7 @@ export function WalletViewClient({
             href={`/transactions/${supplyReceipt.transactionId}`}
             className="font-bold text-emerald-800 underline"
           >
-            {isHi ? "विवरण देखें / View Details" : "View Transaction"} →
+            विवरण देखें →
           </Link>
         </div>
       )}
@@ -413,9 +409,7 @@ export function WalletViewClient({
           <span className="flex items-center gap-2">
             <CoinIcon className="h-5 w-5" />
             <span>
-              {isHi
-                ? "प्लेयर गेम वॉलेट: उपलब्ध कॉइन्स (Available Coins) व लॉक कॉइन्स (Exposure) अलग दिखते हैं — Session-wise एवं Bet-by-Bet खेल के लिए तैयार।"
-                : "Player Game Wallet: Available Coins & Exposure Locked remain clearly separated — ready for Session-wise & Bet-by-Bet play."}
+              खिलाड़ी गेम वॉलेट: उपलब्ध कॉइन्स व लॉक एक्सपोज़र अलग-अलग दिखाई देते हैं — सेशन एवं बेट-दर-बेट खेल के लिए तैयार।
             </span>
           </span>
         </div>
@@ -426,7 +420,7 @@ export function WalletViewClient({
         <Card className="col-span-2 border-t-4 border-t-amber-500 sm:col-span-1">
           <CardHeader className="pb-1">
             <CardTitle className="flex items-center justify-between text-xs font-bold text-slate-600">
-              <span>{isHi ? "उपलब्ध कॉइन्स / Available Coins" : "Available Coins"}</span>
+              <span>उपलब्ध कॉइन्स</span>
               <Wallet className="h-4 w-4 text-amber-600" />
             </CardTitle>
           </CardHeader>
@@ -439,7 +433,7 @@ export function WalletViewClient({
             </p>
             {wallet.user.role === "PLAYER" && (
               <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                Locked / Exposure: <CoinAmount value={wallet.exposureLocked} iconClassName="h-3.5 w-3.5" />
+                लॉक एक्सपोज़र: <CoinAmount value={wallet.exposureLocked} iconClassName="h-3.5 w-3.5" />
               </p>
             )}
           </CardContent>
@@ -449,16 +443,10 @@ export function WalletViewClient({
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
               {wallet.user.role === "MASTER_ADMIN"
-                ? isHi
-                  ? "सप्लाई / Supply + Opening"
-                  : "Supply & Opening"
+                ? "सप्लाई एवं ओपनिंग"
                 : wallet.user.role === "PLAYER"
-                  ? isHi
-                    ? "लॉक कॉइन्स / Exposure"
-                    : "Exposure Locked"
-                  : isHi
-                    ? "ओपनिंग / Opening Coins"
-                    : "Opening Coins"}
+                  ? "लॉक एक्सपोज़र"
+                  : "ओपनिंग कॉइन्स"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -480,7 +468,7 @@ export function WalletViewClient({
             </p>
             {wallet.user.role === "MASTER_ADMIN" && (
               <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
-                Manual Supply: <CoinAmount value={wallet.coinsSupplied ?? "0"} iconClassName="h-3.5 w-3.5" />
+                मैनुअल सप्लाई: <CoinAmount value={wallet.coinsSupplied ?? "0"} iconClassName="h-3.5 w-3.5" />
               </p>
             )}
           </CardContent>
@@ -488,9 +476,7 @@ export function WalletViewClient({
 
         <Card className="border-t-4 border-t-emerald-600">
           <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-bold text-slate-600">
-              Coins Received / प्राप्त
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">प्राप्त कॉइन्स</CardTitle>
           </CardHeader>
           <CardContent>
             <p
@@ -505,13 +491,7 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-orange-500">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              {wallet.user.role === "PLAYER"
-                ? isHi
-                  ? "उपयोग कॉइन्स / Coins Used"
-                  : "Coins Used"
-                : isHi
-                  ? "भेजे गए / Transferred"
-                  : "Coins Transferred"}
+              {wallet.user.role === "PLAYER" ? "उपयोग कॉइन्स" : "भेजे गए कॉइन्स"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -532,9 +512,7 @@ export function WalletViewClient({
 
         <Card className="border-t-4 border-t-emerald-500">
           <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-bold text-slate-600">
-              Total Coins Credited
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">कुल जमा कॉइन्स</CardTitle>
           </CardHeader>
           <CardContent>
             <p
@@ -548,9 +526,7 @@ export function WalletViewClient({
 
         <Card className="border-t-4 border-t-red-500">
           <CardHeader className="pb-1">
-            <CardTitle className="text-xs font-bold text-slate-600">
-              Total Coins Debited
-            </CardTitle>
+            <CardTitle className="text-xs font-bold text-slate-600">कुल नामे कॉइन्स</CardTitle>
           </CardHeader>
           <CardContent>
             <p
@@ -579,12 +555,10 @@ export function WalletViewClient({
           <div>
             <CardTitle className="flex items-center gap-2">
               <ScrollText className="h-5 w-5 text-[#0D47A1]" />
-              {isHi ? "वॉलेट ट्रांजैक्शन इतिहास / Transaction History" : "Wallet Transaction History"}
+              वॉलेट लेन-देन इतिहास
             </CardTitle>
             <CardDescription>
-              {isHi
-                ? "हर जमा (Credit) और नामे (Debit) की पूरी अपरिवर्तनीय सूची"
-                : "Immutable credit and debit movements backed by double-entry ledger lines"}
+              दोहरी प्रविष्टि खाता बही में दर्ज सभी अपरिवर्तनीय जमा और नामे लेन-देन
             </CardDescription>
           </div>
           <CricketWicketsSvg className="hidden h-8 w-8 sm:block" />
@@ -593,7 +567,7 @@ export function WalletViewClient({
           {/* Touch-Friendly Filter Bar */}
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <Label htmlFor="filter-direction">{isHi ? "दिशा / Type" : "Direction"}</Label>
+              <Label htmlFor="filter-direction">दिशा</Label>
               <select
                 id="filter-direction"
                 value={direction}
@@ -604,14 +578,14 @@ export function WalletViewClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">{isHi ? "सभी / All" : "All"}</option>
-                <option value="CREDIT">{isHi ? "Credit (जमा)" : "Credit"}</option>
-                <option value="DEBIT">{isHi ? "Debit (नामे)" : "Debit"}</option>
+                <option value="">सभी</option>
+                <option value="CREDIT">जमा (Credit)</option>
+                <option value="DEBIT">नामे (Debit)</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="filter-category">{isHi ? "श्रेणी / Category" : "Category"}</Label>
+              <Label htmlFor="filter-category">श्रेणी</Label>
               <select
                 id="filter-category"
                 value={category}
@@ -622,19 +596,19 @@ export function WalletViewClient({
                 }}
                 className="flex min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">{isHi ? "सभी / All" : "All Categories"}</option>
-                <option value="OPENING_BALANCE">Opening Balance</option>
-                <option value="COIN_SUPPLY">Coin Supply</option>
-                <option value="COIN_ALLOCATION">Coin Allocation</option>
-                <option value="COIN_RECLAIM">Coin Reclaim</option>
-                <option value="BET_PLACEMENT">Bet Placement</option>
-                <option value="BET_SETTLEMENT">Bet Settlement</option>
-                <option value="REVERSAL">Reversal</option>
+                <option value="">सभी श्रेणियाँ</option>
+                <option value="OPENING_BALANCE">ओपनिंग बैलेंस</option>
+                <option value="COIN_SUPPLY">कॉइन सप्लाई</option>
+                <option value="COIN_ALLOCATION">कॉइन आवंटन</option>
+                <option value="COIN_RECLAIM">कॉइन वापसी</option>
+                <option value="BET_PLACEMENT">बेट प्लेसमेंट</option>
+                <option value="BET_SETTLEMENT">बेट सेटलमेंट</option>
+                <option value="REVERSAL">रिवर्सल</option>
               </select>
             </div>
 
             <div>
-              <Label htmlFor="filter-from">{isHi ? "से / From" : "From Date"}</Label>
+              <Label htmlFor="filter-from">प्रारंभ तिथि</Label>
               <Input
                 id="filter-from"
                 type="date"
@@ -644,7 +618,7 @@ export function WalletViewClient({
             </div>
 
             <div>
-              <Label htmlFor="filter-to">{isHi ? "तक / To" : "To Date"}</Label>
+              <Label htmlFor="filter-to">अंतिम तिथि</Label>
               <Input
                 id="filter-to"
                 type="date"
@@ -775,15 +749,15 @@ export function WalletViewClient({
               {/* Desktop Table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                     <tr>
-                      <th className="px-3 py-3 font-bold">Ref / Date</th>
-                      <th className="px-3 py-3 font-bold">Category</th>
-                      <th className="px-3 py-3 font-bold">Counterparty / Notes</th>
-                      <th className="px-3 py-3 font-bold">Type</th>
-                      <th className="px-3 py-3 text-right font-bold">Amount</th>
-                      <th className="px-3 py-3 text-right font-bold">Balance After</th>
-                      <th className="px-3 py-3 text-right font-bold">Action</th>
+                      <th className="px-3 py-3 font-bold">संदर्भ / तिथि</th>
+                      <th className="px-3 py-3 font-bold">श्रेणी</th>
+                      <th className="px-3 py-3 font-bold">विपरीत पक्ष / विवरण</th>
+                      <th className="px-3 py-3 font-bold">प्रकार</th>
+                      <th className="px-3 py-3 text-right font-bold">राशि</th>
+                      <th className="px-3 py-3 text-right font-bold">लेन-देन के बाद शेष</th>
+                      <th className="px-3 py-3 text-right font-bold">कार्रवाई</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -825,7 +799,7 @@ export function WalletViewClient({
                           </td>
                           <td className="px-3 py-3">
                             <Badge variant={isCredit ? "success" : "danger"}>
-                              {isCredit ? "Credit / जमा" : "Debit / नामे"}
+                              {isCredit ? "जमा" : "नामे"}
                             </Badge>
                           </td>
                           <td
@@ -898,7 +872,7 @@ export function WalletViewClient({
                 {isHi ? "कॉइन सप्लाई इतिहास / Coin Supply History" : "Master Admin Coin Supply History"}
               </CardTitle>
               <CardDescription className="flex items-center gap-1">
-                Active Net Supplied: <CoinAmount value={supplyData.totalActiveSupplied} showUnit iconClassName="h-3.5 w-3.5" />
+                सक्रिय शुद्ध आपूर्ति: <CoinAmount value={supplyData.totalActiveSupplied} showUnit iconClassName="h-3.5 w-3.5" />
               </CardDescription>
             </div>
             <Button
@@ -908,7 +882,7 @@ export function WalletViewClient({
               onClick={() => void refreshSupplyHistory(1)}
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh
+              ताज़ा करें
             </Button>
           </CardHeader>
           <CardContent>
@@ -981,12 +955,8 @@ export function WalletViewClient({
                 <PlusCircle className="h-5 w-5 text-emerald-600" />
               )}
               {supplyStep === "CONFIRM"
-                ? isHi
-                  ? "कॉइन सप्लाई की पुष्टि करें / Confirm Add Coins"
-                  : "Confirm Coin Supply"
-                : isHi
-                  ? "वॉलेट में कॉइन्स जोड़ें / Add Coins"
-                  : "Add Coins to Wallet"}
+                ? "कॉइन सप्लाई की पुष्टि करें"
+                : "वॉलेट में कॉइन्स जोड़ें"}
             </h2>
 
             {supplyError && (
@@ -999,21 +969,19 @@ export function WalletViewClient({
               <form onSubmit={handleReviewSupply} className="mt-4 space-y-4">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                   <div className="flex justify-between font-bold text-slate-600">
-                    <span>Current Available Coins</span>
+                    <span>वर्तमान उपलब्ध कॉइन्स</span>
                     <CoinAmount value={initialWallet.availableBalance} showUnit className="text-[#06122E]" />
                   </div>
                 </div>
 
                 <div>
-                  <Label htmlFor="supply-amount-input">
-                    {isHi ? "राशि (कॉइन्स) / Coin Amount" : "Coin Amount (Coins)"}
-                  </Label>
+                  <Label htmlFor="supply-amount-input">राशि (Coins)</Label>
                   <Input
                     id="supply-amount-input"
                     type="text"
                     inputMode="decimal"
                     required
-                    placeholder="e.g. 50000"
+                    placeholder="उदा. 50000"
                     value={supplyAmount}
                     onChange={(e) => setSupplyAmount(e.target.value)}
                   />
@@ -1032,14 +1000,12 @@ export function WalletViewClient({
                 </div>
 
                 <div>
-                  <Label htmlFor="supply-reason-input">
-                    {isHi ? "कारण / नोट (वैकल्पिक)" : "Reason / Note (Optional)"}
-                  </Label>
+                  <Label htmlFor="supply-reason-input">कारण / नोट (वैकल्पिक)</Label>
                   <Input
                     id="supply-reason-input"
                     type="text"
                     maxLength={500}
-                    placeholder="e.g. Tournament liquidity top-up"
+                    placeholder="उदा. टूर्नामेंट लिक्विडिटी टॉप-अप"
                     value={supplyReason}
                     onChange={(e) => setSupplyReason(e.target.value)}
                   />
