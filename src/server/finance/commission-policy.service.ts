@@ -22,9 +22,10 @@ export const COMMISSION_POLICY_METADATA = {
   snapshotPolicy: "OPTION_A_BET_PLACEMENT_SNAPSHOT" as const,
   matchBasis: "SETTLED_NET_LOSS" as const,
   sessionBasis: "SETTLED_STAKE" as const,
+  casinoBasis: "SETTLED_TURNOVER_STAKE" as const,
   ledgerCounterparty: "PAIRWISE_PARENT_DEBIT_TO_CHILD_CREDIT" as const,
   playerCommissionSupported: false,
-  note: "Match Commission applies only to losing Match Bets (basis: Player Net Loss). Session Commission applies to all settled Session Bets (basis: Stake). Both use differential cumulative downline pools and Bet Placement snapshots.",
+  note: "Match Commission applies only to losing Match Bets (basis: Player Net Loss). Session & Casino Commissions apply to all settled bets (basis: Stake/Turnover), with per-category Casino overrides. All three use differential cumulative downline pools and Bet Placement snapshots.",
 };
 
 export function parseCommissionPercentage(value: unknown, label = "कमीशन"): Decimal {
@@ -81,23 +82,24 @@ async function resolveActorCommissionCaps(
   tx: Prisma.TransactionClient | typeof prisma,
   actorUserId: string,
   actorRole: UserRole
-): Promise<{ matchCommPct: Decimal; sessionCommPct: Decimal }> {
+): Promise<{ matchCommPct: Decimal; sessionCommPct: Decimal; casinoCommPct: Decimal }> {
   if (actorRole === "MASTER_ADMIN") {
-    return { matchCommPct: HUNDRED_PCT, sessionCommPct: HUNDRED_PCT };
+    return { matchCommPct: HUNDRED_PCT, sessionCommPct: HUNDRED_PCT, casinoCommPct: HUNDRED_PCT };
   }
   if (actorRole === "PLAYER") {
-    return { matchCommPct: ZERO_DECIMAL, sessionCommPct: ZERO_DECIMAL };
+    return { matchCommPct: ZERO_DECIMAL, sessionCommPct: ZERO_DECIMAL, casinoCommPct: ZERO_DECIMAL };
   }
 
   const ent = await tx.userEntitlement.findFirst({
     where: { userId: actorUserId, effectiveTo: null },
     orderBy: [{ effectiveFrom: "desc" }],
-    select: { matchCommPct: true, sessionCommPct: true },
+    select: { matchCommPct: true, sessionCommPct: true, casinoCommPct: true },
   });
 
   return {
     matchCommPct: toMoneyDecimal(ent?.matchCommPct),
     sessionCommPct: toMoneyDecimal(ent?.sessionCommPct),
+    casinoCommPct: toMoneyDecimal(ent?.casinoCommPct),
   };
 }
 
@@ -112,6 +114,9 @@ async function resolveDirectChildrenCommissionPool(
   sessionTotalAll: Decimal;
   sessionTotalExcludingTarget: Decimal;
   targetCurrentSessionPct: Decimal;
+  casinoTotalAll: Decimal;
+  casinoTotalExcludingTarget: Decimal;
+  targetCurrentCasinoPct: Decimal;
   activeChildCount: number;
 }> {
   const children = await tx.user.findMany({
@@ -123,7 +128,7 @@ async function resolveDirectChildrenCommissionPool(
         where: { effectiveTo: null },
         orderBy: [{ effectiveFrom: "desc" }],
         take: 1,
-        select: { matchCommPct: true, sessionCommPct: true },
+        select: { matchCommPct: true, sessionCommPct: true, casinoCommPct: true },
       },
     },
   });
@@ -136,6 +141,10 @@ async function resolveDirectChildrenCommissionPool(
   let sessionTotalExcludingTarget = ZERO_DECIMAL;
   let targetCurrentSessionPct = ZERO_DECIMAL;
 
+  let casinoTotalAll = ZERO_DECIMAL;
+  let casinoTotalExcludingTarget = ZERO_DECIMAL;
+  let targetCurrentCasinoPct = ZERO_DECIMAL;
+
   let activeChildCount = 0;
 
   for (const child of children) {
@@ -144,16 +153,20 @@ async function resolveDirectChildrenCommissionPool(
 
     const mPct = toMoneyDecimal(child.entitlements[0]?.matchCommPct);
     const sPct = toMoneyDecimal(child.entitlements[0]?.sessionCommPct);
+    const cPct = toMoneyDecimal(child.entitlements[0]?.casinoCommPct);
 
     matchTotalAll = matchTotalAll.plus(mPct);
     sessionTotalAll = sessionTotalAll.plus(sPct);
+    casinoTotalAll = casinoTotalAll.plus(cPct);
 
     if (excludeChildId && child.id === excludeChildId) {
       targetCurrentMatchPct = mPct;
       targetCurrentSessionPct = sPct;
+      targetCurrentCasinoPct = cPct;
     } else {
       matchTotalExcludingTarget = matchTotalExcludingTarget.plus(mPct);
       sessionTotalExcludingTarget = sessionTotalExcludingTarget.plus(sPct);
+      casinoTotalExcludingTarget = casinoTotalExcludingTarget.plus(cPct);
     }
   }
 
@@ -164,6 +177,9 @@ async function resolveDirectChildrenCommissionPool(
     sessionTotalAll: sessionTotalAll.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
     sessionTotalExcludingTarget: sessionTotalExcludingTarget.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
     targetCurrentSessionPct: targetCurrentSessionPct.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
+    casinoTotalAll: casinoTotalAll.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
+    casinoTotalExcludingTarget: casinoTotalExcludingTarget.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
+    targetCurrentCasinoPct: targetCurrentCasinoPct.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN),
     activeChildCount,
   };
 }
@@ -195,6 +211,18 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
           id: true,
           matchCommPct: true,
           sessionCommPct: true,
+          casinoCommPct: true,
+          effectiveFrom: true,
+        },
+      },
+      casinoCategoryConfigs: {
+        where: { effectiveTo: null },
+        orderBy: [{ gameCategory: "asc" }],
+        select: {
+          id: true,
+          gameCategory: true,
+          providerCode: true,
+          casinoCommPct: true,
           effectiveFrom: true,
         },
       },
@@ -206,7 +234,7 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
             where: { effectiveTo: null },
             orderBy: [{ effectiveFrom: "desc" }],
             take: 1,
-            select: { matchCommPct: true, sessionCommPct: true },
+            select: { matchCommPct: true, sessionCommPct: true, casinoCommPct: true },
           },
         },
       },
@@ -215,23 +243,28 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
 
   let matchAllocated = ZERO_DECIMAL;
   let sessionAllocated = ZERO_DECIMAL;
+  let casinoAllocated = ZERO_DECIMAL;
 
   const formattedChildren = directChildren.map((child) => {
     const isPlayer = child.role === "PLAYER";
     const ent = child.entitlements[0];
     const matchPct = isPlayer ? ZERO_DECIMAL : toMoneyDecimal(ent?.matchCommPct);
     const sessionPct = isPlayer ? ZERO_DECIMAL : toMoneyDecimal(ent?.sessionCommPct);
+    const casinoPct = isPlayer ? ZERO_DECIMAL : toMoneyDecimal(ent?.casinoCommPct);
 
     if (!isPlayer) {
       matchAllocated = matchAllocated.plus(matchPct);
       sessionAllocated = sessionAllocated.plus(sessionPct);
+      casinoAllocated = casinoAllocated.plus(casinoPct);
     }
 
     let downlineMatchSum = ZERO_DECIMAL;
     let downlineSessionSum = ZERO_DECIMAL;
+    let downlineCasinoSum = ZERO_DECIMAL;
     for (const gc of child.children) {
       downlineMatchSum = downlineMatchSum.plus(toMoneyDecimal(gc.entitlements[0]?.matchCommPct));
       downlineSessionSum = downlineSessionSum.plus(toMoneyDecimal(gc.entitlements[0]?.sessionCommPct));
+      downlineCasinoSum = downlineCasinoSum.plus(toMoneyDecimal(gc.entitlements[0]?.casinoCommPct));
     }
 
     return {
@@ -242,8 +275,19 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
       status: child.status,
       matchCommPct: formatMoney(matchPct, 4),
       sessionCommPct: formatMoney(sessionPct, 4),
+      casinoCommPct: formatMoney(casinoPct, 4),
       downlineMatchAllocatedPct: formatMoney(downlineMatchSum, 4),
       downlineSessionAllocatedPct: formatMoney(downlineSessionSum, 4),
+      downlineCasinoAllocatedPct: formatMoney(downlineCasinoSum, 4),
+      casinoCategoryConfigs: isPlayer
+        ? []
+        : child.casinoCategoryConfigs.map((cfg) => ({
+            id: cfg.id,
+            gameCategory: cfg.gameCategory,
+            providerCode: cfg.providerCode,
+            casinoCommPct: formatMoney(toMoneyDecimal(cfg.casinoCommPct), 4),
+            effectiveFrom: cfg.effectiveFrom.toISOString(),
+          })),
       canEdit: canConfigureDownlineCommission(actor.role) && !isPlayer,
       effectiveFrom: ent?.effectiveFrom.toISOString() ?? null,
     };
@@ -251,6 +295,7 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
 
   const matchRemaining = actorCaps.matchCommPct.minus(matchAllocated);
   const sessionRemaining = actorCaps.sessionCommPct.minus(sessionAllocated);
+  const casinoRemaining = actorCaps.casinoCommPct.minus(casinoAllocated);
 
   const recentAuditLogs = await prisma.auditLog.findMany({
     where: {
@@ -282,10 +327,13 @@ export async function getCommissionPolicyOverviewForActor(actor: AuthenticatedAc
       canConfigureDownline: canConfigureDownlineCommission(actor.role),
       matchCommCapPct: formatMoney(actorCaps.matchCommPct, 4),
       sessionCommCapPct: formatMoney(actorCaps.sessionCommPct, 4),
+      casinoCommCapPct: formatMoney(actorCaps.casinoCommPct, 4),
       matchAllocatedPct: formatMoney(matchAllocated, 4),
       matchRemainingPct: formatMoney(matchRemaining.lt(0) ? ZERO_DECIMAL : matchRemaining, 4),
       sessionAllocatedPct: formatMoney(sessionAllocated, 4),
       sessionRemainingPct: formatMoney(sessionRemaining.lt(0) ? ZERO_DECIMAL : sessionRemaining, 4),
+      casinoAllocatedPct: formatMoney(casinoAllocated, 4),
+      casinoRemainingPct: formatMoney(casinoRemaining.lt(0) ? ZERO_DECIMAL : casinoRemaining, 4),
     },
     directChildren: formattedChildren,
     recentAuditLogs: recentAuditLogs.map((log) => ({
@@ -381,7 +429,7 @@ export async function getUserCommissionPolicyDetailsForActor(
 export async function updateDirectChildCommissionPolicy(
   actor: AuthenticatedActor,
   targetUserId: string,
-  input: { matchCommPct?: unknown; sessionCommPct?: unknown; reason?: string | null },
+  input: { matchCommPct?: unknown; sessionCommPct?: unknown; casinoCommPct?: unknown; reason?: string | null },
   meta: RequestMeta
 ) {
   if (!canConfigureDownlineCommission(actor.role)) {
@@ -401,10 +449,14 @@ export async function updateDirectChildCommissionPolicy(
       "SELF_COMMISSION_EDIT_FORBIDDEN"
     );
   }
-  if (input.matchCommPct === undefined && input.sessionCommPct === undefined) {
+  if (
+    input.matchCommPct === undefined &&
+    input.sessionCommPct === undefined &&
+    input.casinoCommPct === undefined
+  ) {
     throw new FinanceValidationError(
-      "At least one of matchCommPct or sessionCommPct must be provided.",
-      "मैच कमीशन या सेशन कमीशन में से कम से कम एक मान आवश्यक है।"
+      "At least one of matchCommPct, sessionCommPct, or casinoCommPct must be provided.",
+      "मैच, सेशन या कैसीनो कमीशन में से कम से कम एक मान आवश्यक है।"
     );
   }
 
@@ -415,6 +467,10 @@ export async function updateDirectChildCommissionPolicy(
   const parsedSessionPct =
     input.sessionCommPct !== undefined
       ? parseCommissionPercentage(input.sessionCommPct, "सेशन कमीशन")
+      : null;
+  const parsedCasinoPct =
+    input.casinoCommPct !== undefined
+      ? parseCommissionPercentage(input.casinoCommPct, "कैसीनो कमीशन")
       : null;
   const reason = input.reason?.trim() ? input.reason.trim().slice(0, 300) : null;
   const expectedChildRole = DIRECT_CHILD_ROLE[actor.role];
@@ -477,6 +533,7 @@ export async function updateDirectChildCommissionPolicy(
 
     const newMatchPct = parsedMatchPct ?? actorPool.targetCurrentMatchPct;
     const newSessionPct = parsedSessionPct ?? actorPool.targetCurrentSessionPct;
+    const newCasinoPct = parsedCasinoPct ?? actorPool.targetCurrentCasinoPct;
 
     if (parsedMatchPct !== null) {
       const newMatchAggregate = actorPool.matchTotalExcludingTarget.plus(newMatchPct);
@@ -538,6 +595,36 @@ export async function updateDirectChildCommissionPolicy(
       }
     }
 
+    if (parsedCasinoPct !== null) {
+      const newCasinoAggregate = actorPool.casinoTotalExcludingTarget.plus(newCasinoPct);
+      const isDownwardRemediation =
+        actorPool.casinoTotalAll.gt(actorCaps.casinoCommPct) &&
+        newCasinoPct.lt(actorPool.targetCurrentCasinoPct);
+
+      if (
+        newCasinoPct.gt(actorCaps.casinoCommPct) ||
+        (newCasinoAggregate.gt(actorCaps.casinoCommPct) && !isDownwardRemediation)
+      ) {
+        const available = actorCaps.casinoCommPct.minus(actorPool.casinoTotalExcludingTarget);
+        const maxAvailable = available.lt(0) ? ZERO_DECIMAL : available;
+        throw new FinanceError(
+          422,
+          "COMMISSION_CAP_EXCEEDED",
+          `Casino Commission ${newCasinoPct.toFixed(2)}% exceeds remaining pool capacity (max available: ${maxAvailable.toFixed(2)}%).`,
+          `@${targetUser.username} को ${newCasinoPct.toFixed(2)}% कैसीनो कमीशन नहीं दिया जा सकता। अधिकतम उपलब्ध क्षमता: ${maxAvailable.toFixed(2)}%।`
+        );
+      }
+
+      if (newCasinoPct.lt(downlinePool.casinoTotalAll)) {
+        throw new FinanceError(
+          422,
+          "COMMISSION_DOWNLINE_EXCEEDS_NEW_CAP",
+          `Cannot reduce Casino Commission to ${newCasinoPct.toFixed(2)}% because downline children hold ${downlinePool.casinoTotalAll.toFixed(2)}%.`,
+          `कैसीनो कमीशन ${newCasinoPct.toFixed(2)}% तक कम नहीं किया जा सकता क्योंकि डाउनलाइन के पास ${downlinePool.casinoTotalAll.toFixed(2)}% आवंटित है।`
+        );
+      }
+    }
+
     const currentEntitlement = await tx.userEntitlement.findFirst({
       where: { userId: targetUser.id, effectiveTo: null },
       orderBy: [{ effectiveFrom: "desc" }],
@@ -557,7 +644,7 @@ export async function updateDirectChildCommissionPolicy(
         plSharePct: currentEntitlement?.plSharePct ?? "0.0000",
         matchCommPct: newMatchPct.toFixed(4),
         sessionCommPct: newSessionPct.toFixed(4),
-        casinoCommPct: currentEntitlement?.casinoCommPct ?? "0.0000",
+        casinoCommPct: newCasinoPct.toFixed(4),
         effectiveFrom: now,
         effectiveTo: null,
         configuredBy: actorUser.id,
@@ -576,6 +663,7 @@ export async function updateDirectChildCommissionPolicy(
         targetRole: targetUser.role,
         matchCommPct: actorPool.targetCurrentMatchPct.toFixed(4),
         sessionCommPct: actorPool.targetCurrentSessionPct.toFixed(4),
+        casinoCommPct: actorPool.targetCurrentCasinoPct.toFixed(4),
       },
       afterState: {
         targetUserId: targetUser.id,
@@ -583,6 +671,7 @@ export async function updateDirectChildCommissionPolicy(
         targetRole: targetUser.role,
         matchCommPct: newMatchPct.toFixed(4),
         sessionCommPct: newSessionPct.toFixed(4),
+        casinoCommPct: newCasinoPct.toFixed(4),
         reason,
       },
       ipAddress: meta.ipAddress,
@@ -600,7 +689,224 @@ export async function updateDirectChildCommissionPolicy(
       },
       matchCommPct: formatMoney(newMatchPct, 4),
       sessionCommPct: formatMoney(newSessionPct, 4),
+      casinoCommPct: formatMoney(newCasinoPct, 4),
       effectiveFrom: createdEntitlement.effectiveFrom.toISOString(),
+    };
+  });
+}
+
+/**
+ * Configures a category/provider-specific Casino Commission % for a direct child,
+ * enforcing cumulative downline pool caps for that category.
+ */
+export async function updateDirectChildCasinoCategoryPolicy(
+  actor: AuthenticatedActor,
+  targetUserId: string,
+  input: {
+    gameCategory: string;
+    providerCode?: string;
+    casinoCommPct: unknown;
+    reason?: string | null;
+  },
+  meta: RequestMeta
+) {
+  if (!canConfigureDownlineCommission(actor.role)) {
+    throw new FinanceForbiddenError(
+      `Role ${actor.role} cannot configure downline Casino category policies.`,
+      `${actor.role} रोल कैसीनो श्रेणी कमीशन प्रतिशत नहीं बदल सकता।`,
+      "COMMISSION_CONFIG_FORBIDDEN"
+    );
+  }
+  if (!UUID_REGEX.test(targetUserId)) {
+    throw new FinanceValidationError("Valid target userId UUID is required.", "मान्य यूज़र आईडी आवश्यक है।");
+  }
+  if (targetUserId === actor.userId) {
+    throw new FinanceForbiddenError(
+      "You cannot modify your own Casino category commission.",
+      "आप स्वयं का कैसीनो श्रेणी कमीशन नहीं बदल सकते।",
+      "SELF_COMMISSION_EDIT_FORBIDDEN"
+    );
+  }
+
+  const gameCategory = input.gameCategory.trim().toUpperCase().slice(0, 64);
+  if (!gameCategory) {
+    throw new FinanceValidationError("gameCategory is required.", "कैसीनो गेम श्रेणी आवश्यक है।");
+  }
+  const providerCode = (input.providerCode?.trim() || "DEFAULT").toUpperCase().slice(0, 64);
+  const newPct = parseCommissionPercentage(input.casinoCommPct, "कैसीनो श्रेणी कमीशन");
+  const reason = input.reason?.trim() ? input.reason.trim().slice(0, 300) : null;
+  const expectedChildRole = DIRECT_CHILD_ROLE[actor.role];
+
+  return prisma.$transaction(async (tx) => {
+    const lockIds = [actor.userId, targetUserId].sort();
+    for (const id of lockIds) {
+      await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${id}::uuid FOR UPDATE`;
+    }
+
+    const [actorUser, targetUser] = await Promise.all([
+      tx.user.findUnique({
+        where: { id: actor.userId },
+        select: { id: true, username: true, role: true, status: true, isArchived: true },
+      }),
+      tx.user.findUnique({
+        where: { id: targetUserId },
+        select: { id: true, username: true, fullName: true, role: true, parentId: true, isArchived: true },
+      }),
+    ]);
+
+    if (!actorUser || actorUser.isArchived) {
+      throw new FinanceNotFoundError("Actor account not found.", "यूज़र नहीं मिला।");
+    }
+    if (!targetUser || targetUser.isArchived) {
+      throw new FinanceNotFoundError("Target user not found.", "लक्ष्य यूज़र नहीं मिला।", "USER_NOT_FOUND");
+    }
+    if (targetUser.role === "PLAYER") {
+      throw new FinanceForbiddenError(
+        "Player accounts have fixed 0% Casino commission.",
+        "प्लेयर अकाउंट का कैसीनो कमीशन 0% पर स्थिर रहता है।",
+        "COMMISSION_PLAYER_FORBIDDEN"
+      );
+    }
+    if (targetUser.parentId !== actorUser.id || targetUser.role !== expectedChildRole) {
+      throw new FinanceForbiddenError(
+        "Casino category policies can only be configured for direct child accounts.",
+        "कैसीनो श्रेणी नीति केवल डायरेक्ट चाइल्ड के लिए सेट की जा सकती है।",
+        "NOT_DIRECT_CHILD"
+      );
+    }
+    if (actorUser.status !== "ACTIVE") {
+      throw new AccountStatusError(
+        "Your account must be ACTIVE to update Casino category policies.",
+        "कैसीनो श्रेणी नीति अपडेट करने के लिए आपका अकाउंट ACTIVE होना चाहिए।"
+      );
+    }
+
+    // Resolve actor effective cap for this gameCategory (category config -> default casinoCommPct -> 100 for MASTER_ADMIN)
+    let actorCap = HUNDRED_PCT;
+    if (actorUser.role !== "MASTER_ADMIN") {
+      const actorCatCfg = await tx.casinoGameCategoryConfig.findFirst({
+        where: { userId: actorUser.id, gameCategory, effectiveTo: null },
+        orderBy: [{ effectiveFrom: "desc" }],
+      });
+      if (actorCatCfg) {
+        actorCap = toMoneyDecimal(actorCatCfg.casinoCommPct);
+      } else {
+        const actorCaps = await resolveActorCommissionCaps(tx, actorUser.id, actorUser.role);
+        actorCap = actorCaps.casinoCommPct;
+      }
+    }
+
+    const resolveEffectiveCategoryPct = async (uid: string): Promise<Decimal> => {
+      const cfg = await tx.casinoGameCategoryConfig.findFirst({
+        where: { userId: uid, gameCategory, effectiveTo: null },
+        orderBy: [{ effectiveFrom: "desc" }],
+      });
+      if (cfg) return toMoneyDecimal(cfg.casinoCommPct);
+      const ent = await tx.userEntitlement.findFirst({
+        where: { userId: uid, effectiveTo: null },
+        orderBy: [{ effectiveFrom: "desc" }],
+        select: { casinoCommPct: true },
+      });
+      return toMoneyDecimal(ent?.casinoCommPct);
+    };
+
+    const actorChildren = await tx.user.findMany({
+      where: { parentId: actorUser.id, isArchived: false, role: { not: "PLAYER" } },
+      select: { id: true },
+    });
+    let otherChildrenSum = ZERO_DECIMAL;
+    let previousPct = ZERO_DECIMAL;
+    for (const c of actorChildren) {
+      const p = await resolveEffectiveCategoryPct(c.id);
+      if (c.id === targetUser.id) {
+        previousPct = p;
+      } else {
+        otherChildrenSum = otherChildrenSum.plus(p);
+      }
+    }
+
+    const newAggregate = otherChildrenSum.plus(newPct);
+    if (newPct.gt(actorCap) || newAggregate.gt(actorCap)) {
+      const available = actorCap.minus(otherChildrenSum);
+      const maxAvailable = available.lt(0) ? ZERO_DECIMAL : available;
+      throw new FinanceError(
+        422,
+        "COMMISSION_CAP_EXCEEDED",
+        `Casino category (${gameCategory}) ${newPct.toFixed(2)}% exceeds remaining pool capacity (max available: ${maxAvailable.toFixed(2)}%).`,
+        `@${targetUser.username} को ${gameCategory} श्रेणी में ${newPct.toFixed(2)}% नहीं दिया जा सकता। अधिकतम उपलब्ध क्षमता: ${maxAvailable.toFixed(2)}%।`
+      );
+    }
+
+    const targetChildren = await tx.user.findMany({
+      where: { parentId: targetUser.id, isArchived: false, role: { not: "PLAYER" } },
+      select: { id: true },
+    });
+    let downlineSum = ZERO_DECIMAL;
+    for (const gc of targetChildren) {
+      downlineSum = downlineSum.plus(await resolveEffectiveCategoryPct(gc.id));
+    }
+    if (newPct.lt(downlineSum)) {
+      throw new FinanceError(
+        422,
+        "COMMISSION_DOWNLINE_EXCEEDS_NEW_CAP",
+        `Cannot reduce ${gameCategory} Casino commission to ${newPct.toFixed(2)}% because downline children hold ${downlineSum.toFixed(2)}%.`,
+        `${gameCategory} कैसीनो कमीशन ${newPct.toFixed(2)}% तक कम नहीं किया जा सकता क्योंकि डाउनलाइन के पास ${downlineSum.toFixed(2)}% आवंटित है।`
+      );
+    }
+
+    const now = new Date();
+    await tx.casinoGameCategoryConfig.updateMany({
+      where: { userId: targetUser.id, gameCategory, effectiveTo: null },
+      data: { effectiveTo: now },
+    });
+
+    const created = await tx.casinoGameCategoryConfig.create({
+      data: {
+        userId: targetUser.id,
+        gameCategory,
+        providerCode,
+        casinoCommPct: newPct.toFixed(4),
+        effectiveFrom: now,
+        effectiveTo: null,
+        configuredBy: actorUser.id,
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorUserId: actorUser.id,
+      actorRole: actorUser.role,
+      action: "CASINO_CATEGORY_POLICY_UPDATED",
+      targetType: "CASINO_GAME_CATEGORY_CONFIG",
+      targetId: targetUser.id,
+      beforeState: {
+        targetUserId: targetUser.id,
+        gameCategory,
+        casinoCommPct: previousPct.toFixed(4),
+      },
+      afterState: {
+        targetUserId: targetUser.id,
+        gameCategory,
+        providerCode,
+        casinoCommPct: newPct.toFixed(4),
+        reason,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      requestId: meta.requestId,
+    });
+
+    return {
+      configId: created.id,
+      targetUser: {
+        id: targetUser.id,
+        username: targetUser.username,
+        fullName: targetUser.fullName,
+        role: targetUser.role,
+      },
+      gameCategory,
+      providerCode,
+      casinoCommPct: formatMoney(newPct, 4),
+      effectiveFrom: created.effectiveFrom.toISOString(),
     };
   });
 }

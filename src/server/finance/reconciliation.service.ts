@@ -194,6 +194,7 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         plNet: true,
         matchCommNet: true,
         sessionCommNet: true,
+        casinoCommNet: true,
       },
     }),
     prisma.pLSettlement.findMany({
@@ -215,7 +216,7 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE 0 END), 0) AS credits,
         COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END), 0) AS debits
       FROM ledger_entries
-      WHERE bucket IN ('MATCH_COMM', 'SESSION_COMM')
+      WHERE bucket IN ('MATCH_COMM', 'SESSION_COMM', 'CASINO_COMM')
       GROUP BY bucket
     `,
     prisma.commissionSettlement.findMany({
@@ -239,8 +240,8 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS expected_net
       FROM ledger_entries
       WHERE account_scope = 'USER'
-        AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
-        AND category IN ('MATCH_COMMISSION', 'SESSION_COMMISSION')
+        AND bucket IN ('MATCH_COMM', 'SESSION_COMM', 'CASINO_COMM')
+        AND category IN ('MATCH_COMMISSION', 'SESSION_COMMISSION', 'CASINO_COMMISSION')
         AND direction = 'DEBIT'
         AND counterparty_user_id IS NOT NULL
       GROUP BY account_user_id, counterparty_user_id, bucket
@@ -252,7 +253,7 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         COALESCE(SUM(amount), 0) AS expected_net
       FROM ledger_entries
       WHERE account_scope = 'USER'
-        AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
+        AND bucket IN ('MATCH_COMM', 'SESSION_COMM', 'CASINO_COMM')
         AND category = 'REVERSAL'
         AND direction = 'CREDIT'
         AND counterparty_user_id IS NOT NULL
@@ -509,11 +510,13 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     }
   }
 
-  // 6. Phase 6 Match & Session Commission conservation & pairwise parity
+  // 6. Phase 6 & Phase 7 Match, Session & Casino Commission conservation & pairwise parity
   let matchCommCredits = ZERO_DECIMAL;
   let matchCommDebits = ZERO_DECIMAL;
   let sessionCommCredits = ZERO_DECIMAL;
   let sessionCommDebits = ZERO_DECIMAL;
+  let casinoCommCredits = ZERO_DECIMAL;
+  let casinoCommDebits = ZERO_DECIMAL;
 
   for (const row of commConservationRows) {
     if (row.bucket === "MATCH_COMM") {
@@ -522,6 +525,9 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     } else if (row.bucket === "SESSION_COMM") {
       sessionCommCredits = toMoneyDecimal(row.credits);
       sessionCommDebits = toMoneyDecimal(row.debits);
+    } else if (row.bucket === "CASINO_COMM") {
+      casinoCommCredits = toMoneyDecimal(row.credits);
+      casinoCommDebits = toMoneyDecimal(row.debits);
     }
   }
 
@@ -545,8 +551,18 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     });
   }
 
+  if (!casinoCommCredits.eq(casinoCommDebits)) {
+    discrepancies.push({
+      type: "COMMISSION_CONSERVATION_MISMATCH",
+      entityId: "CASINO_COMM_LEDGER_BUCKET",
+      details: "Global CASINO_COMM bucket DEBIT and CREDIT totals do not balance.",
+      expected: casinoCommCredits.toFixed(4),
+      actual: casinoCommDebits.toFixed(4),
+    });
+  }
+
   for (const user of usersWithAccounts) {
-    for (const commBucket of ["MATCH_COMM", "SESSION_COMM"] as const) {
+    for (const commBucket of ["MATCH_COMM", "SESSION_COMM", "CASINO_COMM"] as const) {
       const key = `${user.id}:${commBucket}`;
       const net = netMap.get(key);
       const snap = latestSnapshotMap.get(key);
@@ -580,6 +596,7 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
 
   const expectedMatchPairMap = new Map<string, Decimal>();
   const expectedSessionPairMap = new Map<string, Decimal>();
+  const expectedCasinoPairMap = new Map<string, Decimal>();
   for (const row of commPairwiseRows) {
     const pairKey = `${row.parent_user_id}:${row.child_user_id}`;
     const val = toMoneyDecimal(row.expected_net);
@@ -587,15 +604,19 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
       expectedMatchPairMap.set(pairKey, (expectedMatchPairMap.get(pairKey) ?? ZERO_DECIMAL).plus(val));
     } else if (row.bucket === "SESSION_COMM") {
       expectedSessionPairMap.set(pairKey, (expectedSessionPairMap.get(pairKey) ?? ZERO_DECIMAL).plus(val));
+    } else if (row.bucket === "CASINO_COMM") {
+      expectedCasinoPairMap.set(pairKey, (expectedCasinoPairMap.get(pairKey) ?? ZERO_DECIMAL).plus(val));
     }
   }
 
   const actualMatchPairMap = new Map<string, Decimal>();
   const actualSessionPairMap = new Map<string, Decimal>();
+  const actualCasinoPairMap = new Map<string, Decimal>();
   for (const row of pcbRows) {
     const pairKey = `${row.parentUserId}:${row.childUserId}`;
     actualMatchPairMap.set(pairKey, toMoneyDecimal(row.matchCommNet));
     actualSessionPairMap.set(pairKey, toMoneyDecimal(row.sessionCommNet));
+    actualCasinoPairMap.set(pairKey, toMoneyDecimal(row.casinoCommNet));
   }
 
   for (const pairKey of new Set([...expectedMatchPairMap.keys(), ...actualMatchPairMap.keys()])) {
@@ -626,6 +647,20 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     }
   }
 
+  for (const pairKey of new Set([...expectedCasinoPairMap.keys(), ...actualCasinoPairMap.keys()])) {
+    const expectedNet = expectedCasinoPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    const actualNet = actualCasinoPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    if (!expectedNet.eq(actualNet)) {
+      discrepancies.push({
+        type: "COMMISSION_PAIRWISE_NET_MISMATCH",
+        entityId: pairKey,
+        details: `Parent-child casino_comm_net mismatch for pair ${pairKey}.`,
+        expected: expectedNet.toFixed(4),
+        actual: actualNet.toFixed(4),
+      });
+    }
+  }
+
   const status = discrepancies.length === 0 ? "PASS" : "DISCREPANCY";
   const summary = {
     checkedTransactions: txSums.length,
@@ -647,6 +682,8 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     matchCommConservationDiff: formatMoney(matchCommCredits.minus(matchCommDebits), 4),
     sessionCommTotalVolume: formatMoney(sessionCommCredits, 4),
     sessionCommConservationDiff: formatMoney(sessionCommCredits.minus(sessionCommDebits), 4),
+    casinoCommTotalVolume: formatMoney(casinoCommCredits, 4),
+    casinoCommConservationDiff: formatMoney(casinoCommCredits.minus(casinoCommDebits), 4),
     discrepancies,
   };
 

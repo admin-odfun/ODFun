@@ -188,6 +188,8 @@ model User {
   loginHistory         LoginHistory[]
   entitlements         UserEntitlement[]        @relation("EntitlementOwner")
   configuredEntitlements UserEntitlement[]      @relation("EntitlementConfigurator")
+  casinoCategoryConfigs CasinoGameCategoryConfig[] @relation("CasinoConfigOwner")
+  configuredCasinoConfigs CasinoGameCategoryConfig[] @relation("CasinoConfigConfigurator")
   account              Account?
   parentChildAsParent  ParentChildBalance[]     @relation("BalanceParent")
   parentChildAsChild   ParentChildBalance[]     @relation("BalanceChild")
@@ -377,6 +379,23 @@ model UserEntitlement {
 
   @@index([userId, effectiveTo])
   @@map("user_entitlements")
+}
+
+model CasinoGameCategoryConfig {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  gameCategory  String    @map("game_category") @db.VarChar(64)
+  providerCode  String    @default("DEFAULT") @map("provider_code") @db.VarChar(64)
+  casinoCommPct Decimal   @default(0) @map("casino_comm_pct") @db.Decimal(7, 4)
+  effectiveFrom DateTime  @default(now()) @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime? @map("effective_to") @db.Timestamptz(6)
+  configuredBy  String    @map("configured_by") @db.Uuid
+
+  user         User @relation("CasinoConfigOwner", fields: [userId], references: [id], onDelete: Cascade)
+  configurator User @relation("CasinoConfigConfigurator", fields: [configuredBy], references: [id])
+
+  @@index([userId, gameCategory, effectiveTo])
+  @@map("casino_game_category_configs")
 }
 
 model Account {

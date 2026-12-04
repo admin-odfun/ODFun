@@ -74,15 +74,35 @@ describe("Phase 6 Unit Tests — Match & Session Commission Engine", () => {
     }
   });
 
-  it("CasinoCommissionStrategy remains stubbed and ineligible in Phase 6", () => {
-    const res = CasinoCommissionStrategy.evaluateBasis({
+  it("CasinoCommissionStrategy applies to BOTH WON and LOST CASINO bets using Stake/Turnover", () => {
+    const wonCasino = CasinoCommissionStrategy.evaluateBasis({
+      betType: "CASINO",
+      status: "WON",
+      stake: new Decimal("500.0000"),
+      playerNetPl: new Decimal("450.0000"),
+    });
+    expect(wonCasino.eligible).toBe(true);
+    expect(wonCasino.basisAmount.toFixed(4)).toBe("500.0000");
+
+    const lostCasino = CasinoCommissionStrategy.evaluateBasis({
       betType: "CASINO",
       status: "LOST",
-      stake: new Decimal("100.0000"),
-      playerNetPl: new Decimal("-100.0000"),
+      stake: new Decimal("250.0000"),
+      playerNetPl: new Decimal("-250.0000"),
     });
-    expect(res.eligible).toBe(false);
-    expect(res.basisAmount.toFixed(4)).toBe("0.0000");
+    expect(lostCasino.eligible).toBe(true);
+    expect(lostCasino.basisAmount.toFixed(4)).toBe("250.0000");
+
+    for (const status of ["VOID", "CANCELLED", "OPEN"] as const) {
+      const res = CasinoCommissionStrategy.evaluateBasis({
+        betType: "CASINO",
+        status,
+        stake: new Decimal("100.0000"),
+        playerNetPl: null,
+      });
+      expect(res.eligible).toBe(false);
+      expect(res.basisAmount.toFixed(4)).toBe("0.0000");
+    }
   });
 
   it("calculates exact Decimal.js differential pairwise hops and zero-sum distributions", () => {

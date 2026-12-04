@@ -76,6 +76,7 @@ const REVERSIBLE_PHASE4_CATEGORIES = new Set<LedgerCategory>([
   "PL_SHARE",
   "MATCH_COMMISSION",
   "SESSION_COMMISSION",
+  "CASINO_COMMISSION",
 ]);
 
 const PL_SETTLEMENT_ROLE_ORDER: Record<UserRole, number> = {
@@ -788,7 +789,9 @@ export async function reverseFinancialTransaction(
         involvedUserIds.length > 0 &&
         original.ledgerEntries.some(
           (entry) =>
-            (entry.bucket === "MATCH_COMM" || entry.bucket === "SESSION_COMM") &&
+            (entry.bucket === "MATCH_COMM" ||
+              entry.bucket === "SESSION_COMM" ||
+              entry.bucket === "CASINO_COMM") &&
             entry.accountScope === "USER"
         )
       ) {
@@ -801,7 +804,7 @@ export async function reverseFinancialTransaction(
             COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_comm
           FROM ledger_entries
           WHERE account_scope = 'USER'
-            AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
+            AND bucket IN ('MATCH_COMM', 'SESSION_COMM', 'CASINO_COMM')
             AND account_user_id IN (${Prisma.join(involvedUserIds.map((id) => Prisma.sql`${id}::uuid`))})
           GROUP BY account_user_id, bucket
         `);
@@ -872,7 +875,11 @@ export async function reverseFinancialTransaction(
           continue;
         }
 
-        if (origEntry.bucket === "MATCH_COMM" || origEntry.bucket === "SESSION_COMM") {
+        if (
+          origEntry.bucket === "MATCH_COMM" ||
+          origEntry.bucket === "SESSION_COMM" ||
+          origEntry.bucket === "CASINO_COMM"
+        ) {
           const commKey = `${uid}:${origEntry.bucket}`;
           const currentComm = workingCommBalances.get(commKey) ?? ZERO_DECIMAL;
           const nextComm =
@@ -1043,7 +1050,9 @@ export async function reverseFinancialTransaction(
 
         for (const origEntry of original.ledgerEntries) {
           if (
-            (origEntry.bucket === "MATCH_COMM" || origEntry.bucket === "SESSION_COMM") &&
+            (origEntry.bucket === "MATCH_COMM" ||
+              origEntry.bucket === "SESSION_COMM" ||
+              origEntry.bucket === "CASINO_COMM") &&
             origEntry.direction === "DEBIT" &&
             origEntry.accountUserId &&
             origEntry.counterpartyUserId
@@ -1061,12 +1070,16 @@ export async function reverseFinancialTransaction(
                 childUserId: origEntry.counterpartyUserId,
                 ...(origEntry.bucket === "MATCH_COMM"
                   ? { matchCommNet: deltaRestore }
-                  : { sessionCommNet: deltaRestore }),
+                  : origEntry.bucket === "SESSION_COMM"
+                    ? { sessionCommNet: deltaRestore }
+                    : { casinoCommNet: deltaRestore }),
               },
               update: {
                 ...(origEntry.bucket === "MATCH_COMM"
                   ? { matchCommNet: { increment: deltaRestore } }
-                  : { sessionCommNet: { increment: deltaRestore } }),
+                  : origEntry.bucket === "SESSION_COMM"
+                    ? { sessionCommNet: { increment: deltaRestore } }
+                    : { casinoCommNet: { increment: deltaRestore } }),
               },
             });
           }

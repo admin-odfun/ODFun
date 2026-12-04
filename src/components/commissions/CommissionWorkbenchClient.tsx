@@ -15,8 +15,17 @@ interface PolicyChildRow {
   status: string;
   matchCommPct: string;
   sessionCommPct: string;
+  casinoCommPct: string;
   downlineMatchAllocatedPct: string;
   downlineSessionAllocatedPct: string;
+  downlineCasinoAllocatedPct: string;
+  casinoCategoryConfigs?: Array<{
+    id: string;
+    gameCategory: string;
+    providerCode: string;
+    casinoCommPct: string;
+    effectiveFrom: string;
+  }>;
   canEdit: boolean;
   effectiveFrom: string | null;
 }
@@ -28,10 +37,13 @@ interface PolicyOverviewResponse {
     canConfigureDownline: boolean;
     matchCommCapPct: string;
     sessionCommCapPct: string;
+    casinoCommCapPct: string;
     matchAllocatedPct: string;
     matchRemainingPct: string;
     sessionAllocatedPct: string;
     sessionRemainingPct: string;
+    casinoAllocatedPct: string;
+    casinoRemainingPct: string;
   };
   directChildren: PolicyChildRow[];
 }
@@ -80,6 +92,7 @@ interface StatementsResponse {
   summary: {
     actorMatchCommissionNet: string;
     actorSessionCommissionNet: string;
+    actorCasinoCommissionNet: string;
     actorTotalCommissionNet: string;
     reversedSettlementCount: number;
   };
@@ -121,6 +134,8 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
   const [editingChild, setEditingChild] = useState<PolicyChildRow | null>(null);
   const [editMatchPct, setEditMatchPct] = useState("");
   const [editSessionPct, setEditSessionPct] = useState("");
+  const [editCasinoPct, setEditCasinoPct] = useState("");
+  const [editCasinoCategory, setEditCasinoCategory] = useState("");
   const [editReason, setEditReason] = useState("");
   const [savingPolicy, setSavingPolicy] = useState(false);
 
@@ -131,7 +146,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
       const params = new URLSearchParams();
       params.set("page", String(page));
       params.set("limit", "20");
-      if (typeFilter === "MATCH" || typeFilter === "SESSION") {
+      if (typeFilter === "MATCH" || typeFilter === "SESSION" || typeFilter === "CASINO") {
         params.set("commissionType", typeFilter);
       }
       if (statusFilter === "POSTED" || statusFilter === "ZERO_NOOP" || statusFilter === "REVERSED") {
@@ -174,6 +189,8 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
     setEditingChild(child);
     setEditMatchPct(Number(child.matchCommPct).toString());
     setEditSessionPct(Number(child.sessionCommPct).toString());
+    setEditCasinoPct(Number(child.casinoCommPct).toString());
+    setEditCasinoCategory("");
     setEditReason("");
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -187,23 +204,43 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
     setSuccessMsg(null);
 
     try {
-      const res = await fetch(`/api/v1/commissions/${editingChild.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          matchCommPct: editMatchPct.trim(),
-          sessionCommPct: editSessionPct.trim(),
-          reason: editReason.trim() || undefined,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json.messageHi ?? json.message ?? "कमीशन नीति अपडेट करने में त्रुटि हुई।");
+      const cat = editCasinoCategory.trim().toUpperCase();
+      if (cat) {
+        const catRes = await fetch(`/api/v1/commissions/${editingChild.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gameCategory: cat,
+            casinoCommPct: editCasinoPct.trim(),
+            reason: editReason.trim() || undefined,
+          }),
+        });
+        const catJson = await catRes.json().catch(() => ({}));
+        if (!catRes.ok) {
+          throw new Error(catJson.messageHi ?? catJson.message ?? "कैसीनो श्रेणी नीति अपडेट करने में त्रुटि हुई।");
+        }
+        setSuccessMsg(
+          `@${editingChild.username} की ${cat} कैसीनो श्रेणी नीति अपडेट हुई (${editCasinoPct}%)।`
+        );
+      } else {
+        const res = await fetch(`/api/v1/commissions/${editingChild.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            matchCommPct: editMatchPct.trim(),
+            sessionCommPct: editSessionPct.trim(),
+            casinoCommPct: editCasinoPct.trim(),
+            reason: editReason.trim() || undefined,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(json.messageHi ?? json.message ?? "कमीशन नीति अपडेट करने में त्रुटि हुई।");
+        }
+        setSuccessMsg(
+          `@${editingChild.username} की कमीशन नीति सफलतापूर्वक अपडेट हुई (मैच: ${editMatchPct}%, सेशन: ${editSessionPct}%, कैसीनो: ${editCasinoPct}%)।`
+        );
       }
-
-      setSuccessMsg(
-        `@${editingChild.username} की कमीशन नीति सफलतापूर्वक अपडेट हुई (मैच: ${editMatchPct}%, सेशन: ${editSessionPct}%)।`
-      );
       setEditingChild(null);
       await loadData();
     } catch (e) {
@@ -224,7 +261,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
             कमीशन प्रबंधन एवं विवरण
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            मैच कमीशन (केवल हारने वाली बेट के शुद्ध नुकसान पर) और सेशन कमीशन (प्रत्येक सेटल सेशन बेट के दांव पर) का पृथक लेजर व नीति नियंत्रण।
+            मैच कमीशन (हारने वाली बेट के शुद्ध नुकसान पर), सेशन कमीशन (सेटल सेशन बेट के दांव पर), और कैसीनो कमीशन (सभी सेटल कैसीनो बेट के टर्नओवर पर) का पृथक लेजर व नीति नियंत्रण।
           </p>
         </div>
 
@@ -254,7 +291,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
       )}
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-l-4 border-l-amber-500">
           <p className="text-xs font-semibold text-slate-500">शुद्ध मैच कमीशन</p>
           <div className="mt-2 flex items-center gap-1.5 text-xl font-bold text-[#06122E]">
@@ -271,6 +308,15 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
             <span>{formatCoins(summary?.actorSessionCommissionNet ?? "0.0000", 2)}</span>
           </div>
           <p className="mt-1 text-[11px] text-slate-500">सभी सेटल सेशन बेट के दांव पर</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-l-4 border-l-purple-500">
+          <p className="text-xs font-semibold text-slate-500">शुद्ध कैसीनो कमीशन</p>
+          <div className="mt-2 flex items-center gap-1.5 text-xl font-bold text-[#06122E]">
+            <CoinIcon className="h-5 w-5" />
+            <span>{formatCoins(summary?.actorCasinoCommissionNet ?? "0.0000", 2)}</span>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500">सभी सेटल कैसीनो टर्नओवर पर</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm border-l-4 border-l-blue-600">
@@ -337,6 +383,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                   <option value="ALL">सभी श्रेणियाँ</option>
                   <option value="MATCH">मैच कमीशन</option>
                   <option value="SESSION">सेशन कमीशन</option>
+                  <option value="CASINO">कैसीनो कमीशन</option>
                 </select>
               </div>
 
@@ -401,7 +448,11 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                       <tr key={item.id} className="hover:bg-slate-50/70 align-top">
                         <td className="px-3 py-2.5">
                           <Badge variant={item.commissionType === "MATCH" ? "warning" : "success"}>
-                            {item.commissionType === "MATCH" ? "मैच कमीशन" : "सेशन कमीशन"}
+                            {item.commissionType === "MATCH"
+                              ? "मैच कमीशन"
+                              : item.commissionType === "SESSION"
+                                ? "सेशन कमीशन"
+                                : "कैसीनो कमीशन"}
                           </Badge>
                           <p className="mt-1 font-mono text-[11px] text-slate-700">{item.settlementRef}</p>
                         </td>
@@ -495,7 +546,7 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
               <h2 className="text-base font-bold text-[#06122E] mb-3">
                 आपकी कमीशन आवंटन सीमा ({ROLE_LABELS_HI[actorRole]})
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-600">मैच कमीशन पूल</p>
                   <p className="mt-1 text-sm text-slate-800">
@@ -510,6 +561,14 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                     प्राप्त सीमा: <strong>{Number(policy.actor.sessionCommCapPct).toFixed(2)}%</strong> ·
                     आवंटित: <strong>{Number(policy.actor.sessionAllocatedPct).toFixed(2)}%</strong> ·
                     शेष उपलब्ध: <strong className="text-emerald-700">{Number(policy.actor.sessionRemainingPct).toFixed(2)}%</strong>
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs font-semibold text-slate-600">कैसीनो कमीशन पूल (डिफ़ॉल्ट)</p>
+                  <p className="mt-1 text-sm text-slate-800">
+                    प्राप्त सीमा: <strong>{Number(policy.actor.casinoCommCapPct).toFixed(2)}%</strong> ·
+                    आवंटित: <strong>{Number(policy.actor.casinoAllocatedPct).toFixed(2)}%</strong> ·
+                    शेष उपलब्ध: <strong className="text-emerald-700">{Number(policy.actor.casinoRemainingPct).toFixed(2)}%</strong>
                   </p>
                 </div>
               </div>
@@ -531,13 +590,14 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                       <th className="px-3 py-2 text-left font-semibold">भूमिका</th>
                       <th className="px-3 py-2 text-right font-semibold">मैच कमीशन %</th>
                       <th className="px-3 py-2 text-right font-semibold">सेशन कमीशन %</th>
+                      <th className="px-3 py-2 text-right font-semibold">कैसीनो कमीशन %</th>
                       <th className="px-3 py-2 text-right font-semibold">कार्रवाई</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {!policy || policy.directChildren.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                        <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                           कोई डायरेक्ट चाइल्ड खाता नहीं मिला।
                         </td>
                       </tr>
@@ -554,6 +614,18 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                           </td>
                           <td className="px-3 py-2.5 text-right font-mono font-semibold">
                             {Number(child.sessionCommPct).toFixed(2)}%
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono font-semibold">
+                            <div>{Number(child.casinoCommPct).toFixed(2)}%</div>
+                            {child.casinoCategoryConfigs && child.casinoCategoryConfigs.length > 0 && (
+                              <div className="mt-1 space-y-0.5 text-[10px] text-purple-700">
+                                {child.casinoCategoryConfigs.map((cfg) => (
+                                  <div key={cfg.id}>
+                                    {cfg.gameCategory}: {Number(cfg.casinoCommPct).toFixed(2)}%
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </td>
                           <td className="px-3 py-2.5 text-right">
                             {child.canEdit ? (
@@ -616,6 +688,32 @@ export function CommissionWorkbenchClient({ actorRole }: { actorRole: UserRole }
                   value={editSessionPct}
                   onChange={(e) => setEditSessionPct(e.target.value)}
                   required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  कैसीनो कमीशन % (0 – 100)
+                </label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={editCasinoPct}
+                  onChange={(e) => setEditCasinoPct(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  कैसीनो गेम श्रेणी (वैकल्पिक — खाली छोड़ने पर डिफ़ॉल्ट अपडेट होगा)
+                </label>
+                <Input
+                  type="text"
+                  maxLength={64}
+                  value={editCasinoCategory}
+                  onChange={(e) => setEditCasinoCategory(e.target.value)}
+                  placeholder="उदा. LIVE_CASINO, TEEN_PATTI, ROULETTE"
                 />
               </div>
               <div>

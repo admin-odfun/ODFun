@@ -24,7 +24,9 @@ export async function GET(request: Request) {
   const limit = Number(url.searchParams.get("limit") ?? 25);
 
   const commissionType =
-    commissionTypeParam === "MATCH" || commissionTypeParam === "SESSION"
+    commissionTypeParam === "MATCH" ||
+    commissionTypeParam === "SESSION" ||
+    commissionTypeParam === "CASINO"
       ? (commissionTypeParam as CommissionType)
       : undefined;
 

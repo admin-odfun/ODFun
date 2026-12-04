@@ -30,6 +30,7 @@ test.describe("OD Fun Phase 6 — Hindi Commission Management & Statements", () 
     const adminBody = await page.locator("body").innerText();
     expect(adminBody).toContain("शुद्ध मैच कमीशन");
     expect(adminBody).toContain("शुद्ध सेशन कमीशन");
+    expect(adminBody).toContain("शुद्ध कैसीनो कमीशन");
     expect(adminBody).not.toMatch(/₹|\bRs\.?\b|\bINR\b|Rupee/i);
 
     await page.click("button:has-text('कमीशन नीति प्रबंधन')");

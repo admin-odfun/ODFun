@@ -667,7 +667,8 @@ export async function placePlayerBetWithSnapshot(
       const commSnapshot = await captureBetCommissionSnapshot(
         tx,
         player.id,
-        createdBet.betType
+        createdBet.betType,
+        market.sportOrCategory
       );
       if (commSnapshot) {
         await tx.betCommissionSnapshot.create({
@@ -983,7 +984,7 @@ export async function settleMarketAndPostPl(
             COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_comm
           FROM ledger_entries
           WHERE account_scope = 'USER'
-            AND bucket IN ('MATCH_COMM', 'SESSION_COMM')
+            AND bucket IN ('MATCH_COMM', 'SESSION_COMM', 'CASINO_COMM')
             AND account_user_id IN (${Prisma.join(userUuidList.map((id) => Prisma.sql`${id}::uuid`))})
           GROUP BY account_user_id, bucket
         `);

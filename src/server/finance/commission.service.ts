@@ -138,12 +138,37 @@ export const SessionCommissionStrategy: CommissionStrategy = {
 
 export const CasinoCommissionStrategy: CommissionStrategy = {
   commissionType: "CASINO",
-  evaluateBasis() {
+  evaluateBasis({ betType, status, stake }) {
+    if (betType !== "CASINO") {
+      return {
+        eligible: false,
+        commissionType: "CASINO",
+        basisAmount: ZERO_DECIMAL,
+        reason: "NOT_CASINO_BET",
+      };
+    }
+    if (status !== "WON" && status !== "LOST") {
+      return {
+        eligible: false,
+        commissionType: "CASINO",
+        basisAmount: ZERO_DECIMAL,
+        reason: `CASINO_BET_STATUS_${status}`,
+      };
+    }
+    const stakeDec = stake.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN);
+    if (!stakeDec.gt(0)) {
+      return {
+        eligible: false,
+        commissionType: "CASINO",
+        basisAmount: ZERO_DECIMAL,
+        reason: "ZERO_STAKE",
+      };
+    }
     return {
-      eligible: false,
+      eligible: true,
       commissionType: "CASINO",
-      basisAmount: ZERO_DECIMAL,
-      reason: "CASINO_DEFERRED_TO_LATER_PHASE",
+      basisAmount: stakeDec,
+      reason: "CASINO_SETTLED_TURNOVER_STAKE_BASIS",
     };
   },
 };
@@ -267,18 +292,22 @@ export function calculateDifferentialCommission(
 
 /**
  * Captures an immutable Bet Placement Commission Snapshot (OPTION A)
- * for MATCH or SESSION bets, strictly separate from BetPlSnapshot.
+ * for MATCH, SESSION, or CASINO bets, strictly separate from BetPlSnapshot.
+ * For CASINO bets, resolves category-specific CasinoGameCategoryConfig first,
+ * falling back to UserEntitlement.casinoCommPct.
  */
 export async function captureBetCommissionSnapshot(
   tx: Prisma.TransactionClient,
   playerId: string,
-  betType: BetType
+  betType: BetType,
+  gameCategory?: string | null
 ): Promise<CanonicalCommissionSnapshot | null> {
-  if (betType !== "MATCH" && betType !== "SESSION") {
+  if (betType !== "MATCH" && betType !== "SESSION" && betType !== "CASINO") {
     return null;
   }
 
-  const commissionType: CommissionType = betType === "MATCH" ? "MATCH" : "SESSION";
+  const commissionType: CommissionType =
+    betType === "MATCH" ? "MATCH" : betType === "SESSION" ? "SESSION" : "CASINO";
   const ancestors: Array<{
     id: string;
     username: string;
@@ -360,9 +389,35 @@ export async function captureBetCommissionSnapshot(
     }
   }
 
+  const normalizedCategory = gameCategory?.trim().toUpperCase() || null;
+  const casinoCategoryMap = new Map<string, Decimal>();
+  if (commissionType === "CASINO" && normalizedCategory) {
+    const catConfigs = await tx.casinoGameCategoryConfig.findMany({
+      where: {
+        userId: { in: ancestorIds },
+        gameCategory: normalizedCategory,
+        effectiveTo: null,
+      },
+      orderBy: [{ effectiveFrom: "desc" }],
+    });
+    for (const cfg of catConfigs) {
+      if (!casinoCategoryMap.has(cfg.userId)) {
+        casinoCategoryMap.set(cfg.userId, toMoneyDecimal(cfg.casinoCommPct));
+      }
+    }
+  }
+
   const grantedList = ancestors.map((node) => {
     if (node.role === "MASTER_ADMIN") {
       return HUNDRED_PCT;
+    }
+    if (commissionType === "CASINO") {
+      const catPct = casinoCategoryMap.get(node.id);
+      if (catPct !== undefined) {
+        return catPct.toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN);
+      }
+      const ent = entitlementMap.get(node.id);
+      return toMoneyDecimal(ent?.casinoCommPct).toDecimalPlaces(4, Decimal.ROUND_HALF_EVEN);
     }
     const ent = entitlementMap.get(node.id);
     const rawPct = commissionType === "MATCH" ? ent?.matchCommPct : ent?.sessionCommPct;
@@ -449,7 +504,7 @@ export async function processBetCommissionInTx(
   totalCommission: string;
 }> {
   const { bet } = params;
-  if (bet.betType !== "MATCH" && bet.betType !== "SESSION") {
+  if (bet.betType !== "MATCH" && bet.betType !== "SESSION" && bet.betType !== "CASINO") {
     return { created: false, commissionType: null, status: null, totalCommission: "0.0000" };
   }
 
@@ -527,9 +582,18 @@ export async function processBetCommissionInTx(
     };
   }
 
-  const bucket: LedgerBucket = strategy.commissionType === "MATCH" ? "MATCH_COMM" : "SESSION_COMM";
+  const bucket: LedgerBucket =
+    strategy.commissionType === "MATCH"
+      ? "MATCH_COMM"
+      : strategy.commissionType === "SESSION"
+        ? "SESSION_COMM"
+        : "CASINO_COMM";
   const category: LedgerCategory =
-    strategy.commissionType === "MATCH" ? "MATCH_COMMISSION" : "SESSION_COMMISSION";
+    strategy.commissionType === "MATCH"
+      ? "MATCH_COMMISSION"
+      : strategy.commissionType === "SESSION"
+        ? "SESSION_COMMISSION"
+        : "CASINO_COMMISSION";
 
   const ledgerLines: LedgerPostingLineInput[] = [];
   for (const hop of calc.hops) {
@@ -618,12 +682,16 @@ export async function processBetCommissionInTx(
         childUserId: hop.receiverUserId,
         ...(strategy.commissionType === "MATCH"
           ? { matchCommNet: deltaNegated }
-          : { sessionCommNet: deltaNegated }),
+          : strategy.commissionType === "SESSION"
+            ? { sessionCommNet: deltaNegated }
+            : { casinoCommNet: deltaNegated }),
       },
       update: {
         ...(strategy.commissionType === "MATCH"
           ? { matchCommNet: { increment: deltaNegated } }
-          : { sessionCommNet: { increment: deltaNegated } }),
+          : strategy.commissionType === "SESSION"
+            ? { sessionCommNet: { increment: deltaNegated } }
+            : { casinoCommNet: { increment: deltaNegated } }),
       },
     });
   }
@@ -713,7 +781,7 @@ export async function queryCommissionStatementsForActor(
       : {}),
   };
 
-  const [total, settlements, matchAgg, sessionAgg, reversedCount] = await Promise.all([
+  const [total, settlements, matchAgg, sessionAgg, casinoAgg, reversedCount] = await Promise.all([
     prisma.commissionSettlement.count({ where }),
     prisma.commissionSettlement.findMany({
       where,
@@ -768,6 +836,14 @@ export async function queryCommissionStatementsForActor(
       },
       _sum: { commissionAmount: true },
     }),
+    prisma.commissionDistribution.aggregate({
+      where: {
+        commissionType: "CASINO",
+        commissionSettlement: { status: "POSTED" },
+        beneficiaryUserId: actor.userId,
+      },
+      _sum: { commissionAmount: true },
+    }),
     prisma.commissionSettlement.count({
       where: {
         ...where,
@@ -782,10 +858,11 @@ export async function queryCommissionStatementsForActor(
     summary: {
       actorMatchCommissionNet: formatMoney(toMoneyDecimal(matchAgg._sum.commissionAmount), 4),
       actorSessionCommissionNet: formatMoney(toMoneyDecimal(sessionAgg._sum.commissionAmount), 4),
+      actorCasinoCommissionNet: formatMoney(toMoneyDecimal(casinoAgg._sum.commissionAmount), 4),
       actorTotalCommissionNet: formatMoney(
-        toMoneyDecimal(matchAgg._sum.commissionAmount).plus(
-          toMoneyDecimal(sessionAgg._sum.commissionAmount)
-        ),
+        toMoneyDecimal(matchAgg._sum.commissionAmount)
+          .plus(toMoneyDecimal(sessionAgg._sum.commissionAmount))
+          .plus(toMoneyDecimal(casinoAgg._sum.commissionAmount)),
         4
       ),
       reversedSettlementCount: reversedCount,
