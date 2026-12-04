@@ -50,7 +50,7 @@ erDiagram
   - `email` (`VARCHAR(255)`, `UNIQUE`, NULLABLE — if non-email username login or Google Sign-In)
   - `phone` (`VARCHAR(20)`, NULLABLE)
   - `full_name` (`VARCHAR(120)`, NOT NULL)
-  - `role` (`ENUM`: `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT`, `CLIENT`)
+  - `role` (`ENUM`: `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT`, `PLAYER`)
   - `is_archived`, `archived_at`, `archived_reason` (added in Phase 4.3 for frozen legacy records)
   - `parent_id` (`UUID`, FK -> `users.id`, NULLABLE only for `MASTER_ADMIN`)
   - `status` (`ENUM`: `ACTIVE`, `SUSPENDED`, `LOCKED`, `BET_LOCKED`)
@@ -211,3 +211,13 @@ erDiagram
 
 - **Zero Schema Migration Required**: All Phase 3 through Phase 4.2 migrations (`0001_init` through `0004_phase4_2_cash_transactions`) and historical ledger records remain 100% preserved and untouched.
 - Stored `NUMERIC(18, 4)` values continue storing exact numeric Coin quantities (`1 Coin = 1 INR` underlying basis); display formatting happens purely at the presentation layer via `formatCoins()` and `<CoinAmount />`.
+
+
+---
+
+## Phase 4.4 Update — PLAYER Role Migration & P&L Settlement Tables (`0006_phase4_4_player_role_and_pl_settlement`)
+
+- **`UserRole` Enum**: Renamed `CLIENT` -> `PLAYER` in-place via `ALTER TYPE "UserRole" RENAME VALUE 'CLIENT' TO 'PLAYER'`, preserving all user IDs, balances, Coin/Cash ledger entries, and historical audit logs.
+- **`bet_pl_snapshots`**: Immutable per-bet P&L hierarchy snapshot (`OPTION A`) captured inside the same serializable/locked bet placement transaction (`bet_id`, `player_id`, `root_ceiling_pct`, `chain`, `policy_version_ids`, `snapshot_hash`). Protected against `UPDATE`/`DELETE` via `trg_bet_pl_snapshots_immutable`.
+- **`bets.entitlement_snapshot`**: Mirrored canonical snapshot JSON protected by `protect_bet_entitlement_snapshot_update` trigger once written.
+- **`pl_settlements` & `pl_share_distributions`**: Records per-bet `player_net_pl`, `upline_pool_amount`, `total_distributed`, `status` (`POSTED | ZERO_NOOP | REVERSED`), linked `financial_transaction_id` (`PL_SHARE` bucket), and individual differential retained shares per ancestor. Enforced by `chk_pl_settlement_pool_conservation` and `trg_pl_share_distributions_immutable`.

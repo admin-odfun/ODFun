@@ -11,7 +11,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") ?? "25")));
 
   let whereClause = {};
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     whereClause = { actorUserId: actor.userId };
   } else if (actor.role !== "MASTER_ADMIN") {
     const branchIds = await prisma.userHierarchyPath

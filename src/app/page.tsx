@@ -137,9 +137,9 @@ export default async function HomePage() {
               <Users className="h-6 w-6 text-emerald-400" />
               <CricketBatsCrossedSvg className="h-6 w-6 opacity-90" />
             </div>
-            <h2 className="font-bold text-white">6-Level Hierarchy</h2>
+            <h2 className="font-bold text-white">5-Level Hierarchy</h2>
             <p className="mt-1 text-sm text-slate-300">
-              Master Admin से Client तक हर branch पूरी तरह isolated।
+              Master Admin से Player तक हर branch पूरी तरह isolated।
             </p>
           </div>
 

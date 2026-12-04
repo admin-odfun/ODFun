@@ -65,7 +65,7 @@ Master Admin (Level 0 - Root)
 
 - **Primary Access Method**: Manual **Username + Password** (`Argon2id` hashed) is the primary onboarding and login mechanism.
 - **Google OAuth Status**: **On Hold / Hidden (`GOOGLE_OAUTH_ENABLED = false`)**. `/login` hides Google Sign-In and `/api/v1/auth/google` remains dormant (`503 GOOGLE_OAUTH_NOT_CONFIGURED` without credentials).
-- **Direct-Child Account Creation**: Every upstream parent role creates strictly its immediate next direct child role (`MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → CLIENT`), verified server-side from session identity with Argon2id hashing and zero plaintext password storage or disclosure.
+- **Direct-Child Account Creation**: Every upstream parent role creates strictly its immediate next direct child role (`MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → PLAYER`), verified server-side from session identity with Argon2id hashing and zero plaintext password storage or disclosure.
 
 ---
 

@@ -126,7 +126,7 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
     );
     const cli = await createDirectChildUser(
       actorFromUser(agt),
-      { username: `pl_cli_${suffix}`, fullName: "PL Client", password: "StrongPassword123!", role: "CLIENT" },
+      { username: `pl_cli_${suffix}`, fullName: "PL Player", password: "StrongPassword123!", role: "PLAYER" },
       TEST_META
     );
 
@@ -145,7 +145,7 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
       );
       expect(grantMst.previousPlSharePct).toBe("0.00");
       expect(grantMst.plSharePct).toBe("25.50");
-      expect(grantMst.policyMetadata.settlementFormulaStatus).toBe("PENDING_RULE_CONFIRMATION");
+      expect(grantMst.policyMetadata.settlementFormulaStatus).toBe("CONFIRMED_DIFFERENTIAL_OPTION_A");
 
       // mst grants 15% to sup; sup attempts 20% to agt -> blocked; sup grants 10% to agt -> passes
       await updateDirectChildPlShare(
@@ -171,7 +171,7 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
         updateDirectChildPlShare(actorFromUser(masterAdmin), mst.id, { plSharePct: "10" }, TEST_META)
       ).rejects.toMatchObject({ code: "DOWNLINE_TOTAL_EXCEEDS_NEW_CAP" });
 
-      // Agent cannot grant share to CLIENT
+      // Agent cannot grant share to PLAYER
       await expect(
         updateDirectChildPlShare(actorFromUser(agt), cli.id, { plSharePct: "10" }, TEST_META)
       ).rejects.toMatchObject({ code: "PL_CONFIG_FORBIDDEN" });
@@ -245,7 +245,7 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
     );
     const cli = await createDirectChildUser(
       actorFromUser(agt),
-      { username: `p431_cli_${suffix}`, fullName: "P431 Client", password: "StrongPassword123!", role: "CLIENT" },
+      { username: `p431_cli_${suffix}`, fullName: "P431 Player", password: "StrongPassword123!", role: "PLAYER" },
       TEST_META
     );
 
@@ -285,7 +285,7 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
       });
       expect(activeAgtEnt.plSharePct.toString()).toBe("50");
 
-      // 3. Unauthorized mutations: self, parent, sibling, cross-branch, AGENT->CLIENT, CLIENT->any
+      // 3. Unauthorized mutations: self, parent, sibling, cross-branch, AGENT->PLAYER, PLAYER->any
       await expect(
         updateDirectChildPlShare(actorFromUser(sup), sup.id, { plSharePct: "75" }, TEST_META)
       ).rejects.toMatchObject({ statusCode: 403, code: "SELF_PL_EDIT_FORBIDDEN" });

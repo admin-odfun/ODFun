@@ -48,6 +48,9 @@ export function getCategoryLabel(category: string, locale: "hi-en" | "en"): stri
     COIN_ALLOCATION: { "hi-en": "Coin Transfer / कॉइन ट्रांसफर", en: "Coin Transfer" },
     COIN_RECLAIM: { "hi-en": "Coin Reclaim / कॉइन वापसी", en: "Coin Reclaim" },
     CASH_SETTLEMENT: { "hi-en": "Cash Transaction / कैश रिकॉर्ड", en: "Cash Record" },
+    BET_PLACEMENT: { "hi-en": "Bet Placement / बेट लॉक", en: "Bet Placement" },
+    BET_SETTLEMENT: { "hi-en": "Bet Settlement / बेट सेटलमेंट", en: "Bet Settlement" },
+    PL_SHARE: { "hi-en": "P&L Share / P&L वितरण", en: "P&L Share" },
     REVERSAL: { "hi-en": "Reversal / रिवर्सल", en: "Reversal" },
     ADJUSTMENT: { "hi-en": "Adjustment / सुधार", en: "Adjustment" },
   };

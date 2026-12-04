@@ -147,19 +147,21 @@ describe("Phase 4.3 Unit Tests — 5-Tier Hierarchy & Configurable P&L Sharing",
 
   it("excludes SUB_ADMIN completely from Prisma UserRole enum and hierarchy constants", () => {
     const roles = Object.values(UserRole) as string[];
-    expect(roles).toEqual(["MASTER_ADMIN", "MASTER", "SUPER_AGENT", "AGENT", "CLIENT"]);
+    expect(roles).toEqual(["MASTER_ADMIN", "MASTER", "SUPER_AGENT", "AGENT", "PLAYER"]);
     expect(roles).not.toContain("SUB_ADMIN");
+    expect(roles).not.toContain("CLIENT");
     expect(ROLE_LEVEL.MASTER_ADMIN).toBe(0);
     expect(ROLE_LEVEL.MASTER).toBe(1);
     expect(DIRECT_CHILD_ROLE.MASTER_ADMIN).toBe("MASTER");
     expect(DIRECT_CHILD_ROLE.MASTER).toBe("SUPER_AGENT");
     expect(DIRECT_CHILD_ROLE.SUPER_AGENT).toBe("AGENT");
-    expect(DIRECT_CHILD_ROLE.AGENT).toBe("CLIENT");
-    expect(DIRECT_CHILD_ROLE.CLIENT).toBeNull();
+    expect(DIRECT_CHILD_ROLE.AGENT).toBe("PLAYER");
+    expect(DIRECT_CHILD_ROLE.PLAYER).toBeNull();
     expect(Object.keys(ROLE_DASHBOARD_PATH)).not.toContain("SUB_ADMIN");
+    expect(Object.keys(ROLE_DASHBOARD_PATH)).not.toContain("CLIENT");
   });
 
-  it("rejects SUB_ADMIN in POST /api/v1/users Zod validation cleanly with 400", async () => {
+  it("rejects SUB_ADMIN and legacy CLIENT in POST /api/v1/users Zod validation cleanly with 400", async () => {
     mockActorRef.current = makeActor("MASTER_ADMIN", UUID_ADMIN);
 
     const res = await usersPost(
@@ -190,8 +192,8 @@ describe("Phase 4.3 Unit Tests — 5-Tier Hierarchy & Configurable P&L Sharing",
     }
   });
 
-  it("blocks AGENT and CLIENT from configuring P&L sharing and enforces parent cap <= grant", async () => {
-    mockActorRef.current = makeActor("CLIENT", UUID_SUPER);
+  it("blocks AGENT and PLAYER from configuring P&L sharing and enforces parent cap <= grant", async () => {
+    mockActorRef.current = makeActor("PLAYER", UUID_SUPER);
     expect((await sharesGet(new Request("http://localhost/api/v1/shares"))).status).toBe(403);
     expect(
       (

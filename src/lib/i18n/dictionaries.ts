@@ -9,6 +9,7 @@ export interface Dictionary {
     coins: string;
     cash: string;
     plShares: string;
+    plSettlements: string;
     users: string;
     hierarchy: string;
     ledger: string;
@@ -22,7 +23,7 @@ export interface Dictionary {
     MASTER: string;
     SUPER_AGENT: string;
     AGENT: string;
-    CLIENT: string;
+    PLAYER: string;
   };
   auth: {
     signInTitle: string;
@@ -81,6 +82,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       coins: "Coins / कॉइन्स",
       cash: "Cash / कैश",
       plShares: "P&L Share / P&L शेयर",
+      plSettlements: "P&L Settlements / P&L सेटलमेंट",
       users: "Users / यूज़र्स",
       hierarchy: "Network Tree / नेटवर्क ट्री",
       ledger: "Ledger / खाता",
@@ -94,7 +96,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       MASTER: "Master / मास्टर",
       SUPER_AGENT: "Super Agent / सुपर एजेंट",
       AGENT: "Agent / एजेंट",
-      CLIENT: "Client / खिलाड़ी",
+      PLAYER: "Player / खिलाड़ी",
     },
     auth: {
       signInTitle: "OD Fun में Sign In करें",
@@ -141,7 +143,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 4.3 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Client), Configurable P&L Sharing Policy, Coin-Only Display & Cash Ledger सक्रिय हैं (P&L सेटलमेंट फ़ॉर्मूला, Commissions व Google OAuth होल्ड पर हैं)।",
+      "Phase 4.4 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Player), Cumulative P&L Allocation, Bet Snapshots & Differential P&L Settlement, Coin-Only Display & Cash Ledger सक्रिय हैं (Commissions व Google OAuth होल्ड पर हैं)।",
   },
   en: {
     brand: "OD Fun",
@@ -152,6 +154,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       coins: "Coins",
       cash: "Cash",
       plShares: "P&L Share",
+      plSettlements: "P&L Settlements",
       users: "Users",
       hierarchy: "Network Tree",
       ledger: "Ledger",
@@ -165,7 +168,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       MASTER: "Master",
       SUPER_AGENT: "Super Agent",
       AGENT: "Agent",
-      CLIENT: "Client / Player",
+      PLAYER: "Player",
     },
     auth: {
       signInTitle: "Sign in to OD Fun",
@@ -212,6 +215,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 4.3 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Client), Configurable P&L Sharing Policy, Coin-Only Display & Cash Ledger active (P&L settlement payout formula, Commissions & Google OAuth pending).",
+      "Phase 4.4 Active: 5-Level Hierarchy (Master Admin → Master → Super Agent → Agent → Player), Cumulative P&L Allocation, Bet Snapshots & Differential P&L Settlement, Coin-Only Display & Cash Ledger active (Commissions & Google OAuth deferred).",
   },
 };

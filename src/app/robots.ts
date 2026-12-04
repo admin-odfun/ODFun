@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           "/agent/",
           "/player/",
           "/pl-shares",
+          "/pl-settlements",
           "/users",
           "/hierarchy",
           "/settings",

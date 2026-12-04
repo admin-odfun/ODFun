@@ -82,3 +82,13 @@
 ## Phase 4.2.1 Status — Coin Wallet Transfer Integration & Global Coin-Only Display (Implemented)
 - **Completed**: Custom metallic-gold `<CoinIcon />` + `<CoinAmount />` (`src/components/brand/CoinIcon.tsx`), `formatCoins()` / `formatCoinsWithUnit()` (`format-helpers.ts`), global removal of every user-facing `₹`/`Rs.`/`INR`/`Rupee` display across all frontend routes & API presentation fields, Player Game Wallet `coinsUsed` + Session-wise/Bet-by-Bet ready summary (`wallet.service.ts`, `/wallet`, `/player/dashboard`), `/users` → `/coins?target=` direct Coin transfer integration, viewer-perspective transfer badges (`Coins Transferred` vs `Coins Received`), unit/currency-audit & Playwright E2E tests, and documentation updates across all 9 affected specs.
 - **Database Preservation**: Zero schema migrations or ledger edits required (`0001`–`0004` untouched); financial reconciliation preserved at `0` discrepancies.
+
+
+---
+
+## Phase 4.4 — P&L Settlement Engine & PLAYER Role Renaming (Verified)
+
+- Migrated `UserRole.CLIENT` -> `PLAYER` (`0006_phase4_4_player_role_and_pl_settlement`), preserving all existing users, balances, and historical audit logs.
+- Implemented `OPTION A` immutable bet placement snapshots (`bet_pl_snapshots` + `bets.entitlement_snapshot`), `createMarketForAdmin`, `placePlayerBetWithSnapshot`, `settleMarketAndPostPl`, `queryPlSettlementReportForActor`, `PL_SHARE` reversals, and full reconciliation parity checks.
+- Added `/api/v1/markets`, `/api/v1/markets/[marketId]/settle`, `/api/v1/bets`, `/api/v1/reports/pl`, `/pl-settlements` UI, and `PLAYER` bet workbench on `/wallet`.
+- Match/Session/Casino Commissions remain separate and deferred to Phase 5 (pending explicit user approval).

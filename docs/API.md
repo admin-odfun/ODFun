@@ -74,7 +74,7 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 ### 2.5 Share & Commission Configuration (`/api/v1/shares`, `/api/v1/commissions`)
 | Method | Path | Purpose | Access |
 |---|---|---|---|
-| `GET` | `/shares` | View actor `myGrantedPlSharePct`, `totalAllocatedToChildrenPct`, `remainingAllocationCapacityPct`, `allocationStatus`, `maxAllocationLimitPct`, direct children (`totalDownlineAllocatedPct`, `maxPermittedPct`), `policyMetadata` & `auditLogs` (`actorId`, `actorRole`, `requestId`, `ipAddress`, `userAgent`) | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) |
+| `GET` | `/shares` | View actor `myGrantedPlSharePct`, `totalAllocatedToChildrenPct`, `remainingAllocationCapacityPct`, `allocationStatus`, `maxAllocationLimitPct`, direct children (`totalDownlineAllocatedPct`, `maxPermittedPct`), `policyMetadata` & `auditLogs` (`actorId`, `actorRole`, `requestId`, `ipAddress`, `userAgent`) | `MASTER_ADMIN..AGENT` (`PLAYER` -> `403`) |
 | `GET` | `/shares/:userId` | View effective P&L share %, aggregate downline total, version history (`user_entitlements`) & full audit trail | Direct Parent / Ancestor / Self |
 | `PATCH` | `/shares/:userId` | Cumulative pool direct-child P&L update (`otherChildren + newPct <= parentGrantedPct`, `newPct >= sum(childDownline)`, returning `422 PL_CAP_EXCEEDED` / `DOWNLINE_TOTAL_EXCEEDS_NEW_CAP` & logging pool transition) | Direct Parent (`MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`) |
 | `GET` | `/commissions/:userId` | View Match, Session, and Casino commission entitlements | Direct Parent / Ancestor / Self |
@@ -116,10 +116,10 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/api/v1/wallet` | All authenticated | Actor wallet summary; optional `?includeChildren=true` |
 | `GET` | `/api/v1/wallet/[userId]` | Hierarchy (`canViewTargetUser`) | `403 BRANCH_FORBIDDEN` cross-branch protection |
 | `GET` | `/api/v1/wallet/transactions` | Scoped self / authorized descendant | Direction, category, date range, pagination |
-| `POST` | `/api/v1/coins/allocate` | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) | `Idempotency-Key` required, Redis rate limit, direct-child check, `FOR UPDATE` row locks |
+| `POST` | `/api/v1/coins/allocate` | `MASTER_ADMIN..AGENT` (`PLAYER` -> `403`) | `Idempotency-Key` required, Redis rate limit, direct-child check, `FOR UPDATE` row locks |
 | `GET` | `/api/v1/coins/allocations` | Authenticated (branch scoped) | Filters (`userId`, `direction`, `page`, `limit`, `includeDirectChildren`) |
 | `GET` | `/api/v1/coins/allocations/[allocationId]` | Authenticated (branch scoped) | Cross-branch isolation enforced |
-| `GET` | `/api/v1/ledger/entries` | Authenticated (role/branch scoped) | `CLIENT` self-only; mid-tiers branch-only; `MASTER_ADMIN` global |
+| `GET` | `/api/v1/ledger/entries` | Authenticated (role/branch scoped) | `PLAYER` self-only; mid-tiers branch-only; `MASTER_ADMIN` global |
 | `GET` | `/api/v1/ledger/transactions/[transactionId]` | Authenticated (participant/branch scoped) | Upline balances masked (`isBalanceMasked: true`) for non-admin viewers |
 | `POST` | `/api/v1/ledger/reversals` | `MASTER_ADMIN` only | `Idempotency-Key`, Redis rate limit, duplicate-reversal block (`409`) |
 | `GET` / `POST` | `/api/v1/reports/reconciliation` | `MASTER_ADMIN` only | Live ledger/account/treasury verification; `POST` persists `ReconciliationRun` + `AuditLog` |
@@ -145,8 +145,8 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 
 | Method | Path | Allowed Roles | Key Controls |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/cash/transactions` | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) | `Idempotency-Key`, Redis limit (`30/60s`), Zod validation, direct parent/child guard, atomic shared ledger + `RECORDED` status |
-| `GET` | `/api/v1/cash/transactions` | All authenticated (branch-scoped; `CLIENT` self-only) | Filter by `perspective`, `paymentMethod`, `status`, `userId`, `search`, `from`/`to` dates, pagination |
+| `POST` | `/api/v1/cash/transactions` | `MASTER_ADMIN..AGENT` (`PLAYER` -> `403`) | `Idempotency-Key`, Redis limit (`30/60s`), Zod validation, direct parent/child guard, atomic shared ledger + `RECORDED` status |
+| `GET` | `/api/v1/cash/transactions` | All authenticated (branch-scoped; `PLAYER` self-only) | Filter by `perspective`, `paymentMethod`, `status`, `userId`, `search`, `from`/`to` dates, pagination |
 | `GET` | `/api/v1/cash/transactions/[transactionId]` | Scoped participants / ancestors / `MASTER_ADMIN` | Cross-branch `403`; shows shared ref, viewer perspective, `CASH` ledger legs & audit trail |
 | `GET` | `/api/v1/cash/summary` | Authenticated (branch-scoped) | Returns gross Cash Received, gross Cash Paid, Net Cash Movement, status counts & optional counterparties |
 | `GET` | `/api/v1/cash/balances` | Authenticated (branch-scoped) | Pairwise parent-child net cash movements + status disclosure |
@@ -160,3 +160,17 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 - **`GET /api/v1/wallet` & `GET /api/v1/wallet/[userId]`**: Updated `currency` metadata to `"COINS"` and `coinParity` to `"Coins Only"`, and added `coinsUsed` (`BET_LOCK` + `BET_SETTLEMENT` net debits formatted cleanly via Decimal.js) to `WalletSummary` for **Player Game Wallet** views.
 - **`POST /api/v1/coins/allocate`**: Unchanged endpoint & atomic implementation, explicitly integrated as the canonical Direct Parent → Direct Child Coin Wallet Transfer API.
 - **`POST /api/v1/cash/transactions`**: Auto-generated ledger description strings now use `<amount> Coins` rather than `₹`.
+
+
+---
+
+## Phase 4.4 Endpoints — Markets, Bets (OPTION A Snapshot) & P&L Settlement Reports
+
+| Method | Endpoint | Roles | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/markets` | Any Authenticated | Lists open and settled markets with bet counts |
+| `POST` | `/api/v1/markets` | `MASTER_ADMIN` | Creates an `OPEN` market (`MATCH`, `SESSION`, `CASINO`) |
+| `POST` | `/api/v1/markets/[marketId]/settle` | `MASTER_ADMIN` | Requires `Idempotency-Key` + `settlementKey`; settles `OPEN` bets against `bet_pl_snapshots` and posts `BET_SETTLEMENT` + `PL_SHARE` transactions |
+| `GET` | `/api/v1/bets` | Any Authenticated | Branch-scoped bet listing (`PLAYER` sees self only) |
+| `POST` | `/api/v1/bets` | `PLAYER` | Requires `Idempotency-Key`; locks `WALLET -> EXPOSURE` and atomically captures `OPTION A` `bet_pl_snapshots` |
+| `GET` | `/api/v1/reports/pl` | `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT` | Branch-scoped P&L settlements, placement snapshots, differential distributions (no upline leakage), and pairwise `pl_net`; `PLAYER` -> `403` |

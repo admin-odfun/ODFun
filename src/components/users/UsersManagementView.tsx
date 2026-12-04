@@ -29,7 +29,7 @@ const ALL_ROLES_ORDERED: UserRole[] = [
   "MASTER",
   "SUPER_AGENT",
   "AGENT",
-  "CLIENT",
+  "PLAYER",
 ];
 
 interface DownlineItem {
@@ -848,7 +848,7 @@ export function UsersManagementView({
                         <span className="font-bold text-slate-700">Available Coins</span>
                         <CoinAmount
                           value={
-                            detailUser.role === "CLIENT"
+                            detailUser.role === "PLAYER"
                               ? detailUser.account.walletBalance
                               : detailUser.account.availableCoins
                           }
@@ -857,7 +857,7 @@ export function UsersManagementView({
                         />
                       </div>
                     )}
-                    {detailUser.role !== "CLIENT" && (
+                    {detailUser.role !== "PLAYER" && (
                       <div className="flex justify-between">
                         <span className="font-bold text-slate-700">Granted P&amp;L Share (Parent-Controlled)</span>
                         <span className="font-black text-[#06122E]">
@@ -877,7 +877,7 @@ export function UsersManagementView({
                             <Coins className="h-3.5 w-3.5" />
                             {isHi ? "Transfer Coins / कॉइन भेजें" : "Transfer Coins"}
                           </Link>
-                          {detailUser.role !== "CLIENT" && (
+                          {detailUser.role !== "PLAYER" && (
                             <Link
                               href="/pl-shares"
                               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-[#06122E] hover:bg-slate-50"

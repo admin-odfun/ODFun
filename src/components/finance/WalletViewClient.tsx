@@ -19,6 +19,7 @@ import type { WalletSummary } from "@/server/finance/wallet.service";
 import { BrandLoader } from "@/components/brand/BrandLoader";
 import { CoinAmount, CoinIcon } from "@/components/brand/CoinIcon";
 import { CricketBallSvg, CricketWicketsSvg } from "@/components/brand/CricketElements";
+import { PlayerBetWorkbench } from "./PlayerBetWorkbench";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, Input, Label } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -314,7 +315,7 @@ export function WalletViewClient({
                 {isHi ? "कॉइन्स जोड़ें / Add Coins" : "Add Coins"}
               </Button>
             )}
-            {actorRole !== "CLIENT" && (
+            {actorRole !== "PLAYER" && (
               <Link
                 href="/coins"
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD12E] to-[#F59E0B] px-4 text-sm font-extrabold text-[#06122E] hover:brightness-95"
@@ -404,7 +405,7 @@ export function WalletViewClient({
       )}
 
       {/* Player Game Wallet Ready Banner */}
-      {wallet.user.role === "CLIENT" && (
+      {wallet.user.role === "PLAYER" && (
         <div
           data-testid="player-wallet-gameplay-ready"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/70 bg-amber-50/90 px-4 py-3 text-xs font-semibold text-[#06122E]"
@@ -436,7 +437,7 @@ export function WalletViewClient({
             >
               <CoinAmount value={wallet.availableBalance} showUnit iconClassName="h-5 w-5" />
             </p>
-            {wallet.user.role === "CLIENT" && (
+            {wallet.user.role === "PLAYER" && (
               <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
                 Locked / Exposure: <CoinAmount value={wallet.exposureLocked} iconClassName="h-3.5 w-3.5" />
               </p>
@@ -451,7 +452,7 @@ export function WalletViewClient({
                 ? isHi
                   ? "सप्लाई / Supply + Opening"
                   : "Supply & Opening"
-                : wallet.user.role === "CLIENT"
+                : wallet.user.role === "PLAYER"
                   ? isHi
                     ? "लॉक कॉइन्स / Exposure"
                     : "Exposure Locked"
@@ -471,7 +472,7 @@ export function WalletViewClient({
                     ? new Decimal(wallet.openingBalance)
                         .plus(new Decimal(wallet.coinsSupplied ?? "0"))
                         .toFixed(4)
-                    : wallet.user.role === "CLIENT"
+                    : wallet.user.role === "PLAYER"
                       ? wallet.exposureLocked
                       : wallet.openingBalance
                 }
@@ -504,7 +505,7 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-orange-500">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              {wallet.user.role === "CLIENT"
+              {wallet.user.role === "PLAYER"
                 ? isHi
                   ? "उपयोग कॉइन्स / Coins Used"
                   : "Coins Used"
@@ -516,13 +517,13 @@ export function WalletViewClient({
           <CardContent>
             <p
               data-testid={
-                wallet.user.role === "CLIENT" ? "wallet-coins-used" : "wallet-coins-allocated"
+                wallet.user.role === "PLAYER" ? "wallet-coins-used" : "wallet-coins-allocated"
               }
               className="text-lg font-extrabold tabular-nums text-orange-700"
             >
               <CoinAmount
                 value={
-                  wallet.user.role === "CLIENT" ? wallet.coinsUsed ?? "0" : wallet.coinsAllocated
+                  wallet.user.role === "PLAYER" ? wallet.coinsUsed ?? "0" : wallet.coinsAllocated
                 }
               />
             </p>
@@ -561,6 +562,16 @@ export function WalletViewClient({
           </CardContent>
         </Card>
       </div>
+
+      {/* PLAYER Active Markets & Bet Placement Workbench */}
+      {actorRole === "PLAYER" && selectedUserId === actorUserId && (
+        <PlayerBetWorkbench
+          locale={locale}
+          onBetPlaced={async () => {
+            await fetchWalletData(selectedUserId, 1);
+          }}
+        />
+      )}
 
       {/* Filters + History */}
       <Card>
@@ -616,6 +627,8 @@ export function WalletViewClient({
                 <option value="COIN_SUPPLY">Coin Supply</option>
                 <option value="COIN_ALLOCATION">Coin Allocation</option>
                 <option value="COIN_RECLAIM">Coin Reclaim</option>
+                <option value="BET_PLACEMENT">Bet Placement</option>
+                <option value="BET_SETTLEMENT">Bet Settlement</option>
                 <option value="REVERSAL">Reversal</option>
               </select>
             </div>

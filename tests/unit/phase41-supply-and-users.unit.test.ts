@@ -103,7 +103,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
       (await supplyDetailGet(req, { params: Promise.resolve({ transactionId: UUID_2 }) })).status
     ).toBe(401);
 
-    for (const nonMasterRole of ["MASTER", "SUPER_AGENT", "AGENT", "CLIENT"] as UserRole[]) {
+    for (const nonMasterRole of ["MASTER", "SUPER_AGENT", "AGENT", "PLAYER"] as UserRole[]) {
       mockActorRef.current = makeActor(nonMasterRole);
       expect((await supplyGet(req)).status).toBe(403);
       expect(
@@ -236,7 +236,7 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
     for (const parentRole of ["MASTER_ADMIN", "MASTER", "SUPER_AGENT", "AGENT"] as UserRole[]) {
       mockActorRef.current = makeActor(parentRole, UUID_1);
       const allowedChild = DIRECT_CHILD_ROLE[parentRole];
-      const forbiddenRole: UserRole = allowedChild === "CLIENT" ? "MASTER_ADMIN" : "CLIENT";
+      const forbiddenRole: UserRole = allowedChild === "PLAYER" ? "MASTER_ADMIN" : "PLAYER";
 
       const escRes = await usersPost(
         new Request("http://localhost/api/v1/users", {
@@ -272,8 +272,8 @@ describe("Phase 4.1 Unit Tests — Master Admin Coin Supply, Google Hold & Hiera
     );
     expect(dupRes.status).toBe(409);
 
-    // Cross-branch & CLIENT password-reset initiation blocked with 403
-    mockActorRef.current = makeActor("CLIENT", UUID_1);
+    // Cross-branch & PLAYER password-reset initiation blocked with 403
+    mockActorRef.current = makeActor("PLAYER", UUID_1);
     expect(
       (
         await adminResetPost(

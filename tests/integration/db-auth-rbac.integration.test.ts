@@ -156,7 +156,7 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
     expect(await canManageTargetUser(toActor(masterA), masterB.id)).toBe(false);
     expect(await canViewTargetUser(toActor(masterB), playerA.id)).toBe(false);
 
-    // CLIENT cannot view other users or list downline
+    // PLAYER cannot view other users or list downline
     expect(await canViewTargetUser(toActor(playerA), agentA.id)).toBe(false);
     await expect(listAuthorizedDownlineUsers(toActor(playerA), {})).rejects.toThrow(
       HierarchyForbiddenError
@@ -183,24 +183,24 @@ describe("Phase 3 Integration Tests — PostgreSQL Triggers, Auth, MFA, Reset & 
           username: `skip_${Date.now()}`,
           fullName: "Skipped Role",
           password: "StrongPass123!",
-          role: "CLIENT",
+          role: "PLAYER",
         },
         TEST_META
       )
     ).rejects.toThrow(HierarchyForbiddenError);
 
-    // Valid direct child creation by AGENT -> CLIENT
+    // Valid direct child creation by AGENT -> PLAYER
     const createdClient = await createDirectChildUser(
       toActor(agentA),
       {
-        username: `test_client_${Date.now()}`,
-        fullName: "Integration Client",
+        username: `test_player_${Date.now()}`,
+        fullName: "Integration Player",
         password: "StrongPass123!",
-        role: "CLIENT",
+        role: "PLAYER",
       },
       TEST_META
     );
-    expect(createdClient.role).toBe("CLIENT");
+    expect(createdClient.role).toBe("PLAYER");
     expect(createdClient.parentId).toBe(agentA.id);
 
     // Downline visibility up the chain

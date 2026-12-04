@@ -229,8 +229,8 @@ describe("Phase 4.0 Unit Tests — Money Precision, Ledger Invariants & Financia
       expect((await reconGet(req)).status).toBe(401);
     });
 
-    it("enforces role permissions: CLIENT blocked from /coins/allocate, non-MASTER_ADMIN blocked from reversals & reconciliation", async () => {
-      mockActorRef.current = makeActor("CLIENT");
+    it("enforces role permissions: PLAYER blocked from /coins/allocate, non-MASTER_ADMIN blocked from reversals & reconciliation", async () => {
+      mockActorRef.current = makeActor("PLAYER");
       const clientAllocRes = await coinsAllocatePost(
         new Request("http://localhost/api/v1/coins/allocate", {
           method: "POST",

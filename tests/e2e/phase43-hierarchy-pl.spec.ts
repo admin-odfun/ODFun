@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const DEV_PASSWORD = process.env.SEED_DEV_PASSWORD || "OdFunDev@2026!";
 
 test.describe("OD Fun Phase 4.3, 4.3.1 & 4.3.2 — Cumulative Downline P&L Allocation & Cap Enforcement", () => {
-  test("blocks legacy SUB_ADMIN, displays Cumulative Pool UI labels, enforces 70->50->40/51/70 + Example A/C pools, and locks AGENT/CLIENT editing", async ({
+  test("blocks legacy SUB_ADMIN, displays Cumulative Pool UI labels, enforces 70->50->40/51/70 + Example A/C pools, and locks AGENT/PLAYER editing", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -261,7 +261,7 @@ test.describe("OD Fun Phase 4.3, 4.3.1 & 4.3.2 — Cumulative Downline P&L Alloc
     await page.getByTestId("pl-save-btn").click();
     await expect(page.getByTestId("actor-total-allocated")).toContainText("40.00%");
 
-    // 7. Log in as agent_a -> sees granted 40.00%, max allocation limit 0.00% (CLIENT fixed), zero edit buttons
+    // 7. Log in as agent_a -> sees granted 40.00%, max allocation limit 0.00% (PLAYER fixed), zero edit buttons
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });
@@ -276,7 +276,7 @@ test.describe("OD Fun Phase 4.3, 4.3.1 & 4.3.2 — Cumulative Downline P&L Alloc
     await expect(page.getByTestId("actor-max-allocation-limit")).toContainText("0.00%");
     await expect(page.locator("[data-testid^='edit-pl-']")).toHaveCount(0);
 
-    // 8. CLIENT cannot view /pl-shares or /api/v1/shares
+    // 8. PLAYER cannot view /pl-shares or /api/v1/shares
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });

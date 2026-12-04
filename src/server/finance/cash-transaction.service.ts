@@ -197,7 +197,7 @@ function formatCashRecordDto(
 export async function listAuthorizedCounterparties(
   actor: AuthenticatedActor
 ): Promise<AuthorizedCounterparty[]> {
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     if (!actor.parentId) return [];
     const parent = await prisma.user.findUnique({
       where: { id: actor.parentId },
@@ -244,11 +244,11 @@ export async function createCashTransaction(
   meta: RequestMeta,
   input: CreateCashTransactionInput
 ) {
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     throw new FinanceForbiddenError(
-      "Client accounts have read-only access to cash records initiated with their Agent.",
-      "क्लाइंट अकाउंट केवल अपने एजेंट के साथ हुई कैश एंट्री देख सकते हैं।",
-      "CLIENT_CASH_WRITE_FORBIDDEN"
+      "Player accounts have read-only access to cash records initiated with their Agent.",
+      "प्लेयर अकाउंट केवल अपने एजेंट के साथ हुई कैश एंट्री देख सकते हैं।",
+      "PLAYER_CASH_WRITE_FORBIDDEN"
     );
   }
 

@@ -155,7 +155,7 @@ export function LedgerViewClient({
                 ? isHi
                   ? "सिस्टम-व्यापी एंट्री और रिकॉन्सिलिएशन निगरानी"
                   : "System-wide ledger visibility and reconciliation monitoring"
-                : actorRole === "CLIENT"
+                : actorRole === "PLAYER"
                   ? isHi
                     ? "केवल आपके अपने वॉलेट की लेजर एंट्री"
                     : "Your personal wallet double-entry ledger entries"

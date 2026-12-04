@@ -158,9 +158,9 @@ describe("Phase 4.0 Integration Tests — PostgreSQL Ledger, Coin Wallet, Alloca
       actorFromUser(agentNode),
       {
         username: `f_cli_${suffix}`,
-        fullName: "Finance Test Client",
+        fullName: "Finance Test Player",
         password: "StrongPassword123!",
-        role: "CLIENT" as UserRole,
+        role: "PLAYER" as UserRole,
       },
       TEST_META
     );

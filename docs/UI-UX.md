@@ -87,7 +87,7 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 
 - **Global Coin-Only Rule**: Eliminated every user-facing `₹`, `Rs.`, `INR`, and `Rupee` label across Dashboards, Wallet, Coin Transfer (`/coins`), Cash Transactions (`/cash-transactions*`), Financial Ledger (`/ledger`, `/transactions/[id]`), and Users (`/users`). Updated Section 2 & KPI examples conceptually so UI displays `Available Coins`, `Coins Received`, `Coins Transferred`, `Coins Used`, and `Locked Coins`.
 - **Golden `CoinIcon` & `CoinAmount` (`src/components/brand/CoinIcon.tsx`)**: Original metallic-gold heritage Indian-coin-inspired geometric lotus/diamond-star emblem rendered alongside Indian-grouped Coin figures (`formatCoins()` / `formatCoinsWithUnit()`). Contains zero Rupee, Dollar, banknote, or Ashoka emblems.
-- **Player Game Wallet (`/wallet` & `/player/dashboard` for `CLIENT`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and Session-wise & Bet-by-Bet Play Ready banner.
+- **Player Game Wallet (`/wallet` & `/player/dashboard` for `PLAYER`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and Session-wise & Bet-by-Bet Play Ready banner.
 
 
 ---
@@ -95,6 +95,6 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 ## Phase 4.3.1 & 4.3.2 UI & UX Updates — Cumulative P&L Allocation Console (`/pl-shares`)
 
 - **Cumulative Pool Summary Strip (`/pl-shares` + Role Dashboards)**: Explicitly displays **My Granted P&L Percentage** (`actor-pl-share`, self-edit locked), **Total Allocated to Direct Children** (`actor-total-allocated`), **Remaining Allocation Capacity** (`actor-remaining-capacity`), **Direct Child Accounts**, and **Aggregate Allocation Status** badge (`Available`, `Fully Allocated`, `Over-Allocated`, `Read-Only`). Displays an explicit non-destructive exception alert banner if any pre-existing over-allocation exists.
-- **Direct Child Cards & Table**: Displays **Granted P&L %**, **Downline Total (Min)**, and **Max Permitted Now** (excluding siblings' committed shares) across responsive mobile cards and desktop table; renders zero edit controls for `AGENT` (`0.00%` limit, `CLIENT = 0%` fixed).
+- **Direct Child Cards & Table**: Displays **Granted P&L %**, **Downline Total (Min)**, and **Max Permitted Now** (excluding siblings' committed shares) across responsive mobile cards and desktop table; renders zero edit controls for `AGENT` (`0.00%` limit, `PLAYER = 0%` fixed).
 - **Edit Modal Disclosures & Validation**: Displays **Available allocation: X%**, **Maximum permitted value: X%**, and **Downline commitments (minimum): Y%**, with exact `Decimal.js` live inline warning (`pl-inline-limit-warning`) prior to submit while retaining authoritative backend `422` enforcement (`pl-save-error`).
 - **Audit Log Visibility**: Displays child `%` transitions alongside pool deltas (`Agg: X% → Y% • Rem: Z%`), `actorRole`, `reason`, and `Request ID`.

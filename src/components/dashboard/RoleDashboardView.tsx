@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
-import { Banknote, Coins, GitFork, Percent, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import { Banknote, Coins, GitFork, Percent, ScrollText, ShieldCheck, TrendingUp, UserCheck, Users, Wallet } from "lucide-react";
 import { CoinAmount } from "@/components/brand/CoinIcon";
 import {
   CricketBallSvg,
@@ -47,7 +47,7 @@ export function RoleDashboardView({
 }) {
   const dict = dictionaries[locale];
   const childRole = getAllowedChildRole(role);
-  const isClient = role === "CLIENT";
+  const isPlayer = role === "PLAYER";
 
   return (
     <div className="space-y-6">
@@ -89,7 +89,7 @@ export function RoleDashboardView({
               <CoinAmount value={availableBalance} showUnit iconClassName="h-6 w-6" />
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-              {isClient ? (
+              {isPlayer ? (
                 <>
                   <span className="inline-flex items-center gap-1">
                     Locked: <CoinAmount value={exposureLocked} iconClassName="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export function RoleDashboardView({
           </CardContent>
         </Card>
 
-        {!isClient && (
+        {!isPlayer && (
           <>
             <Card className="border-t-4 border-t-[#0D47A1]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -202,7 +202,7 @@ export function RoleDashboardView({
         </Card>
       </div>
 
-      {!isClient && (
+      {!isPlayer && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card>
             <CardHeader>
@@ -239,6 +239,13 @@ export function RoleDashboardView({
               >
                 <Percent className="h-4 w-4 text-amber-700" />
                 P&amp;L Share ({plSharePct}%)
+              </Link>
+              <Link
+                href="/pl-settlements"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-300 bg-blue-50 px-4 text-sm font-bold text-[#0D47A1] hover:bg-blue-100"
+              >
+                <TrendingUp className="h-4 w-4" />
+                P&amp;L Settlements
               </Link>
             </CardContent>
           </Card>

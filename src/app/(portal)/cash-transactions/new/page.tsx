@@ -7,7 +7,7 @@ import { NewCashTransactionClient } from "@/components/cash/NewCashTransactionCl
 
 export default async function NewCashTransactionPage() {
   const actor = await requirePortalActor();
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     redirect("/cash-transactions");
   }
 

@@ -9,15 +9,15 @@ export const ROLE_LEVEL: Record<UserRole, number> = {
   MASTER: 1,
   SUPER_AGENT: 2,
   AGENT: 3,
-  CLIENT: 4,
+  PLAYER: 4,
 };
 
 export const DIRECT_CHILD_ROLE: Record<UserRole, UserRole | null> = {
   MASTER_ADMIN: "MASTER",
   MASTER: "SUPER_AGENT",
   SUPER_AGENT: "AGENT",
-  AGENT: "CLIENT",
-  CLIENT: null,
+  AGENT: "PLAYER",
+  PLAYER: null,
 };
 
 export const ROLE_DASHBOARD_PATH: Record<UserRole, string> = {
@@ -25,7 +25,7 @@ export const ROLE_DASHBOARD_PATH: Record<UserRole, string> = {
   MASTER: "/master/dashboard",
   SUPER_AGENT: "/super-agent/dashboard",
   AGENT: "/agent/dashboard",
-  CLIENT: "/player/dashboard",
+  PLAYER: "/player/dashboard",
 };
 
 export function getAllowedChildRole(role: UserRole): UserRole | null {
@@ -49,13 +49,13 @@ export async function isDescendantOf(ancestorId: string, targetUserId: string): 
 export async function canViewTargetUser(actor: AuthenticatedActor, targetUserId: string): Promise<boolean> {
   if (actor.userId === targetUserId) return true;
   if (actor.role === "MASTER_ADMIN") return true;
-  if (actor.role === "CLIENT") return false;
+  if (actor.role === "PLAYER") return false;
   return isDescendantOf(actor.userId, targetUserId);
 }
 
 export async function canManageTargetUser(actor: AuthenticatedActor, targetUserId: string): Promise<boolean> {
   if (actor.userId === targetUserId) return false;
-  if (actor.role === "CLIENT") return false;
+  if (actor.role === "PLAYER") return false;
   if (actor.role === "MASTER_ADMIN") {
     const exists = await prisma.user.findUnique({
       where: { id: targetUserId },
@@ -268,8 +268,8 @@ export async function listAuthorizedDownlineUsers(
     limit?: number;
   }
 ) {
-  if (actor.role === "CLIENT") {
-    throw new HierarchyForbiddenError("Clients cannot list downline users.");
+  if (actor.role === "PLAYER") {
+    throw new HierarchyForbiddenError("Players cannot list downline users.");
   }
 
   const page = Math.max(1, options.page ?? 1);

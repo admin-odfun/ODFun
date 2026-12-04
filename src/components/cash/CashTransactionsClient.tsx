@@ -146,7 +146,7 @@ export function CashTransactionsClient({
   const [error, setError] = useState<string | null>(null);
 
   const isHi = locale !== "en";
-  const canCreate = actorRole !== "CLIENT";
+  const canCreate = actorRole !== "PLAYER";
 
   function buildFilterQueryString(
     page: number,

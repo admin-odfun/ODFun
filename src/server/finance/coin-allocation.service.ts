@@ -43,10 +43,10 @@ export async function executeCoinOperation(
   meta: RequestMeta,
   input: ExecuteCoinOperationInput
 ) {
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     throw new FinanceForbiddenError(
-      "Client accounts cannot allocate or reclaim coins.",
-      "क्लाइंट अकाउंट कॉइन्स एलोकेट या रीक्लेम नहीं कर सकते।"
+      "Player accounts cannot allocate or reclaim coins.",
+      "प्लेयर अकाउंट कॉइन्स एलोकेट या रीक्लेम नहीं कर सकते।"
     );
   }
 
@@ -223,7 +223,7 @@ export async function executeCoinOperation(
       await tx.account.update({
         where: { userId: senderUser.id },
         data:
-          senderUser.role === "CLIENT"
+          senderUser.role === "PLAYER"
             ? { walletBalance: senderBalanceAfter.toFixed(4), version: { increment: 1 } }
             : { availableCoins: senderBalanceAfter.toFixed(4), version: { increment: 1 } },
       });
@@ -231,7 +231,7 @@ export async function executeCoinOperation(
       await tx.account.update({
         where: { userId: receiverUser.id },
         data:
-          receiverUser.role === "CLIENT"
+          receiverUser.role === "PLAYER"
             ? { walletBalance: receiverBalanceAfter.toFixed(4), version: { increment: 1 } }
             : { availableCoins: receiverBalanceAfter.toFixed(4), version: { increment: 1 } },
       });

@@ -6,8 +6,8 @@ import { requirePortalActor } from "@/server/rbac/page-auth";
 
 export default async function UsersPage() {
   const actor = await requirePortalActor();
-  if (actor.role === "CLIENT") {
-    redirect(ROLE_DASHBOARD_PATH.CLIENT);
+  if (actor.role === "PLAYER") {
+    redirect(ROLE_DASHBOARD_PATH.PLAYER);
   }
   return (
     <UsersManagementView

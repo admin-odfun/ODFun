@@ -109,7 +109,7 @@ Automated reconciliation job verifies:
 - **Immutable Ledger Lines (`ledger_entries`)**: Linked via `financial_transaction_id` and `entry_group_id` with explicit `account_scope` (`USER` | `SYSTEM_TREASURY`). PostgreSQL `BEFORE UPDATE OR DELETE` trigger (`trg_financial_transactions_immutable`) permits only `POSTED -> REVERSED` status transitions on headers, while `trg_ledger_entries_immutable` blocks all updates and deletions on ledger lines.
 - **Operational Balance Parity**:
   - `MASTER_ADMIN..AGENT` primary operational balance resides in `accounts.available_coins` (`COINS` bucket).
-  - `CLIENT` primary operational balance resides in `accounts.wallet_balance` (`WALLET` bucket).
+  - `PLAYER` primary operational balance resides in `accounts.wallet_balance` (`WALLET` bucket).
   - Across every account: `SUM(All CREDIT) - SUM(All DEBIT) === account operational balance`. When only `OPENING_BALANCE`, `COIN_ALLOCATION` receipts, and `COIN_ALLOCATION` disbursements exist: `Opening Balance + Coins Received - Coins Allocated === Available Balance`.
 - **Precision**: `decimal.js` (`precision: 28`, `ROUND_HALF_EVEN`) paired with PostgreSQL `NUMERIC(18, 4)`. JavaScript `Number` is never used for monetary arithmetic.
 - **Open Questions Q1 & Q2 Status**:
@@ -121,7 +121,7 @@ Automated reconciliation job verifies:
 
 ## Phase 4.1 Update — Master Admin Manual Coin Supply (`COIN_SUPPLY`)
 
-- **Q2 Resolution (Master Admin Coin Supply)**: Confirmed exclusive `MASTER_ADMIN` manual Coin Supply (`COIN_SUPPLY`). Only `MASTER_ADMIN` can mint Coins into their own wallet via `POST /api/v1/coins/supply`. All other downstream roles (`MASTER..CLIENT`) receive `403 FORBIDDEN`.
+- **Q2 Resolution (Master Admin Coin Supply)**: Confirmed exclusive `MASTER_ADMIN` manual Coin Supply (`COIN_SUPPLY`). Only `MASTER_ADMIN` can mint Coins into their own wallet via `POST /api/v1/coins/supply`. All other downstream roles (`MASTER..PLAYER`) receive `403 FORBIDDEN`.
 - **Accounting Treatment**:
   - Posts a balanced `FinancialTransaction` (`category = 'COIN_SUPPLY'`, ref prefix `TXN-SUP-...`, `idempotencyKey`) with two immutable `LedgerEntry` lines:
     1. `SYSTEM_TREASURY` (`account_scope = 'SYSTEM_TREASURY'`, `account_user_id = NULL`) — `DEBIT` (`COINS`)
@@ -163,4 +163,12 @@ Automated reconciliation job verifies:
   - **Master Admin Coin Supply (`COIN_SUPPLY`)**: Manual minting exclusively for `MASTER_ADMIN`.
   - **Coin Allocation (`COIN_ALLOCATION`)**: Direct Parent → Direct Child playable Coin transfer.
   - **Cash Transaction (`CASH_SETTLEMENT`)**: External administrative cash recordkeeping (`CASH` bucket); never creates playable Coins.
-  - **Player Game Wallet (`CLIENT`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and immutable history ready for Session-wise & Bet-by-Bet play.
+  - **Player Game Wallet (`PLAYER`)**: Displays `Available Coins`, `Exposure Locked`, `Coins Received`, `Coins Used`, and immutable history ready for Session-wise & Bet-by-Bet play.
+
+
+---
+
+## Phase 4.4 Financial Architecture Update
+
+- **`SYSTEM_TREASURY` Bucket Separation**: `reconciliation.service.ts` tracks Coin/Wallet conservation (`bucket IN ('COINS', 'WALLET')`, including `BET_SETTLEMENT` treasury net) independently from `PL_SHARE` bucket conservation (`SUM(CREDIT) === SUM(DEBIT)` on `bucket = 'PL_SHARE'`), plus `EXPOSURE` net balance parity and `parent_child_balances.pl_net` parity.
+- **Reversals**: `MASTER_ADMIN` can reverse a `PL_SHARE` transaction via `POST /api/v1/ledger/reversals`, which posts balanced inverse `PL_SHARE` entries, marks `pl_settlements.status = 'REVERSED'`, and inversely adjusts `parent_child_balances.pl_net`.

@@ -3,7 +3,7 @@ import type { AppLocale } from "@/lib/i18n/dictionaries";
 import { getDashboardStatsForActor, requirePortalActor } from "@/server/rbac/page-auth";
 
 export default async function PlayerDashboardPage() {
-  const actor = await requirePortalActor("CLIENT");
+  const actor = await requirePortalActor("PLAYER");
   const stats = await getDashboardStatsForActor(actor);
   return (
     <RoleDashboardView

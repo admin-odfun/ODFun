@@ -5,7 +5,7 @@ import { requirePortalActor } from "@/server/rbac/page-auth";
 
 export default async function PlSharesPage() {
   const actor = await requirePortalActor();
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     redirect("/player/dashboard");
   }
 

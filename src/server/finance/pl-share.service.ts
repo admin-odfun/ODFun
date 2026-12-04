@@ -18,15 +18,17 @@ const PCT_STRING_REGEX = /^\d{1,3}(?:\.\d{1,4})?$/;
 const HUNDRED_PCT = new Decimal(100);
 
 export const PL_POLICY_METADATA = {
-  settlementFormulaStatus: "PENDING_RULE_CONFIRMATION" as const,
-  settlementExecutionActive: false,
+  settlementFormulaStatus: "CONFIRMED_DIFFERENTIAL_OPTION_A" as const,
+  settlementExecutionActive: true,
+  openBetSnapshotPolicy: "OPTION_A_PLACEMENT_SNAPSHOT" as const,
   hardcodedDefaultsRemoved: true,
   clientShareSupported: false,
+  playerShareSupported: false,
   model: "CUMULATIVE_DOWNLINE_POOL" as const,
   multiChildSemantics: "CUMULATIVE_POOL" as const,
   multiChildNote:
-    "Cumulative Downline Allocation Pool active: SUM(all active direct child percentages) must remain <= Parent Effective Granted %. Bet settlement formulas remain pending Phase 5 confirmation.",
-  note: "Cumulative downline P&L allocation pool active (SUM(direct children) <= Parent Granted %; CLIENT fixed at 0%). Bet settlement calculations await Phase 5.",
+    "Cumulative Downline Allocation Pool active: SUM(all active direct child percentages) <= Parent Granted %. Bet placement captures an immutable OPTION A snapshot; settlement computes differential retained shares totaling 100%.",
+  note: "Phase 4.4 Active: Differential P&L settlement uses immutable Bet Placement snapshots (OPTION A); PLAYER fixed at 0%; cumulative downline caps enforced.",
 };
 
 export function parsePlSharePercentage(value: unknown): Decimal {
@@ -87,7 +89,7 @@ async function resolveActorEffectiveCap(
   if (actorRole === "MASTER_ADMIN") {
     return HUNDRED_PCT;
   }
-  if (actorRole === "CLIENT") {
+  if (actorRole === "PLAYER") {
     return ZERO_DECIMAL;
   }
 
@@ -222,7 +224,7 @@ async function revalidateActorHierarchyChain(
 
 export async function auditParentPlAllocations() {
   const parents = await prisma.user.findMany({
-    where: { isArchived: false, role: { not: "CLIENT" } },
+    where: { isArchived: false, role: { not: "PLAYER" } },
     select: {
       id: true,
       username: true,
@@ -304,11 +306,11 @@ export async function auditParentPlAllocations() {
 }
 
 export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     throw new FinanceForbiddenError(
-      "Client accounts do not manage downline P&L share policies.",
-      "क्लाइंट अकाउंट डाउनलाइन P&L शेयर नीति कॉन्फ़िगर नहीं कर सकते।",
-      "CLIENT_PL_FORBIDDEN"
+      "Player accounts do not manage downline P&L share policies.",
+      "प्लेयर अकाउंट डाउनलाइन P&L शेयर नीति कॉन्फ़िगर नहीं कर सकते।",
+      "PLAYER_PL_FORBIDDEN"
     );
   }
 
@@ -407,7 +409,7 @@ export async function getPlShareOverviewForActor(actor: AuthenticatedActor) {
       unallocatedFromActorPct: formatMoney(clampedActorRemaining, 2),
       lastUpdatedAt: activeEnt?.effectiveFrom.toISOString() ?? child.createdAt.toISOString(),
       configuredBy: activeEnt?.configurator ?? null,
-      isConfigurable: child.role !== "CLIENT",
+      isConfigurable: child.role !== "PLAYER",
     };
   });
 
@@ -666,11 +668,11 @@ export async function updateDirectChildPlShare(
       throw new FinanceNotFoundError("Target user not found.", "लक्ष्य यूज़र नहीं मिला।", "USER_NOT_FOUND");
     }
 
-    if (targetUser.role === "CLIENT") {
+    if (targetUser.role === "PLAYER") {
       throw new FinanceForbiddenError(
-        "Client/Player accounts have fixed 0% P&L sharing entitlement.",
-        "Client/Player अकाउंट का P&L शेयर 0% पर स्थिर रहता है।",
-        "PL_CLIENT_SHARE_FORBIDDEN"
+        "Player accounts have fixed 0% P&L sharing entitlement.",
+        "प्लेयर अकाउंट का P&L शेयर 0% पर स्थिर रहता है।",
+        "PL_PLAYER_SHARE_FORBIDDEN"
       );
     }
 

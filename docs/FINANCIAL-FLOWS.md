@@ -32,7 +32,7 @@ sequenceDiagram
         API->>DB: Lock accounts [min(parent,child), max(parent,child)] FOR UPDATE
         API->>DB: Assert amount > 0 AND parent.available_coins >= amount
         API->>DB: parent.available_coins -= amount; parent.allocated_coins_total += amount
-        API->>DB: If child is CLIENT -> child.wallet_balance += amount else child.available_coins += amount
+        API->>DB: If child is PLAYER -> child.wallet_balance += amount else child.available_coins += amount
         API->>DB: Insert coin_allocations (unique transaction_ref)
         API->>DB: Insert 2 ledger_entries (DEBIT parent COINS, CREDIT child COINS/WALLET)
         API->>DB: Update parent_child_balances (coin_net += amount)
@@ -138,7 +138,7 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 ## Phase 4.0 Implemented Transaction Flows
 
 ### 1. Parent-to-Direct-Child Coin Allocation (`ALLOCATE` / `RECLAIM`)
-1. Authenticate caller via cookie-backed session (`MASTER_ADMIN..AGENT`; `CLIENT` -> `403`).
+1. Authenticate caller via cookie-backed session (`MASTER_ADMIN..AGENT`; `PLAYER` -> `403`).
 2. Enforce Redis rate limit (`coins:allocate:{actorUserId}`, 30 requests / 60s) and require `Idempotency-Key` header.
 3. Validate `targetUserId !== actor.userId`, direct child relationship (`target.parentId === actor.userId` and `target.role === DIRECT_CHILD_ROLE[actor.role]`), and `ACTIVE` status on both accounts.
 4. Compute payload SHA-256 hash; replay cached response if identical key+payload, or return `409 IDEMPOTENCY_CONFLICT` if payload differs.
@@ -170,7 +170,7 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 ## Phase 4.2 Implemented Flows — Shared Cash Received / Cash Paid Engine
 
 ### 5. Parent-Child Cash Transaction Flow (`POST /api/v1/cash/transactions`)
-1. Guard enforces `actor.role IN ['MASTER_ADMIN'..'AGENT']` (`CLIENT` receives `403`), Redis rate-limit (`cash:create:{actorId}`, 30/60s), and mandatory `Idempotency-Key`.
+1. Guard enforces `actor.role IN ['MASTER_ADMIN'..'AGENT']` (`PLAYER` receives `403`), Redis rate-limit (`cash:create:{actorId}`, 30/60s), and mandatory `Idempotency-Key`.
 2. Validates `perspectiveType` (`CASH_RECEIVED` | `CASH_PAID`), `counterpartyUserId !== actor.userId`, positive Decimal amount (`<= 4` decimals), `paymentMethod` (`CASH` | `BANK_TRANSFER` | `UPI` | `OTHER`), optional `externalRef` / `notes`, and valid `transactionDate`.
 3. Inside `prisma.$transaction`, verifies `counterparty` is strictly `actor`'s direct parent OR direct child (`NOT_DIRECT_PARENT_OR_CHILD` -> `403`), and both accounts are `ACTIVE` (`422` otherwise).
 4. Derives canonical `(parentUserId, childUserId, payerUserId, receiverUserId, direction)` once:
@@ -186,6 +186,6 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 
 - **Parent-to-Child Coin Wallet Transfer**:
   - Accessed via `/coins` (or `/coins?target=<childId>` launched from `/users` direct-child Details).
-  - Reuses the exact `POST /api/v1/coins/allocate` flow: atomic `FOR UPDATE` locks, instant credit into the child's Coin Wallet (or Player `wallet_balance` for `CLIENT`), no child approval required, same `TXN-COIN-...` reference shown to both participants (Parent sees *Coins Transferred / भेजे गए*, Child sees *Coins Received / प्राप्त*).
+  - Reuses the exact `POST /api/v1/coins/allocate` flow: atomic `FOR UPDATE` locks, instant credit into the child's Coin Wallet (or Player `wallet_balance` for `PLAYER`), no child approval required, same `TXN-COIN-...` reference shown to both participants (Parent sees *Coins Transferred / भेजे गए*, Child sees *Coins Received / प्राप्त*).
 - **Cash vs. Coin Isolation**:
   - Recording Cash (`POST /api/v1/cash/transactions`) writes only to `cash_transactions` + `CASH` ledger bucket and never generates playable Coins.

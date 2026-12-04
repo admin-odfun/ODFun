@@ -62,7 +62,7 @@ describe("Phase 4.2.1 Unit Tests — Global Coin-Only Display, Coin Formatter & 
       username: "player_a",
       email: "player_a@odfun.local",
       fullName: "Player A",
-      role: "CLIENT",
+      role: "PLAYER",
       status: "ACTIVE",
       preferredLocale: "hi-en",
       parentId: "22222222-2222-4222-8222-222222222222",
@@ -72,7 +72,7 @@ describe("Phase 4.2.1 Unit Tests — Global Coin-Only Display, Coin Formatter & 
       id: clientId,
       username: "player_a",
       fullName: "Player A",
-      role: "CLIENT",
+      role: "PLAYER",
       status: "ACTIVE",
       account: {
         userId: clientId,

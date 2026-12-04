@@ -21,10 +21,10 @@ export async function requirePortalActor(requiredRole?: UserRole): Promise<Authe
 export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
   const [directChildrenCount, totalDescendantCount, mfaEnabled, wallet, plEntitlement, childEntitlementRows] =
     await Promise.all([
-      actor.role === "CLIENT"
+      actor.role === "PLAYER"
         ? Promise.resolve(0)
         : prisma.user.count({ where: { parentId: actor.userId, isArchived: false } }),
-      actor.role === "CLIENT"
+      actor.role === "PLAYER"
         ? Promise.resolve(0)
         : actor.role === "MASTER_ADMIN"
           ? prisma.user.count({ where: { id: { not: actor.userId }, isArchived: false } })
@@ -37,7 +37,7 @@ export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
         where: { userId: actor.userId, effectiveTo: null },
         select: { plSharePct: true },
       }),
-      actor.role === "CLIENT" || actor.role === "AGENT"
+      actor.role === "PLAYER" || actor.role === "AGENT"
         ? Promise.resolve([])
         : prisma.user.findMany({
             where: { parentId: actor.userId, isArchived: false },
@@ -59,7 +59,7 @@ export async function getDashboardStatsForActor(actor: AuthenticatedActor) {
   for (const child of childEntitlementRows) {
     allocatedDecimal = allocatedDecimal.plus(child.entitlements[0]?.plSharePct?.toString() ?? "0");
   }
-  const poolLimit = actor.role === "AGENT" || actor.role === "CLIENT" ? new Decimal(0) : grantedDecimal;
+  const poolLimit = actor.role === "AGENT" || actor.role === "PLAYER" ? new Decimal(0) : grantedDecimal;
   const remainingDecimal = poolLimit.minus(allocatedDecimal);
 
   return {

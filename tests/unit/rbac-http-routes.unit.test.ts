@@ -73,8 +73,8 @@ describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 5 Roles)", () => {
     ).toBe(401);
   });
 
-  it("returns 403 Forbidden for CLIENT leaf role on user creation, listing, status update, and tree endpoints", async () => {
-    mockActorRef.current = makeActor("CLIENT");
+  it("returns 403 Forbidden for PLAYER leaf role on user creation, listing, status update, and tree endpoints", async () => {
+    mockActorRef.current = makeActor("PLAYER");
 
     const getRes = await usersGet(new Request("http://localhost/api/v1/users"));
     expect(getRes.status).toBe(403);
@@ -87,7 +87,7 @@ describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 5 Roles)", () => {
           username: "illegal_child",
           fullName: "Illegal",
           password: "StrongPass123!",
-          role: "CLIENT",
+          role: "PLAYER",
         }),
       })
     );
@@ -112,9 +112,9 @@ describe("HTTP RBAC & Cross-Branch 401/403 Route Tests (All 5 Roles)", () => {
     ["MASTER_ADMIN", "SUPER_AGENT"],
     ["MASTER_ADMIN", "AGENT"],
     ["MASTER", "MASTER"],
-    ["MASTER", "CLIENT"],
+    ["MASTER", "PLAYER"],
     ["SUPER_AGENT", "MASTER"],
-    ["SUPER_AGENT", "CLIENT"],
+    ["SUPER_AGENT", "PLAYER"],
     ["AGENT", "AGENT"],
     ["AGENT", "SUPER_AGENT"],
   ])("blocks privilege escalation or skipped role: %s cannot create %s (HTTP 403)", async (actorRole, targetRole) => {

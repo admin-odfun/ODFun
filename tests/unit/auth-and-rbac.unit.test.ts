@@ -110,13 +110,13 @@ describe("Phase 3 Unit Tests — Security, Crypto, Hierarchy & Precision", () =>
     expect(ROLE_LEVEL.MASTER).toBe(1);
     expect(ROLE_LEVEL.SUPER_AGENT).toBe(2);
     expect(ROLE_LEVEL.AGENT).toBe(3);
-    expect(ROLE_LEVEL.CLIENT).toBe(4);
+    expect(ROLE_LEVEL.PLAYER).toBe(4);
     expect(getAllowedChildRole("MASTER_ADMIN")).toBe("MASTER");
     expect(getAllowedChildRole("MASTER")).toBe("SUPER_AGENT");
     expect(getAllowedChildRole("SUPER_AGENT")).toBe("AGENT");
-    expect(getAllowedChildRole("AGENT")).toBe("CLIENT");
-    expect(getAllowedChildRole("CLIENT")).toBeNull();
-    expect(ROLE_DASHBOARD_PATH.CLIENT).toBe("/player/dashboard");
+    expect(getAllowedChildRole("AGENT")).toBe("PLAYER");
+    expect(getAllowedChildRole("PLAYER")).toBeNull();
+    expect(ROLE_DASHBOARD_PATH.PLAYER).toBe("/player/dashboard");
   });
 
   it("enforces rate limiting window limits", async () => {

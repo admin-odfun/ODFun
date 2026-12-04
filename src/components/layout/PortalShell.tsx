@@ -16,6 +16,7 @@ import {
   Percent,
   ScrollText,
   ShieldCheck,
+  TrendingUp,
   Users,
   Wallet,
   X,
@@ -55,16 +56,17 @@ export function PortalShell({
   const [loggingOut, setLoggingOut] = useState(false);
 
   const dict = dictionaries[locale];
-  const isClient = user.role === "CLIENT";
+  const isPlayer = user.role === "PLAYER";
 
   const navItems: NavItem[] = [
     { href: user.dashboardPath, label: dict.nav.dashboard, icon: LayoutDashboard },
     { href: "/wallet", label: dict.nav.wallet, icon: Wallet },
-    ...(!isClient
+    ...(!isPlayer
       ? [
           { href: "/coins", label: dict.nav.coins, icon: Coins },
           { href: "/cash-transactions", label: dict.nav.cash, icon: Banknote },
           { href: "/pl-shares", label: dict.nav.plShares, icon: Percent },
+          { href: "/pl-settlements", label: dict.nav.plSettlements, icon: TrendingUp },
           { href: "/users", label: dict.nav.users, icon: Users },
           { href: "/hierarchy", label: dict.nav.hierarchy, icon: GitFork },
         ]

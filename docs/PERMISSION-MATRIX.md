@@ -66,14 +66,14 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 
 ## Phase 4.3, 4.3.1 & 4.3.2 Updated Role Matrix (5-Tier + Cumulative P&L Pool)
 
-| Capability | `MASTER_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
+| Capability | `MASTER_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `PLAYER` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Manual Coin Supply (`POST /api/v1/coins/supply`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
-| Create Direct-Child Account | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
-| Allocate Coins (`POST /api/v1/coins/allocate`) | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `CLIENT` | No (`403`) |
-| Record Cash Transaction (`POST /api/v1/cash/transactions`) | Direct Child (`MASTER`) | Direct Parent / Child | Direct Parent / Child | Direct Parent / Child (`CLIENT`) | No (`403`) |
+| Create Direct-Child Account | `MASTER` | `SUPER_AGENT` | `AGENT` | `PLAYER` | No (`403`) |
+| Allocate Coins (`POST /api/v1/coins/allocate`) | To `MASTER` | To `SUPER_AGENT` | To `AGENT` | To `PLAYER` | No (`403`) |
+| Record Cash Transaction (`POST /api/v1/cash/transactions`) | Direct Child (`MASTER`) | Direct Parent / Child | Direct Parent / Child | Direct Parent / Child (`PLAYER`) | No (`403`) |
 | Modify Own Granted P&L Share % | N/A (`100%` ceiling) | No (`403` Read-Only) | No (`403` Read-Only) | No (`403` Read-Only) | No (`403`) |
-| Configure Direct Child P&L Share % (`PATCH /api/v1/shares/[userId]`) | To `MASTER` (`SUM ≤ 100%`) | To `SUPER_AGENT` (`SUM ≤ own`, `≥ SUM(downline)`) | To `AGENT` (`SUM ≤ own`, `≥ SUM(downline)`) | No (`CLIENT = 0%`, Read-Only, `403`) | No (`403`) |
+| Configure Direct Child P&L Share % (`PATCH /api/v1/shares/[userId]`) | To `MASTER` (`SUM ≤ 100%`) | To `SUPER_AGENT` (`SUM ≤ own`, `≥ SUM(downline)`) | To `AGENT` (`SUM ≤ own`, `≥ SUM(downline)`) | No (`PLAYER = 0%`, Read-Only, `403`) | No (`403`) |
 | Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 | Run Reconciliation (`POST /api/v1/reports/reconciliation`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 
@@ -83,4 +83,4 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 ## Phase 4.2.1 Permission & Wallet Clarity
 
 - **Direct-Child Coin Transfer (`/coins`, `POST /api/v1/coins/allocate`)**: Only an active direct parent (`MASTER_ADMIN` through `AGENT`) may transfer playable Coins into a direct child's Coin Wallet (`/coins?target=<childId>` shortcut integrated inside `/users` direct-child Details). Instant atomic posting — no child approval/rejection required.
-- **Player Game Wallet (`CLIENT`)**: Views `Available Coins`, `Locked / Exposure Coins`, `Coins Received`, `Coins Used`, and Coin transaction history; cannot allocate Coins downward (`403`) or initiate Cash postings (`403`).
+- **Player Game Wallet (`PLAYER`)**: Views `Available Coins`, `Locked / Exposure Coins`, `Coins Received`, `Coins Used`, and Coin transaction history; cannot allocate Coins downward (`403`) or initiate Cash postings (`403`).

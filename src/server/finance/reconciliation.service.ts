@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, UserRole } from "@prisma/client";
 import { Decimal } from "@/lib/decimal";
 import { prisma } from "@/lib/prisma";
 import {
@@ -9,6 +9,14 @@ import {
   toMoneyDecimal,
 } from "./money";
 
+const PL_SETTLEMENT_ROLE_ORDER: Record<UserRole, number> = {
+  MASTER_ADMIN: 0,
+  MASTER: 1,
+  SUPER_AGENT: 2,
+  AGENT: 3,
+  PLAYER: 4,
+};
+
 export interface ReconciliationDiscrepancy {
   type:
     | "UNBALANCED_TRANSACTION"
@@ -17,7 +25,10 @@ export interface ReconciliationDiscrepancy {
     | "LATEST_ENTRY_SNAPSHOT_MISMATCH"
     | "SYSTEM_CONSERVATION_MISMATCH"
     | "CASH_CONSERVATION_MISMATCH"
-    | "CASH_PAIRWISE_NET_MISMATCH";
+    | "CASH_PAIRWISE_NET_MISMATCH"
+    | "PL_SHARE_CONSERVATION_MISMATCH"
+    | "PL_SETTLEMENT_POOL_MISMATCH"
+    | "PL_PAIRWISE_NET_MISMATCH";
   entityId: string;
   details: string;
   expected: string;
@@ -75,8 +86,10 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     latestEntryRows,
     treasuryRows,
     cashConservationRows,
+    plShareConservationRows,
     cashPairwiseRows,
     pcbRows,
+    activePlSettlements,
   ] = await Promise.all([
     prisma.user.findMany({
       include: { account: true },
@@ -116,14 +129,17 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         treasury_net_issued: Prisma.Decimal;
         opening_balance_issued: Prisma.Decimal;
         manual_supply_issued: Prisma.Decimal;
+        bet_settlement_treasury_net: Prisma.Decimal;
       }>
     >`
       SELECT
         COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END), 0) AS treasury_net_issued,
         COALESCE(SUM(CASE WHEN category = 'OPENING_BALANCE' AND direction = 'DEBIT' THEN amount WHEN category = 'OPENING_BALANCE' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS opening_balance_issued,
-        COALESCE(SUM(CASE WHEN category = 'COIN_SUPPLY' AND direction = 'DEBIT' THEN amount WHEN category = 'COIN_SUPPLY' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS manual_supply_issued
+        COALESCE(SUM(CASE WHEN category = 'COIN_SUPPLY' AND direction = 'DEBIT' THEN amount WHEN category = 'COIN_SUPPLY' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS manual_supply_issued,
+        COALESCE(SUM(CASE WHEN category = 'BET_SETTLEMENT' AND direction = 'DEBIT' THEN amount WHEN category = 'BET_SETTLEMENT' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS bet_settlement_treasury_net
       FROM ledger_entries
       WHERE account_scope = 'SYSTEM_TREASURY'
+        AND bucket IN ('COINS', 'WALLET')
     `,
     prisma.$queryRaw<
       Array<{
@@ -136,6 +152,18 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END), 0) AS cash_debits
       FROM ledger_entries
       WHERE bucket = 'CASH'
+    `,
+    prisma.$queryRaw<
+      Array<{
+        pl_credits: Prisma.Decimal;
+        pl_debits: Prisma.Decimal;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE 0 END), 0) AS pl_credits,
+        COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END), 0) AS pl_debits
+      FROM ledger_entries
+      WHERE bucket = 'PL_SHARE'
     `,
     prisma.$queryRaw<
       Array<{
@@ -157,6 +185,14 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         parentUserId: true,
         childUserId: true,
         cashNet: true,
+        plNet: true,
+      },
+    }),
+    prisma.pLSettlement.findMany({
+      where: { status: "POSTED" },
+      include: {
+        distributions: true,
+        bet: { select: { id: true, betRef: true, playerNetPl: true } },
       },
     }),
   ]);
@@ -221,7 +257,28 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
       });
     }
 
-    if (user.role === "CLIENT") {
+    if (user.role === "PLAYER") {
+      const exposureKey = `${user.id}:EXPOSURE`;
+      const exposureLedgerNet = netMap.get(exposureKey) ?? ZERO_DECIMAL;
+      if (!exposure.eq(exposureLedgerNet)) {
+        discrepancies.push({
+          type: "ACCOUNT_LEDGER_MISMATCH",
+          entityId: user.id,
+          details: `Exposure balance mismatch for ${user.username} (EXPOSURE).`,
+          expected: exposureLedgerNet.toFixed(4),
+          actual: exposure.toFixed(4),
+        });
+      }
+      const exposureSnap = latestSnapshotMap.get(exposureKey);
+      if (exposureSnap !== undefined && !exposureSnap.eq(exposure)) {
+        discrepancies.push({
+          type: "LATEST_ENTRY_SNAPSHOT_MISMATCH",
+          entityId: user.id,
+          details: `Latest EXPOSURE ledger bucket_balance_after mismatch for ${user.username}.`,
+          expected: exposure.toFixed(4),
+          actual: exposureSnap.toFixed(4),
+        });
+      }
       totalWalletHoldings = totalWalletHoldings.plus(wallet).plus(exposure);
     } else {
       totalCoinsHoldings = totalCoinsHoldings.plus(coins);
@@ -233,6 +290,9 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
   const treasuryIssued = toMoneyDecimal(treasuryRows[0]?.treasury_net_issued ?? 0);
   const openingBalanceIssued = toMoneyDecimal(treasuryRows[0]?.opening_balance_issued ?? 0);
   const manualCoinSupplyIssued = toMoneyDecimal(treasuryRows[0]?.manual_supply_issued ?? 0);
+  const betSettlementTreasuryNet = toMoneyDecimal(
+    treasuryRows[0]?.bet_settlement_treasury_net ?? 0
+  );
   if (!treasuryIssued.eq(totalUserHoldings)) {
     discrepancies.push({
       type: "SYSTEM_CONSERVATION_MISMATCH",
@@ -269,6 +329,19 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
         actual: cashSnap.toFixed(4),
       });
     }
+
+    const plKey = `${user.id}:PL_SHARE`;
+    const plNet = netMap.get(plKey);
+    const plSnap = latestSnapshotMap.get(plKey);
+    if (plNet !== undefined && plSnap !== undefined && !plSnap.eq(plNet)) {
+      discrepancies.push({
+        type: "LATEST_ENTRY_SNAPSHOT_MISMATCH",
+        entityId: user.id,
+        details: `Latest PL_SHARE ledger snapshot mismatch for ${user.username}.`,
+        expected: plNet.toFixed(4),
+        actual: plSnap.toFixed(4),
+      });
+    }
   }
 
   const expectedCashPairMap = new Map<string, Decimal>();
@@ -300,18 +373,95 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     }
   }
 
+  // 5. Phase 4.4 P&L Settlement conservation & pairwise parent_child_balances.pl_net parity
+  const plCredits = toMoneyDecimal(plShareConservationRows[0]?.pl_credits ?? 0);
+  const plDebits = toMoneyDecimal(plShareConservationRows[0]?.pl_debits ?? 0);
+  if (!plCredits.eq(plDebits)) {
+    discrepancies.push({
+      type: "PL_SHARE_CONSERVATION_MISMATCH",
+      entityId: "PL_SHARE_LEDGER_BUCKET",
+      details: "Global PL_SHARE bucket DEBIT and CREDIT totals do not balance.",
+      expected: plCredits.toFixed(4),
+      actual: plDebits.toFixed(4),
+    });
+  }
+
+  const expectedPlPairMap = new Map<string, Decimal>();
+  for (const settlement of activePlSettlements) {
+    const playerNetPl = toMoneyDecimal(settlement.playerNetPl);
+    const expectedPool = playerNetPl.negated();
+    const storedPool = toMoneyDecimal(settlement.uplinePoolAmount);
+    const storedTotal = toMoneyDecimal(settlement.totalDistributed);
+
+    const distSum = settlement.distributions.reduce(
+      (acc, d) => acc.plus(toMoneyDecimal(d.amount)),
+      ZERO_DECIMAL
+    );
+
+    if (!storedPool.eq(expectedPool) || !storedTotal.eq(expectedPool) || !distSum.eq(expectedPool)) {
+      discrepancies.push({
+        type: "PL_SETTLEMENT_POOL_MISMATCH",
+        entityId: settlement.id,
+        details: `P&L settlement ${settlement.settlementRef} pool conservation mismatch.`,
+        expected: expectedPool.toFixed(4),
+        actual: `pool=${storedPool.toFixed(4)}, total=${storedTotal.toFixed(4)}, sum=${distSum.toFixed(4)}`,
+      });
+    }
+
+    const sortedDist = [...settlement.distributions].sort(
+      (a, b) => PL_SETTLEMENT_ROLE_ORDER[a.role] - PL_SETTLEMENT_ROLE_ORDER[b.role]
+    );
+    let cumulativePassUp = ZERO_DECIMAL;
+    for (let i = 0; i < sortedDist.length - 1; i++) {
+      const upper = sortedDist[i]!;
+      const lower = sortedDist[i + 1]!;
+      cumulativePassUp = cumulativePassUp.plus(toMoneyDecimal(upper.amount));
+      const pKey = `${upper.beneficiaryUserId}:${lower.beneficiaryUserId}`;
+      expectedPlPairMap.set(
+        pKey,
+        (expectedPlPairMap.get(pKey) ?? ZERO_DECIMAL).plus(cumulativePassUp)
+      );
+    }
+  }
+
+  const actualPlPairMap = new Map<string, Decimal>();
+  for (const row of pcbRows) {
+    actualPlPairMap.set(
+      `${row.parentUserId}:${row.childUserId}`,
+      toMoneyDecimal(row.plNet)
+    );
+  }
+  const allPlPairKeys = new Set([...expectedPlPairMap.keys(), ...actualPlPairMap.keys()]);
+  for (const pairKey of allPlPairKeys) {
+    const expectedNet = expectedPlPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    const actualNet = actualPlPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    if (!expectedNet.eq(actualNet)) {
+      discrepancies.push({
+        type: "PL_PAIRWISE_NET_MISMATCH",
+        entityId: pairKey,
+        details: `Parent-child pl_net mismatch for pair ${pairKey}.`,
+        expected: expectedNet.toFixed(4),
+        actual: actualNet.toFixed(4),
+      });
+    }
+  }
+
   const status = discrepancies.length === 0 ? "PASS" : "DISCREPANCY";
   const summary = {
     checkedTransactions: txSums.length,
     checkedAccounts: usersWithAccounts.filter((u) => u.account !== null).length,
+    checkedPlSettlements: activePlSettlements.length,
     openingBalanceIssued: formatMoney(openingBalanceIssued, 4),
     manualCoinSupplyIssued: formatMoney(manualCoinSupplyIssued, 4),
+    betSettlementTreasuryNet: formatMoney(betSettlementTreasuryNet, 4),
     treasuryNetIssued: formatMoney(treasuryIssued, 4),
     totalUserHoldings: formatMoney(totalUserHoldings, 4),
     totalCoinsHoldings: formatMoney(totalCoinsHoldings, 4),
     totalWalletHoldings: formatMoney(totalWalletHoldings, 4),
     cashTotalVolume: formatMoney(cashCredits, 4),
     cashConservationDiff: formatMoney(cashCredits.minus(cashDebits), 4),
+    plShareTotalVolume: formatMoney(plCredits, 4),
+    plShareConservationDiff: formatMoney(plCredits.minus(plDebits), 4),
     discrepancies,
   };
 

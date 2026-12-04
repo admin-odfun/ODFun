@@ -157,7 +157,7 @@ test.describe("OD Fun Phase 4.2.1 — Coin Wallet Transfer Integration & Global 
     await assertNoCurrencySymbolsRendered(page, "/player/dashboard");
 
     await page.goto("/wallet");
-    await assertNoCurrencySymbolsRendered(page, "/wallet (CLIENT)");
+    await assertNoCurrencySymbolsRendered(page, "/wallet (PLAYER)");
     await expect(page.getByTestId("player-wallet-gameplay-ready")).toBeVisible();
     await expect(page.getByTestId("wallet-available-balance")).toContainText("Coins");
     await expect(page.getByTestId("wallet-coins-used")).toBeVisible();

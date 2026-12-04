@@ -126,7 +126,7 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
     }, DEV_PASSWORD);
     expect(escStatus).toBe(403);
 
-    // Logout and login as player_a (CLIENT leaf role)
+    // Logout and login as player_a (PLAYER leaf role)
     await page.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
     });
@@ -137,7 +137,7 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
     await page.click("button[type='submit']");
     await page.waitForURL("**/player/dashboard");
 
-    // CLIENT cannot access /api/v1/users or /api/v1/hierarchy/tree -> 403
+    // PLAYER cannot access /api/v1/users or /api/v1/hierarchy/tree -> 403
     const clientApiStatuses = await page.evaluate(async () => {
       const u = await fetch("/api/v1/users");
       const h = await fetch("/api/v1/hierarchy/tree");

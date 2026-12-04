@@ -73,7 +73,16 @@ const REVERSIBLE_PHASE4_CATEGORIES = new Set<LedgerCategory>([
   "OPENING_BALANCE",
   "COIN_SUPPLY",
   "CASH_SETTLEMENT",
+  "PL_SHARE",
 ]);
+
+const PL_SETTLEMENT_ROLE_ORDER: Record<UserRole, number> = {
+  MASTER_ADMIN: 0,
+  MASTER: 1,
+  SUPER_AGENT: 2,
+  AGENT: 3,
+  PLAYER: 4,
+};
 
 export function validateBalancedPostingLines(lines: LedgerPostingLineInput[]): {
   totalDebit: Decimal;
@@ -205,9 +214,13 @@ export async function postBalancedLedgerTransaction(
           ? "SUP"
           : input.category === "CASH_SETTLEMENT"
             ? "CASH"
-            : input.category === "REVERSAL"
-              ? "REV"
-              : "COIN"
+            : input.category === "PL_SHARE"
+              ? "PLS"
+              : input.category === "BET_LOCK" || input.category === "BET_SETTLEMENT"
+                ? "BET"
+                : input.category === "REVERSAL"
+                  ? "REV"
+                  : "COIN"
     );
 
   const transaction = await tx.financialTransaction.create({
@@ -257,7 +270,7 @@ export async function getAuthorizedScopeUserIds(actor: AuthenticatedActor): Prom
   if (actor.role === "MASTER_ADMIN") {
     return null; // Full visibility
   }
-  if (actor.role === "CLIENT") {
+  if (actor.role === "PLAYER") {
     return [actor.userId];
   }
   const paths = await prisma.userHierarchyPath.findMany({
@@ -659,6 +672,11 @@ export async function reverseFinancialTransaction(
           reversedByTransaction: { select: { id: true, transactionRef: true } },
           coinAllocation: true,
           cashTransaction: true,
+          plSettlement: {
+            include: {
+              distributions: true,
+            },
+          },
           ledgerEntries: {
             orderBy: { id: "asc" },
           },
@@ -705,6 +723,7 @@ export async function reverseFinancialTransaction(
       const workingBalances = new Map<string, Decimal>();
       const touchedOperationalUsers = new Set<string>();
       const workingCashBalances = new Map<string, Decimal>();
+      const workingPlShareBalances = new Map<string, Decimal>();
 
       for (const [uid, acc] of lockedAccounts.entries()) {
         const role = roleByUserId.get(uid);
@@ -734,6 +753,30 @@ export async function reverseFinancialTransaction(
         }
         for (const row of cashNetRows) {
           workingCashBalances.set(row.account_user_id, toMoneyDecimal(row.net_cash));
+        }
+      }
+
+      if (
+        involvedUserIds.length > 0 &&
+        original.ledgerEntries.some((entry) => entry.bucket === "PL_SHARE" && entry.accountScope === "USER")
+      ) {
+        const plNetRows = await tx.$queryRaw<
+          Array<{ account_user_id: string; net_pl: Prisma.Decimal }>
+        >(Prisma.sql`
+          SELECT
+            account_user_id,
+            COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_pl
+          FROM ledger_entries
+          WHERE account_scope = 'USER'
+            AND bucket = 'PL_SHARE'
+            AND account_user_id IN (${Prisma.join(involvedUserIds.map((id) => Prisma.sql`${id}::uuid`))})
+          GROUP BY account_user_id
+        `);
+        for (const uid of involvedUserIds) {
+          workingPlShareBalances.set(uid, ZERO_DECIMAL);
+        }
+        for (const row of plNetRows) {
+          workingPlShareBalances.set(row.account_user_id, toMoneyDecimal(row.net_pl));
         }
       }
 
@@ -775,6 +818,25 @@ export async function reverseFinancialTransaction(
             bucket: "CASH",
             amount: amt,
             bucketBalanceAfter: nextCash,
+            reversesEntryId: origEntry.id,
+          });
+          continue;
+        }
+
+        if (origEntry.bucket === "PL_SHARE") {
+          const currentPl = workingPlShareBalances.get(uid) ?? ZERO_DECIMAL;
+          const nextPl =
+            reverseDir === "CREDIT" ? currentPl.plus(amt) : currentPl.minus(amt);
+          workingPlShareBalances.set(uid, nextPl);
+
+          reversalLines.push({
+            accountScope: "USER",
+            accountUserId: uid,
+            counterpartyUserId: origEntry.counterpartyUserId,
+            direction: reverseDir,
+            bucket: "PL_SHARE",
+            amount: amt,
+            bucketBalanceAfter: nextPl,
             reversesEntryId: origEntry.id,
           });
           continue;
@@ -822,7 +884,7 @@ export async function reverseFinancialTransaction(
         await tx.account.update({
           where: { userId: uid },
           data:
-            role === "CLIENT"
+            role === "PLAYER"
               ? { walletBalance: nextBal.toFixed(4), version: { increment: 1 } }
               : { availableCoins: nextBal.toFixed(4), version: { increment: 1 } },
         });
@@ -885,6 +947,42 @@ export async function reverseFinancialTransaction(
             coinNet: { increment: coinNetDelta.toFixed(4) },
           },
         });
+      }
+
+      // Update ParentChildBalance & PLSettlement status inversely if reversing a PL_SHARE settlement
+      if (original.plSettlement) {
+        await tx.pLSettlement.update({
+          where: { id: original.plSettlement.id },
+          data: { status: "REVERSED" },
+        });
+
+        const sortedDistributions = [...original.plSettlement.distributions].sort(
+          (a, b) => PL_SETTLEMENT_ROLE_ORDER[a.role] - PL_SETTLEMENT_ROLE_ORDER[b.role]
+        );
+
+        let cumulativePassUp = ZERO_DECIMAL;
+        for (let i = 0; i < sortedDistributions.length - 1; i++) {
+          const upper = sortedDistributions[i]!;
+          const lower = sortedDistributions[i + 1]!;
+          cumulativePassUp = cumulativePassUp.plus(toMoneyDecimal(upper.amount));
+
+          await tx.parentChildBalance.upsert({
+            where: {
+              parentUserId_childUserId: {
+                parentUserId: upper.beneficiaryUserId,
+                childUserId: lower.beneficiaryUserId,
+              },
+            },
+            create: {
+              parentUserId: upper.beneficiaryUserId,
+              childUserId: lower.beneficiaryUserId,
+              plNet: cumulativePassUp.negated().toFixed(4),
+            },
+            update: {
+              plNet: { increment: cumulativePassUp.negated().toFixed(4) },
+            },
+          });
+        }
       }
 
       await tx.financialTransaction.update({

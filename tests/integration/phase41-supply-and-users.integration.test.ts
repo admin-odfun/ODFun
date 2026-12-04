@@ -207,15 +207,15 @@ describe("Phase 4.1 Integration Tests — Coin Supply, Reconciliation & Hierarch
     );
     const cli = await createDirectChildUser(
       actorFromUser(agt),
-      { username: `u41_cli_${suffix}`, fullName: "U41 Client", password: initialPwd, role: "CLIENT" },
+      { username: `u41_cli_${suffix}`, fullName: "U41 Player", password: initialPwd, role: "PLAYER" },
       TEST_META
     );
 
-    // Client cannot create accounts
+    // Player cannot create accounts
     await expect(
       createDirectChildUser(
         actorFromUser(cli),
-        { username: `bad_cli_${suffix}`, fullName: "Bad", password: initialPwd, role: "CLIENT" },
+        { username: `bad_cli_${suffix}`, fullName: "Bad", password: initialPwd, role: "PLAYER" },
         TEST_META
       )
     ).rejects.toThrow(HierarchyForbiddenError);

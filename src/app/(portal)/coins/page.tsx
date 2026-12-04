@@ -15,8 +15,8 @@ export default async function CoinsPage({
   searchParams?: Promise<{ target?: string }>;
 }) {
   const actor = await requirePortalActor();
-  if (actor.role === "CLIENT") {
-    redirect(ROLE_DASHBOARD_PATH.CLIENT);
+  if (actor.role === "PLAYER") {
+    redirect(ROLE_DASHBOARD_PATH.PLAYER);
   }
 
   const locale: AppLocale = actor.preferredLocale === "en" ? "en" : "hi-en";

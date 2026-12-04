@@ -47,7 +47,7 @@ flowchart TB
 ### 2.3 Agent (`/agent/*`)
 - **Desktop Sidebar / Mobile Drawer:**
   1. `Dashboard / डैशबोर्ड` (`/agent/dashboard`)
-  2. `Clients / खिलाड़ी` (`/users?role=CLIENT`)
+  2. `Clients / खिलाड़ी` (`/users?role=PLAYER`)
   3. `Allocate Coins / कॉइन्स भेजें` (`/coins`)
   4. `Player Bets / खिलाड़ी बेट्स` (`/bets`)
   5. `Ledger & Cash / खाता व कैश` (`/ledger`, `/cash`)

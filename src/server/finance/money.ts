@@ -67,7 +67,9 @@ export function formatMoney(value: Decimal.Value, decimalPlaces = 2): string {
   return toMoneyDecimal(value).toFixed(decimalPlaces, Decimal.ROUND_HALF_EVEN);
 }
 
-export function generateTransactionRef(prefix: "COIN" | "OPEN" | "REV" | "SUP" | "CASH"): string {
+export function generateTransactionRef(
+  prefix: "COIN" | "OPEN" | "REV" | "SUP" | "CASH" | "BET" | "PLS"
+): string {
   const now = new Date();
   const datePart = [
     now.getUTCFullYear(),
@@ -101,14 +103,14 @@ export function hashRequestPayload(payload: unknown): string {
 }
 
 export function getPrimaryBucketForRole(role: UserRole): LedgerBucket {
-  return role === "CLIENT" ? "WALLET" : "COINS";
+  return role === "PLAYER" ? "WALLET" : "COINS";
 }
 
 export function getAccountOperationalBalance(
   role: UserRole,
   account: { availableCoins: Decimal.Value; walletBalance: Decimal.Value }
 ): Decimal {
-  return role === "CLIENT"
+  return role === "PLAYER"
     ? toMoneyDecimal(account.walletBalance)
     : toMoneyDecimal(account.availableCoins);
 }

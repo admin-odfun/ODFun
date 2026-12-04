@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import type { UserRole } from "@prisma/client";
 import { AlertTriangle, CheckCircle2, History, Lock, Percent, ShieldAlert } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
@@ -230,7 +231,7 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
           ? "Fully Allocated (100% Pool Used)"
           : "Fully Allocated (0.00% Remaining)"
         : actor.allocationStatus === "READ_ONLY"
-          ? "Read-Only (Client = 0%)"
+          ? "Read-Only (Player = 0%)"
           : isHi
             ? `Available (${actor.remainingAllocationCapacityPct}% Free)`
             : `Available (${actor.remainingAllocationCapacityPct}% Free)`;
@@ -245,13 +246,21 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
           </h1>
           <p className="text-sm text-slate-600">
             {isHi
-              ? "रोल पदानुक्रम: Master Admin → Master → Super Agent → Agent → Client"
-              : "Hierarchy: Master Admin → Master → Super Agent → Agent → Client"}
+              ? "रोल पदानुक्रम: Master Admin → Master → Super Agent → Agent → Player"
+              : "Hierarchy: Master Admin → Master → Super Agent → Agent → Player"}
           </p>
         </div>
-        <Badge variant="warning">
-          {isHi ? "Settlement Payout Pending Confirmation" : "Settlement Payout Pending Confirmation"}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success">
+            {isHi ? "Differential P&L Settlement Active" : "Differential P&L Settlement Active"}
+          </Badge>
+          <Link
+            href="/pl-settlements"
+            className="inline-flex min-h-[36px] items-center rounded-xl border border-blue-300 bg-blue-50 px-3 text-xs font-extrabold text-[#0D47A1] hover:bg-blue-100"
+          >
+            {isHi ? "P&L Settlements & Reports →" : "P&L Settlements & Reports →"}
+          </Link>
+        </div>
       </div>
 
       {/* Policy & Parent-Control Rules Banner */}
@@ -272,8 +281,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
               </li>
               <li>
                 {isHi
-                  ? "सभी सक्रिय डायरेक्ट चाइल्ड का कुल योग (SUM) ≤ आपका Granted P&L % होना आवश्यक है। Client/Player 0% पर स्थिर है।"
-                  : "Total Direct Child Allocation = SUM(all active direct children) ≤ Parent Effective Granted %. Client accounts remain fixed at 0%."}
+                  ? "सभी सक्रिय डायरेक्ट चाइल्ड का कुल योग (SUM) ≤ आपका Granted P&L % होना आवश्यक है। Player 0% पर स्थिर है।"
+                  : "Total Direct Child Allocation = SUM(all active direct children) ≤ Parent Effective Granted %. Player accounts remain fixed at 0%."}
               </li>
               <li>{policyMetadata.multiChildNote}</li>
             </ul>
@@ -386,8 +395,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                   ? `नए चाइल्ड के लिए उपलब्ध पूल: ${actor.remainingAllocationCapacityPct}%`
                   : `Available pool for new allocations: ${actor.remainingAllocationCapacityPct}%`
                 : isHi
-                  ? "Client/Player का हिस्सा नीति के तहत 0% पर स्थिर है।"
-                  : "Clients remain fixed at 0.00% under current policy."}
+                  ? "Player का हिस्सा नीति के तहत 0% पर स्थिर है।"
+                  : "Players remain fixed at 0.00% under current policy."}
             </p>
           </CardContent>
         </Card>
@@ -428,8 +437,8 @@ export function PlSharesClient({ locale }: { locale: AppLocale }) {
                 ? `पूल सीमा: ${actor.maxAllocationLimitPct}% • कुल आवंटित: ${actor.totalAllocatedToChildrenPct}% • शेष: ${actor.remainingAllocationCapacitySignedPct}%।`
                 : `Pool cap: ${actor.maxAllocationLimitPct}% • Total Allocated: ${actor.totalAllocatedToChildrenPct}% • Remaining: ${actor.remainingAllocationCapacitySignedPct}%.`
               : isHi
-                ? "Agent के अंतर्गत Client खाते 0.00% पर रीड-ओनली हैं।"
-                : "Direct Client accounts remain read-only at 0.00% under current policy."}
+                ? "Agent के अंतर्गत Player खाते 0.00% पर रीड-ओनली हैं।"
+                : "Direct Player accounts remain read-only at 0.00% under current policy."}
           </CardDescription>
         </CardHeader>
         <CardContent>

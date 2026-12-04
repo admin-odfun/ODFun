@@ -117,7 +117,7 @@ async function seedHierarchy(): Promise<void> {
     ancestors: [],
   });
 
-  // Branch A: 5-tier active hierarchy (MASTER_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> CLIENT)
+  // Branch A: 5-tier active hierarchy (MASTER_ADMIN -> MASTER -> SUPER_AGENT -> AGENT -> PLAYER)
   const masterA = await createNode({
     username: "master_a",
     email: "master_a@odfun.local",
@@ -158,8 +158,8 @@ async function seedHierarchy(): Promise<void> {
   await createNode({
     username: "player_a",
     email: "player_a@odfun.local",
-    fullName: "Client Player Alpha",
-    role: "CLIENT",
+    fullName: "Player Alpha",
+    role: "PLAYER",
     parentId: agentA.id,
     createdBy: agentA.id,
     ancestors: [

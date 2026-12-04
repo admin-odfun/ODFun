@@ -132,8 +132,8 @@ describe("Phase 4.2 Unit Tests — Real Cash Transaction Engine RBAC, Validation
     expect((await cashReportsGet(new Request("http://localhost/api/v1/cash/reports"))).status).toBe(401);
   });
 
-  it("forbids CLIENT from initiating cash postings (403) and blocks cross-branch summary/reports queries (403)", async () => {
-    mockActorRef.current = makeActor("CLIENT");
+  it("forbids PLAYER from initiating cash postings (403) and blocks cross-branch summary/reports queries (403)", async () => {
+    mockActorRef.current = makeActor("PLAYER");
     const postRes = await cashCreatePost(
       new Request("http://localhost/api/v1/cash/transactions", {
         method: "POST",

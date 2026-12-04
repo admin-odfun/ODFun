@@ -101,20 +101,36 @@ This document separates **Confirmed Rules**, **Architectural Invariants**, and *
 - **1 Coin = 1 Indian Rupee (Underlying Valuation) / Coins-Only Display**:
   - Numerically `1 Coin = 1 Indian Rupee` across internal accounting and decimal storage (`NUMERIC(18, 4)`), while the **user-facing platform displays Coins only** with the custom metallic-gold **OD Fun `CoinIcon`** (`src/components/brand/CoinIcon.tsx`) and never renders `₹`, `Rs.`, or `INR`.
 - **Direct Parent-to-Child Coin Transfers**: Instant atomic transfers via existing `CoinAllocation` flow without counterparty acceptance/rejection delays.
-- **Player Game Wallet (`CLIENT`)**: Separates `Available Coins` (`wallet_balance`), `Exposure Locked` (`exposure_locked`), `Coins Received`, and `Coins Used` (`BET_LOCK` / `BET_SETTLEMENT` net usage) cleanly ahead of Phase 5 Session-wise and Bet-by-Bet play.
+- **Player Game Wallet (`PLAYER`)**: Separates `Available Coins` (`wallet_balance`), `Exposure Locked` (`exposure_locked`), `Coins Received`, and `Coins Used` (`BET_LOCK` / `BET_SETTLEMENT` net usage) cleanly ahead of Phase 5 Session-wise and Bet-by-Bet play.
 
 
 ---
 
 ## Phase 4.3, 4.3.1 & 4.3.2 Approved Business Decisions & Pending P&L Semantics
 
-- **Permanent 5-Tier Role Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → CLIENT` (`SUB_ADMIN` permanently removed from active roles, creation flows, dashboards, and Prisma/PostgreSQL enums; legacy accounts archived non-destructively in `legacy_sub_admin_archives` with frozen Coins/Cash preserved).
+- **Permanent 5-Tier Role Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → PLAYER` (`SUB_ADMIN` permanently removed from active roles, creation flows, dashboards, and Prisma/PostgreSQL enums; legacy accounts archived non-destructively in `legacy_sub_admin_archives` with frozen Coins/Cash preserved).
 - **Cumulative Downline P&L Share Allocation Pool (Phase 4.3.2):**
   - Exact `Decimal.js` arithmetic (`ROUND_HALF_EVEN`, zero floating-point cap validation) stored in versioned `user_entitlements` rows with non-destructive history and `PL_SHARE_CONFIG_UPDATED` audit logging (`previousAggregateAllocatedPct`, `newAggregateAllocatedPct`, `remainingCapacityPct`, `actorRole`, `requestId`, `ipAddress`, `userAgent`).
   - **Shared Parent Pool Formula:** `Total Direct Child Allocation = SUM(all active direct children's granted %)`, `Remaining Allocation Capacity = Parent Effective Granted % - Total Direct Child Allocation`. Updating child `i` excludes child `i`'s prior share first and requires `SUM(other active direct children) + newPct <= Parent Granted %` (`422 PL_CAP_EXCEEDED`).
   - **Cumulative Downline Reduction Guard:** A parent cannot reduce a direct child below the aggregate sum already distributed across all active direct children of that child (`newPct < SUM(target direct children)` -> `422 DOWNLINE_TOTAL_EXCEEDS_NEW_CAP`).
   - **Self-Edit Prohibition & Direct-Parent Isolation:** No child can modify its own granted percentage (`403 SELF_PL_EDIT_FORBIDDEN`) or modify any ancestor/parent/sibling/cross-branch/skip-level account (`403 NOT_DIRECT_CHILD`).
   - **Over-Allocated Legacy Exception Policy (`A2`):** Existing data exceptions are never silently auto-reduced; strict downward remediation (`newPct < currentPct` and `>= downlineTotal`) is permitted to restore compliance while positive increases remain blocked (`422 PL_CAP_EXCEEDED`).
-  - **CLIENT Policy Confirmation:** `CLIENT` remains fixed at `0.00%` entitlement; `AGENT` sees `0.00%` maximum allocation limit and views direct `CLIENT` accounts read-only (`PATCH` by `AGENT` rejected `403 PL_CONFIG_FORBIDDEN`).
+  - **PLAYER Policy Confirmation:** `PLAYER` remains fixed at `0.00%` entitlement; `AGENT` sees `0.00%` maximum allocation limit and views direct `PLAYER` accounts read-only (`PATCH` by `AGENT` rejected `403 PL_CONFIG_FORBIDDEN`).
 - **Pending Phase 5 Settlement Semantics (`settlementExecutionActive = false`):**
   - Bet-time P&L settlement payout calculations (`Q8` bet-time snapshot rule, exact match/session settlement distribution formulas) remain explicitly deferred to Phase 5; Coin Wallet & Cash Ledgers are completely untouched by P&L share changes.
+
+
+---
+
+## Phase 4.4 Business Logic — OPTION A Bet Snapshots & Differential P&L Distribution
+
+- **Active Hierarchy**: `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → PLAYER` (`PLAYER` fixed at `0%` P&L). Legacy `"CLIENT"` is rejected (`400`) on user creation.
+- **OPTION A Placement Snapshot**: At `POST /api/v1/bets`, the system snapshots the player's entire verified ancestor chain (`grantedPlSharePct`, `retainedDifferentialPct`, `entitlementId`, `snapshotHash`) into `bet_pl_snapshots` and `bets.entitlement_snapshot`. Subsequent edits to `user_entitlements` never affect open bets.
+- **Differential Share Formula**:
+  - `MASTER_ADMIN = 100% - E_M`
+  - `MASTER = E_M - E_SA`
+  - `SUPER_AGENT = E_SA - E_A`
+  - `AGENT = E_A`
+  - Any `0.0001` rounding residual is deterministically assigned to `MASTER_ADMIN` so `SUM(distributions) === -playerNetPl` strictly.
+- **Symmetry & Zero-P&L**: Player Net P&L `< 0` yields positive upline profit; Player Net P&L `> 0` yields negative upline loss; Player Net P&L `= 0` (`VOID`/`CANCELLED`) records `ZERO_NOOP` with zero ledger postings.
+- **Isolation**: `PL_SHARE` posts solely to the `PL_SHARE` ledger bucket + `parent_child_balances.pl_net`, leaving `available_coins`, `cash_transactions`, and dormant commission distributions (`MATCH_COMM`, `SESSION_COMM`, `CASINO_COMM`) untouched.
