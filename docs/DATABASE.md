@@ -221,3 +221,19 @@ erDiagram
 - **`bet_pl_snapshots`**: Immutable per-bet P&L hierarchy snapshot (`OPTION A`) captured inside the same serializable/locked bet placement transaction (`bet_id`, `player_id`, `root_ceiling_pct`, `chain`, `policy_version_ids`, `snapshot_hash`). Protected against `UPDATE`/`DELETE` via `trg_bet_pl_snapshots_immutable`.
 - **`bets.entitlement_snapshot`**: Mirrored canonical snapshot JSON protected by `protect_bet_entitlement_snapshot_update` trigger once written.
 - **`pl_settlements` & `pl_share_distributions`**: Records per-bet `player_net_pl`, `upline_pool_amount`, `total_distributed`, `status` (`POSTED | ZERO_NOOP | REVERSED`), linked `financial_transaction_id` (`PL_SHARE` bucket), and individual differential retained shares per ancestor. Enforced by `chk_pl_settlement_pool_conservation` and `trg_pl_share_distributions_immutable`.
+
+---
+
+## Phase 6–8 Migrations — Commission Engine & Snapshot Immutability
+
+### Phase 6 (`20261204120830_phase6_commission_engine`)
+- **`CommissionSettlementStatus` Enum**: `POSTED`, `ZERO_NOOP`, `REVERSED`.
+- **`bet_commission_snapshots`**: Immutable per-bet Commission hierarchy snapshot (`OPTION A`, separate from `bet_pl_snapshots`) storing `bet_id`, `player_id`, `commission_type`, `root_ceiling_pct`, `chain`, `policy_version_ids`, `snapshot_hash`.
+- **`commission_settlements`**: Records `settlement_ref`, `bet_id`, `commission_type`, `market_settlement_id`, `financial_transaction_id`, `basis_amount`, `total_commission`, `status`, `settled_by`, `settled_at`, with `UNIQUE (bet_id, commission_type)`.
+- **`commission_distributions`**: Added nullable FK `commission_settlement_id` linking to `commission_settlements.id`.
+
+### Phase 7 (`20261204130335_phase7_casino_commission`)
+- **`casino_game_category_configs`**: Per-user, per-category/provider Casino Commission overrides (`user_id`, `game_category`, `provider_code`, `casino_comm_pct`, `effective_from`, `effective_to`, `configured_by`), falling back to `user_entitlements.casino_comm_pct` when no category override exists.
+
+### Phase 8 (`20261204140000_phase8_commission_snapshot_trigger`)
+- **`trg_bet_commission_snapshots_immutable`**: Enforces `BEFORE UPDATE OR DELETE` append-only immutability on `bet_commission_snapshots` using `prevent_append_only_mutation()`.

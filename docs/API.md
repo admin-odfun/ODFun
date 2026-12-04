@@ -174,3 +174,25 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/api/v1/bets` | Any Authenticated | Branch-scoped bet listing (`PLAYER` sees self only) |
 | `POST` | `/api/v1/bets` | `PLAYER` | Requires `Idempotency-Key`; locks `WALLET -> EXPOSURE` and atomically captures `OPTION A` `bet_pl_snapshots` |
 | `GET` | `/api/v1/reports/pl` | `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT` | Branch-scoped P&L settlements, placement snapshots, differential distributions (no upline leakage), and pairwise `pl_net`; `PLAYER` -> `403` |
+
+---
+
+## Phase 6–10 Endpoints — Commissions, Unified Reports, CSV Export, Health & Cron
+
+| Method | Endpoint | Roles | Notes |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Live PostgreSQL + Redis health probe (`200 ok` / `503 degraded`) |
+| `GET` | `/api/v1/commissions` | `MASTER_ADMIN`, `MASTER`, `SUPER_AGENT`, `AGENT` | Actor Match/Session/Casino commission caps, remaining pool & direct children |
+| `GET` / `PATCH` | `/api/v1/commissions/[userId]` | `GET`: Branch-scoped; `PATCH`: `MASTER_ADMIN..SUPER_AGENT` | Updates direct child `matchCommPct`, `sessionCommPct`, `casinoCommPct`, or `gameCategory`/`providerCode` override |
+| `GET` | `/api/v1/commissions/statements` | `MASTER_ADMIN..AGENT` (`PLAYER` -> `403`) | Filterable by `commissionType`, `status`, `marketId`, `playerId`, `gameCategory`, `from`/`to`, `page`/`limit` |
+| `GET` | `/api/v1/reports/parent-child` | `MASTER_ADMIN..AGENT` (`PLAYER` -> `403`) | Unified 6-bucket pairwise `ParentChildBalance` statement (`coinNet`, `plNet`, `matchCommNet`, `sessionCommNet`, `casinoCommNet`, `cashNet`) |
+| `GET` | `/api/v1/reports/reversals` | Any Authenticated (scoped) | Dedicated `REVERSAL` report with original tx ref, category, reason, and date filters |
+| `GET` | `/api/v1/reports/summary` | Any Authenticated (scoped) | Date-wise / Period-wise (`DAY`, `WEEK`, `MONTH`) ledger summary in `Asia/Kolkata` |
+| `GET` | `/api/v1/reports/activity` | Any Authenticated (scoped) | Complete cross-module Financial Activity report (`bucket`, `category`, `from`/`to`, `page`/`limit`) |
+| `GET` | `/api/v1/reports/export` | Any Authenticated (scoped) | RFC 4180 UTF-8 BOM (`\uFEFF`) CSV download (up to 5,000 rows) across 10 `reportType`s |
+| `POST` | `/api/v1/cron/reconcile` | `CRON_SECRET` Bearer or `MASTER_ADMIN` | Runs `runReconciliationCheck({ persistRun: true })`, `auditParentPlAllocations()`, and stale session/idempotency cleanup |
+
+### Upgraded Legacy Report Filters (Phase 8)
+- `GET /api/v1/coins/allocations`: Added `from`/`to` date range filters.
+- `GET /api/v1/bets`: Added `playerId`, `marketType`, `status`, `from`/`to`, `page`, `limit`.
+- `GET /api/v1/reports/pl`: Added `marketType`, `status`, `from`/`to`, `page`.

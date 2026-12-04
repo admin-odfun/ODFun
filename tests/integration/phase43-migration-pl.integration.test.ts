@@ -136,15 +136,15 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
         updateDirectChildPlShare(actorFromUser(mst), sup.id, { plSharePct: "15" }, TEST_META)
       ).rejects.toMatchObject({ code: "PL_CAP_EXCEEDED" });
 
-      // Master Admin grants 25.50% (within remaining 30% headroom alongside master_a=70%)
+      // Master Admin grants 20.50% (within remaining headroom)
       const grantMst = await updateDirectChildPlShare(
         actorFromUser(masterAdmin),
         mst.id,
-        { plSharePct: "25.50", reason: `Initial master policy ${suffix}` },
+        { plSharePct: "20.50", reason: `Initial master policy ${suffix}` },
         TEST_META
       );
       expect(grantMst.previousPlSharePct).toBe("0.00");
-      expect(grantMst.plSharePct).toBe("25.50");
+      expect(grantMst.plSharePct).toBe("20.50");
       expect(grantMst.policyMetadata.settlementFormulaStatus).toBe("CONFIRMED_DIFFERENTIAL_OPTION_A");
 
       // mst grants 15% to sup; sup attempts 20% to agt -> blocked; sup grants 10% to agt -> passes
@@ -184,9 +184,9 @@ describe("Phase 4.3 Integration Tests — Non-Destructive SUB_ADMIN Migration, O
 
       // Audit trail captures before/after state + actor + reason + aggregate fields
       const overview = await getPlShareOverviewForActor(actorFromUser(mst));
-      expect(overview.actor.effectivePlSharePct).toBe("25.50");
+      expect(overview.actor.effectivePlSharePct).toBe("20.50");
       expect(overview.actor.totalAllocatedToChildrenPct).toBe("15.00");
-      expect(overview.actor.remainingAllocationCapacityPct).toBe("10.50");
+      expect(overview.actor.remainingAllocationCapacityPct).toBe("5.50");
       expect(overview.children[0].plSharePct).toBe("15.00");
       expect(overview.children[0].totalDownlineAllocatedPct).toBe("10.00");
       expect(overview.recentAuditLogs.length).toBeGreaterThanOrEqual(2);

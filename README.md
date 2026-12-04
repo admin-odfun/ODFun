@@ -1,19 +1,19 @@
 # ODFun
 
-OD Fun website project.
+OD Fun — Role-Based Financial, Betting, P&L & Commission Management Platform.
 
 ---
 
-## Phase 3 Status: Foundation, Database, Auth & RBAC Core
+## Project Status (Phases 1–10 Completed)
 
-**OD Fun** is a role-based, multi-level management platform with interconnected **Users/Hierarchy**, **Coins (1 Coin = 1 INR)**, **Differential P&L Share Distribution**, **Match & Session Commissions**, **Wallet & Append-Only Ledger**, **Cash Settlements**, **Games/Bets**, and **Reports** modules, built with a **mobile-first Hindi-English mixed UI**.
+**OD Fun** is a production-hardened, role-based, 5-tier management platform uniting **Users & Hierarchy**, **Coins (`1 Coin = 1 INR` internal parity, Coins-only UI)**, **Differential P&L Share Distribution (`OPTION A` Bet Snapshots)**, **Match, Session & Casino Commissions (with per-category overrides)**, **Immutable Double-Entry Ledger**, **Cash Settlements**, **Unified Financial Reports & CSV Export**, and **Security Hardening**, built with a **100% Hindi user-facing interface** for mobile and desktop.
 
-### Implemented in Phase 3
-- **Application Stack:** Next.js 15 App Router (TypeScript), Tailwind CSS v4, shadcn/ui-style primitives, Zod, Prisma (`@prisma/client`), `ioredis`, `decimal.js`, Vitest, Playwright, Docker Compose (`postgres:16-alpine`, `redis:7-alpine`).
-- **Database Schema & Protections:** Complete `prisma/schema.prisma`, initial SQL migration (`prisma/migrations/0001_init/migration.sql`) with `CHECK` constraints, partial unique index on `user_entitlements`, append-only triggers blocking `UPDATE`/`DELETE` on `ledger_entries` & `audit_logs`, and dev/test seed (`prisma/seed.ts`).
-- **Authentication & Security:** Native Node 26 `Argon2id` password hashing, HTTP-only `odfun_session` cookies, Google OAuth 2.0 PKCE + state flow, TOTP 2-Step Verification (`setup`/`enable`/`verify`/`disable` + backup codes), password reset lifecycle, active device/session revocation, login history, Redis sliding-window rate limiting, and sanitized `audit_logs`.
-- **6-Level Hierarchy & Server-Side RBAC:** `Master Admin → Sub Admin → Master → Super Agent → Agent → Client/Player` via `user_hierarchy_paths` closure table with strict downward visibility and `403` cross-branch/privilege-escalation protection.
-- **Mobile-First Bilingual UI (`hi-en` / `en`):** Landing, Login, MFA, Forgot/Reset Password, responsive role shell (bottom nav + drawer on mobile, sidebar on desktop), role dashboards, downline user management, network tree, and security/session settings.
+### Implemented Capabilities
+- **5-Tier Role Hierarchy & RBAC:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → PLAYER` (`SUB_ADMIN` archived non-destructively; `CLIENT` migrated to `PLAYER`). Strict direct-parent creation and closure-table (`user_hierarchy_paths`) branch isolation.
+- **Authentication & Security Hardening:** Argon2id password hashing, `httpOnly` `odfun_session` cookies, TOTP 2FA, Redis sliding-window rate limiting, `src/middleware.ts` CSRF `Origin`/`Referer` validation, HSTS/CSP/Permissions-Policy/`X-Robots-Tag` headers, and constant-time `CRON_SECRET` verification.
+- **Immutable Double-Entry Financial Core:** `financial_transactions` + append-only `ledger_entries` across 8 isolated buckets (`COINS`, `WALLET`, `EXPOSURE`, `PL_SHARE`, `MATCH_COMM`, `SESSION_COMM`, `CASINO_COMM`, `CASH`), `Decimal.js` (`ROUND_HALF_EVEN`), `SELECT ... FOR UPDATE`, idempotency keys, and `MASTER_ADMIN` reversals.
+- **P&L & Commission Engines:** Bet placement `OPTION A` snapshots (`bet_pl_snapshots`, `bet_commission_snapshots` with SQL append-only triggers), cumulative downline pool caps, Match Commission (net loss on losing bets), Session Commission (stake on all settled bets), and Casino Commission (turnover/stake + `casino_game_category_configs`).
+- **Financial Reports, Reconciliation & Ops:** `/reports` hub + 5,000-row batched UTF-8 BOM CSV export, `POST /api/v1/cron/reconcile`, `/api/health`, GitHub Actions CI (`.github/workflows/ci.yml`), and `scripts/backup-postgres.sh`.
 
 ### Local Quick Start
 ```bash
@@ -24,37 +24,52 @@ docker compose up -d
 cp .env.example .env
 
 # 3. Install dependencies, apply migrations & seed dev/test hierarchy
-cmd /c npm install
-cmd /c npm run db:migrate:deploy
-cmd /c npm run db:seed
+npm install
+npx prisma migrate deploy
+npm run db:seed
 
-# 4. Run development server & tests
-cmd /c npm run dev
-cmd /c npm test
-cmd /c npm run test:e2e
+# 4. Run development server & verification
+npm run dev
+npm run typecheck
+npm run lint
+npx vitest run tests/unit
+npm run test:integration
+npm run test:e2e
 ```
 
-### Documentation Index (`/docs`)
+---
 
-1. [PROJECT-AUDIT.md](./docs/PROJECT-AUDIT.md) — Repository, tech stack, and local environment audit
-2. [PRD.md](./docs/PRD.md) — Product vision, personas, and scope
-3. [BUSINESS-LOGIC.md](./docs/BUSINESS-LOGIC.md) — Confirmed financial rules & open questions (`Q1–Q10`)
-4. [USER-ROLES.md](./docs/USER-ROLES.md) — 6-level hierarchy, RBAC summary, and branch isolation
-5. [PERMISSION-MATRIX.md](./docs/PERMISSION-MATRIX.md) — Granular server-side role & scope permission matrix
-6. [FINANCIAL-ARCHITECTURE.md](./docs/FINANCIAL-ARCHITECTURE.md) — Ledger invariants, accounting buckets, and reconciliation
-7. [FINANCIAL-FLOWS.md](./docs/FINANCIAL-FLOWS.md) — Sequence & waterfall diagrams for Coins, P&L, Commissions & Cash
-8. [DATABASE.md](./docs/DATABASE.md) — Proposed PostgreSQL schema, closure table, indexes
-9. [DATABASE-ERD.md](./docs/DATABASE-ERD.md) — Complete relational ERD, keys, and transaction boundaries
-10. [ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Proposed system architecture & tech stack
-11. [ARCHITECTURE-DECISIONS.md](./docs/ARCHITECTURE-DECISIONS.md) — Architecture Decision Records (`ADR-001` to `ADR-007`)
-12. [API.md](./docs/API.md) — Proposed REST API groups, idempotency, and error model
-13. [UI-UX.md](./docs/UI-UX.md) — Mobile-first, Hindi-English mixed design system
-14. [UI-NAVIGATION-MAP.md](./docs/UI-NAVIGATION-MAP.md) — Responsive navigation & bilingual route map
-15. [PAGES-AND-MODULES.md](./docs/PAGES-AND-MODULES.md) — Role-wise dashboards, routes, and navigation
-16. [SEO.md](./docs/SEO.md) — Public landing SEO vs. private portal `noindex` governance
-17. [AUTH.md](./docs/AUTH.md) — Email/Password, Google Sign-In, TOTP 2FA, session & rate-limit security
-18. [AUDIT-LOG.md](./docs/AUDIT-LOG.md) — Immutable security & financial audit trail
-19. [INTEGRATIONS.md](./docs/INTEGRATIONS.md) — OAuth, mailer, odds/casino adapter interfaces
-20. [TESTING.md](./docs/TESTING.md) — Financial invariants, concurrency, RBAC, and E2E test plan
-21. [DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Environments, CI/CD, PITR backups, and monitoring
-22. [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md) — Phased execution roadmap (Phase 1 → Phase 6)
+## Complete Documentation Index
+
+| # | Document | Purpose |
+|---|---|---|
+| 1 | [Agents.md](./Agents.md) | AI/Developer engineering rules, RBAC boundaries, and verification commands |
+| 2 | [BRD.md](./docs/BRD.md) | Business Requirements Document & confirmed Phase 4–8 financial rules |
+| 3 | [PRD.md](./docs/PRD.md) | Product vision, personas, and scope |
+| 4 | [FEATURES.md](./docs/FEATURES.md) | Complete Phase 1–10 role-wise feature inventory |
+| 5 | [DESIGN.md](./docs/DESIGN.md) | 100% Hindi UI design system, Coins-only policy, and responsive layouts |
+| 6 | [UI-UX.md](./docs/UI-UX.md) | Visual tokens, typography, and component standards |
+| 7 | [UI-NAVIGATION-MAP.md](./docs/UI-NAVIGATION-MAP.md) | Responsive navigation & route map |
+| 8 | [PAGES-AND-MODULES.md](./docs/PAGES-AND-MODULES.md) | Role-wise dashboards, routes, and portal modules |
+| 9 | [ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System architecture, middleware, services, and tech stack |
+| 10 | [ARCHITECTURE-DECISIONS.md](./docs/ARCHITECTURE-DECISIONS.md) | Architecture Decision Records (`ADR-001` to `ADR-007`) |
+| 11 | [DATABASE.md](./docs/DATABASE.md) | PostgreSQL schema, Phase 1–8 migrations, indexes, and triggers |
+| 12 | [DATABASE-ERD.md](./docs/DATABASE-ERD.md) | Relational ERD, keys, and transaction boundaries |
+| 13 | [API.md](./docs/API.md) | Complete REST API reference (`/api/health`, `/api/v1/**`) |
+| 14 | [AUTH.md](./docs/AUTH.md) | Argon2id, TOTP MFA, CSRF Origin middleware, and Cron auth |
+| 15 | [USER-ROLES.md](./docs/USER-ROLES.md) | 5-tier role hierarchy & branch isolation |
+| 16 | [PERMISSION-MATRIX.md](./docs/PERMISSION-MATRIX.md) | Granular server-side role & scope permission matrix |
+| 17 | [BUSINESS-LOGIC.md](./docs/BUSINESS-LOGIC.md) | Confirmed financial formulas & pending stakeholder items |
+| 18 | [FINANCIAL-ARCHITECTURE.md](./docs/FINANCIAL-ARCHITECTURE.md) | Ledger invariants, accounting buckets, and reconciliation |
+| 19 | [FINANCIAL-FLOWS.md](./docs/FINANCIAL-FLOWS.md) | Sequence & waterfall diagrams for Coins, P&L, Commissions & Cash |
+| 20 | [AUDIT-LOG.md](./docs/AUDIT-LOG.md) | Immutable security & financial audit trail |
+| 21 | [INTEGRATIONS.md](./docs/INTEGRATIONS.md) | Google OAuth, CSV export, Casino categories, and external feed placeholders |
+| 22 | [MCP.md](./docs/MCP.md) | Model Context Protocol (MCP) status and developer tooling notes |
+| 23 | [SETUP.md](./docs/SETUP.md) | Local, staging, environment variables, and backup/restore setup |
+| 24 | [DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Production checklist, CI/CD, PITR backups, and monitoring |
+| 25 | [TESTING.md](./docs/TESTING.md) | Unit, integration, Playwright E2E, and reconciliation test suite |
+| 26 | [DEBUGGING.md](./docs/DEBUGGING.md) | Troubleshooting guide, reconciliation triage, and Windows CLI notes |
+| 27 | [PLAN.md](./docs/PLAN.md) | Phased execution roadmap (Phases 1–12+) |
+| 28 | [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md) | Historical phase-by-phase delivery log |
+| 29 | [PROJECT-AUDIT.md](./docs/PROJECT-AUDIT.md) | Initial Phase 1 repository & environment audit |
+| 30 | [SEO.md](./docs/SEO.md) | Public landing SEO vs. private portal `noindex` governance |

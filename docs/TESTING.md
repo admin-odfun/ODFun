@@ -68,3 +68,24 @@ Because OD Fun handles multi-tier money/Coin flows, P&L splits, and commissions,
 
 - **Unit (`tests/unit/phase421-coin-display.unit.test.ts` & `finance-core.unit.test.ts`)**: Verifies `formatCoins()` / `formatCoinsWithUnit()` without `₹`/`Rs`/`INR`, verifies `wallet.service.ts` `currency: "COINS"` and `coinsUsed` Player Wallet calculation, and executes a recursive source scan across `src/components/**`, `src/app/(portal)/**`, and `src/app/(auth)/**` enforcing **zero** user-facing currency strings.
 - **End-to-End (`tests/e2e/phase421-coin-only.spec.ts`)**: Logs into real portal pages (`/` through `/settings/security`, `/wallet`, `/coins`, `/cash-transactions`, `/ledger`, `/users`, `/player/dashboard`), asserts zero rendered `₹`, `Rs.`, `INR`, or `Rupee` text anywhere in the DOM, confirms `<CoinIcon />` SVGs render visibly, executes an instant `agent_a -> player_a` Coin Wallet Transfer (`TXN-COIN-...`), verifies `agent_a` sees *Coins Transferred*, `player_a` sees *Coins Received* + Player Wallet `Coins Used` & gameplay readiness with zero horizontal overflow, and verifies Cash KPIs remain unaffected.
+
+---
+
+## Phase 5–12 Implemented Test Suites
+
+### Unit Tests (`npx vitest run tests/unit` — 10 Files, 60 Tests)
+- `tests/unit/phase44-pl-settlement.unit.test.ts` — Differential P&L math, rounding conservation, and snapshot validation.
+- `tests/unit/phase6-commission.unit.test.ts` — `MatchCommissionStrategy` (net loss on losing Match bets), `SessionCommissionStrategy` (stake on WIN/LOST Session bets), `CasinoCommissionStrategy` (stake/turnover on WIN/LOST Casino bets), differential hops, and percentage bounds.
+- `tests/unit/phase10-hardening.unit.test.ts` — `isAllowedCsrfOrigin`, `verifyCronBearerToken`, and `next.config.ts` HSTS/CSP/Permissions-Policy/`X-Robots-Tag` headers.
+
+### Integration Tests (`npm run test:integration` — 10 Files)
+- `tests/integration/phase44-pl-settlement.integration.test.ts` — `OPTION A` bet snapshots, mid-bet P&L isolation, differential settlement, `VOID`, tamper triggers, reversal, and reconciliation.
+- `tests/integration/phase6-commission.integration.test.ts` — Cumulative downline commission pool caps, `OPTION A` commission snapshots, Match/Session settlements, reversal, and reconciliation.
+- `tests/integration/phase7-casino-commission.integration.test.ts` — `CasinoGameCategoryConfig` overrides, WIN+LOST Casino turnover, reversal, and reconciliation.
+- `tests/integration/phase8-reports-qa.integration.test.ts` — Casino fallback rate, concurrent settlement race (`Promise.allSettled`), Session reversal, `bet_commission_snapshots` trigger, cross-branch report isolation, and UTF-8 BOM CSV export.
+- `tests/integration/phase10-cron-reconcile.integration.test.ts` — `POST /api/v1/cron/reconcile` (`401` unauthorized vs `200` `CRON_SECRET` reconciliation & cleanup).
+
+### Playwright E2E Tests (`npm run test:e2e`, `mobile-chromium` `390x844` & `desktop-chromium` `1280x800`)
+- `tests/e2e/phase5-hindi-dashboards.spec.ts` — 100% Hindi landing page (`5-स्तरीय पदानुक्रम`) & all 5 role dashboards.
+- `tests/e2e/phase6-commissions.spec.ts` — Hindi `/commissions` (Match/Session/Casino KPIs, filters, policy modal) & `PLAYER` `403` block.
+- `tests/e2e/phase8-reports.spec.ts` — Hindi `/reports` hub tabs, CSV download, and `PLAYER` `403` block on `/api/v1/reports/parent-child`.

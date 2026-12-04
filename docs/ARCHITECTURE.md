@@ -63,7 +63,16 @@ flowchart TB
 2. **Authorization Guard:** Every service call validates `(actor, action, targetUserId)` against `user_hierarchy_paths` before reading or writing domain rows.
 3. **Domain Services (Pure Business Logic + DB Transactions):**
    - `PLShareCalculator`: Pure deterministic function taking `(netPlayerPL, hierarchyEntitlements[])` -> exact differential shares summing to `100%`.
-   - `CommissionCalculator`: Strategy pattern supporting `MatchCommissionStrategy`, `SessionCommissionStrategy`, and future `CasinoCommissionStrategy`.
+   - **Edge Middleware (`src/middleware.ts`):** CSRF `Origin` / `Referer` validation on mutating `/api/**` routes.
+- **Auth & RBAC Layer (`src/server/auth/`, `src/server/rbac/`):** Argon2id password hashing, TOTP MFA, session revocation, `CRON_SECRET` bearer verification (`cron.ts`), `UserHierarchyPath` closure-table scoping, and `requireAuthGuard`.
+- **Financial & Reporting Domain Services (`src/server/finance/`):**
+  - `ledger.service.ts` — Double-entry posting (`POSTED`/`REVERSED`) & `REVERSAL` engine.
+  - `wallet.service.ts`, `coin-supply.service.ts`, `coin-allocation.service.ts` — `COINS` & `WALLET` operations.
+  - `cash-transaction.service.ts` — Pairwise `CASH` ledger (`ParentChildBalance.cashNet`).
+  - `pl-share.service.ts` & `bet-pl-settlement.service.ts` — Cumulative P&L pool caps, `BetPlSnapshot` (`OPTION A`), and differential P&L settlement.
+  - `commission-policy.service.ts` & `commission.service.ts` — Match, Session & Casino Commission (`BetCommissionSnapshot`, `CommissionSettlement`, `CasinoGameCategoryConfig`).
+  - `reports.service.ts` — Parent-Child 6-bucket statements, Reversals, Period Summary, Complete Activity, and 5,000-row batched UTF-8 BOM CSV export.
+  - `reconciliation.service.ts` — Global conservation & pairwise parity verification (`POST /api/v1/cron/reconcile`).
 4. **Ledger Service (Single Write Gateway):** No feature service directly mutates `accounts` balances without recording paired immutable `ledger_entries` inside the same DB transaction.
 5. **Background Jobs:** Daily reconciliation verifier, expired session cleanup, asynchronous export generation (CSV/PDF reports).
 

@@ -54,3 +54,12 @@
 - **Username + Password Primary Auth**: All accounts authenticate using Username (or registered Email) + Password verified via **Argon2id**.
 - **Optional First-Login Password Change (`must_change_password`)**: `user_credentials.must_change_password` supports marking newly provisioned accounts to redirect after sign-in to `/settings/security?forcePasswordChange=1`, clearing the flag upon `POST /api/v1/auth/password/change` (which verifies the current password, updates the Argon2id hash, revokes other sessions, and logs `PASSWORD_CHANGED`).
 - **Authorized Admin Password Reset Initiation**: Ancestors (`requireManageTargetGuard`) can trigger `POST /api/v1/users/[userId]/password-reset` to mint a 15-minute single-use `PasswordResetToken` (stored SHA-256 hashed in PostgreSQL), without ever creating or displaying plaintext passwords.
+
+---
+
+## Phase 4.3–10 Security & Hierarchy Updates
+- **Active 5-Tier Hierarchy:** `MASTER_ADMIN → MASTER → SUPER_AGENT → AGENT → PLAYER` (`SUB_ADMIN` permanently removed).
+- **CSRF Origin / Referer Protection (`src/middleware.ts`):** All mutating `/api/**` requests (`POST`, `PUT`, `PATCH`, `DELETE`) validate `Origin` / `Referer` against the request origin and `APP_URL`, returning `403 CSRF_ORIGIN_MISMATCH` on cross-site mismatch.
+- **Security Headers (`next.config.ts`):** Enforces `Strict-Transport-Security`, `Content-Security-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cache-Control: no-store` on `/api/**`, and `X-Robots-Tag: noindex, nofollow, noarchive` on all authenticated portal routes.
+- **Cron Bearer Authentication (`src/server/auth/cron.ts`):** `POST /api/v1/cron/reconcile` accepts constant-time (`timingSafeEqual`) `Authorization: Bearer <CRON_SECRET>` or an authenticated `MASTER_ADMIN` session.
+- **Rate Limiting (`src/server/auth/rate-limit.ts`):** Redis-backed sliding window (`odfun:rl:*`) with in-memory fallback when Redis is unreachable in isolated tests.
