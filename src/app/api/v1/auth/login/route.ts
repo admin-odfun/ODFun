@@ -44,8 +44,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   const ipKey = meta.ipAddress ?? "unknown";
 
   const [ipLimit, idLimit] = await Promise.all([
-    consumeRateLimit(`login:ip:${ipKey}`, 20, 60),
-    consumeRateLimit(`login:id:${identifier}`, 8, 300),
+    consumeRateLimit(`login:ip:${ipKey}`, 40, 60),
+    consumeRateLimit(`login:id:${identifier}`, 25, 300),
   ]);
 
   if (!ipLimit.allowed || !idLimit.allowed) {

@@ -55,6 +55,20 @@ interface TransactionDetail {
     toUser: { id: string; username: string; fullName: string; role: string };
     createdAt: string;
   } | null;
+  cashTransaction?: {
+    id: string;
+    transactionRef: string;
+    direction: string;
+    status: string;
+    paymentMethod: string;
+    externalRef: string | null;
+    amount: string;
+    transactionDate: string;
+    notes: string | null;
+    payerUser: { id: string; username: string; fullName: string; role: string };
+    receiverUser: { id: string; username: string; fullName: string; role: string };
+    createdAt: string;
+  } | null;
   ledgerEntries: Array<{
     id: string;
     entryGroupId: string;
@@ -106,7 +120,8 @@ export function TransactionDetailClient({
     (tx.category === "COIN_ALLOCATION" ||
       tx.category === "COIN_SUPPLY" ||
       tx.category === "COIN_RECLAIM" ||
-      tx.category === "OPENING_BALANCE");
+      tx.category === "OPENING_BALANCE" ||
+      tx.category === "CASH_SETTLEMENT");
 
   async function handleReverse() {
     setSubmitting(true);
@@ -255,6 +270,37 @@ export function TransactionDetailClient({
             </div>
             <p className="text-xl font-black tabular-nums text-[#0D47A1]">
               {formatIndianCurrencyString(tx.coinAllocation.amount)}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Cash Transaction Metadata */}
+      {tx.cashTransaction && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{isHi ? "कैश ट्रांजैक्शन विवरण / Cash Details" : "Cash Transaction Details"}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#06122E]">
+                <span>@{tx.cashTransaction.payerUser.username} (Payer)</span>
+                <ArrowRight className="h-4 w-4 text-amber-600" />
+                <span>@{tx.cashTransaction.receiverUser.username} (Receiver)</span>
+              </div>
+              <p className="text-xs text-slate-600">
+                Method: {tx.cashTransaction.paymentMethod} • Status: {tx.cashTransaction.status}
+                {tx.cashTransaction.externalRef ? ` • Ref: ${tx.cashTransaction.externalRef}` : ""}
+              </p>
+              <Link
+                href={`/cash-transactions/${tx.cashTransaction.id}`}
+                className="inline-block text-xs font-bold text-[#0D47A1] hover:underline"
+              >
+                Open Shared Cash Receipt →
+              </Link>
+            </div>
+            <p className="text-xl font-black tabular-nums text-[#0D47A1]">
+              {formatIndianCurrencyString(tx.cashTransaction.amount)}
             </p>
           </CardContent>
         </Card>

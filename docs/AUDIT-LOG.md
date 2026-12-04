@@ -43,3 +43,11 @@ Each record stores:
 - `ADMIN_PASSWORD_RESET_INITIATED`: Target `USER`, stores `targetUsername`, `targetRole`, `expiresAt` (never stores reset token or passwords).
 - `PASSWORD_CHANGED`: Target `USER`, recorded on self-service password change / first-login forced update (never stores plaintext password or hash).
 - `USER_CREATED`: Includes `mustChangePassword` boolean alongside `username`, `role`, `parentId`, `status` (zero credential data).
+
+
+---
+
+## Phase 4.2 Audited Events
+
+- `CASH_TRANSACTION_RECORDED`: Target `CASH_TRANSACTION`, logs `cashTransactionId`, `financialTransactionId`, `transactionRef`, `direction`, `payerUserId`, `payerUsername`, `receiverUserId`, `receiverUsername`, `amount`, `paymentMethod`, `externalRef`, `status = 'RECORDED'`, and `recordedByPerspective` (zero credentials/secrets).
+- `LEDGER_TRANSACTION_REVERSED`: Also audits compensating `CASH_SETTLEMENT` reversals updating `cash_transactions.status = 'REVERSED'` and inverse `parent_child_balances.cash_net`.

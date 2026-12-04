@@ -168,3 +168,18 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 ### 4. Hierarchical User Creation & Reset Flows
 - **Provisioning (`POST /api/v1/users`)**: Derives parent from server session, validates `password === confirmPassword` & strength, enforces `role === DIRECT_CHILD_ROLE[actor.role]`, hashes with Argon2id (never logged/returned), stores `user_credentials.must_change_password`, writes closure paths, zero-balance `accounts`/`entitlements`, and `USER_CREATED` audit record.
 - **Reset Initiation (`POST /api/v1/users/[userId]/password-reset`)**: Enforces `requireManageTargetGuard`, validates non-suspended/non-locked target, stores hashed 15-min `PasswordResetToken`, logs `ADMIN_PASSWORD_RESET_INITIATED`, and outputs a one-time `/reset-password?token=...` path.
+
+
+---
+
+## Phase 4.2 Implemented Flows — Shared Cash Received / Cash Paid Engine
+
+### 5. Parent-Child Cash Transaction Flow (`POST /api/v1/cash/transactions`)
+1. Guard enforces `actor.role IN ['MASTER_ADMIN'..'AGENT']` (`CLIENT` receives `403`), Redis rate-limit (`cash:create:{actorId}`, 30/60s), and mandatory `Idempotency-Key`.
+2. Validates `perspectiveType` (`CASH_RECEIVED` | `CASH_PAID`), `counterpartyUserId !== actor.userId`, positive Decimal amount (`<= 4` decimals), `paymentMethod` (`CASH` | `BANK_TRANSFER` | `UPI` | `OTHER`), optional `externalRef` / `notes`, and valid `transactionDate`.
+3. Inside `prisma.$transaction`, verifies `counterparty` is strictly `actor`'s direct parent OR direct child (`NOT_DIRECT_PARENT_OR_CHILD` -> `403`), and both accounts are `ACTIVE` (`422` otherwise).
+4. Derives canonical `(parentUserId, childUserId, payerUserId, receiverUserId, direction)` once:
+   - `CHILD_TO_PARENT` when child pays parent (`cash_net += amount`)
+   - `PARENT_TO_CHILD` when parent pays child (`cash_net -= amount`)
+5. Acquires deterministic `FOR UPDATE` locks on `accounts` (`user_id ASC`), posts **one** `FinancialTransaction` (`CASH_SETTLEMENT`) + **two** `LedgerEntry` (`CASH` bucket: `DEBIT` Payer, `CREDIT` Receiver), writes **one** shared `CashTransaction` (`RECORDED`), updates `parent_child_balances.cash_net`, writes `CASH_TRANSACTION_RECORDED` audit log, and stores idempotency cache.
+6. Compensating reversal (`MASTER_ADMIN` via `POST /api/v1/ledger/reversals`) writes opposite `CASH` ledger entries, marks `cash_transactions.status = 'REVERSED'`, and inversely adjusts `parent_child_balances.cash_net`.

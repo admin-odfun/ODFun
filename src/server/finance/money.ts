@@ -67,7 +67,7 @@ export function formatMoney(value: Decimal.Value, decimalPlaces = 2): string {
   return toMoneyDecimal(value).toFixed(decimalPlaces, Decimal.ROUND_HALF_EVEN);
 }
 
-export function generateTransactionRef(prefix: "COIN" | "OPEN" | "REV" | "SUP"): string {
+export function generateTransactionRef(prefix: "COIN" | "OPEN" | "REV" | "SUP" | "CASH"): string {
   const now = new Date();
   const datePart = [
     now.getUTCFullYear(),

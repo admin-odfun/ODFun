@@ -7,6 +7,7 @@ export interface Dictionary {
     dashboard: string;
     wallet: string;
     coins: string;
+    cash: string;
     users: string;
     hierarchy: string;
     ledger: string;
@@ -78,6 +79,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       dashboard: "Dashboard / डैशबोर्ड",
       wallet: "Wallet / वॉलेट",
       coins: "Coins / कॉइन्स",
+      cash: "Cash / कैश",
       users: "Users / यूज़र्स",
       hierarchy: "Network Tree / नेटवर्क ट्री",
       ledger: "Ledger / खाता",
@@ -139,7 +141,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 4.1 Active: Master Admin Coin Supply, 6-Level RBAC User Provisioning, Immutable Double-Entry Ledger & Coin Wallet सक्रिय हैं (Google OAuth होल्ड पर है)।",
+      "Phase 4.2 Active: Real Cash Received / Paid Ledger, Cash Reports, Master Admin Coin Supply, Coin Wallet & 6-Level RBAC सक्रिय हैं (Google OAuth व P&L/Commission होल्ड पर हैं)।",
   },
   en: {
     brand: "OD Fun",
@@ -148,6 +150,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       dashboard: "Dashboard",
       wallet: "Wallet",
       coins: "Coins",
+      cash: "Cash",
       users: "Users",
       hierarchy: "Network Tree",
       ledger: "Ledger",
@@ -209,6 +212,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 4.1 Active: Master Admin Coin Supply, Hierarchical User Provisioning, Immutable Double-Entry Ledger, Coin Wallet & Coin Allocation are active (Google OAuth on hold).",
+      "Phase 4.2 Active: Real Cash Transaction Ledger, Cash Reports, Master Admin Coin Supply, Coin Wallet & Hierarchical Users active (P&L, Commissions & Google OAuth pending).",
   },
 };

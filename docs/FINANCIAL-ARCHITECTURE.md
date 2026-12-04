@@ -131,3 +131,22 @@ Automated reconciliation job verifies:
   - Distinguishable from both `OPENING_BALANCE` (dev/test seed) and `COIN_ALLOCATION` (parent-to-direct-child transfers).
   - Compensating reversals are supported strictly by `MASTER_ADMIN` via `POST /api/v1/ledger/reversals` provided `available_coins >= amount`.
 - **Reconciliation Treatment**: [reconciliation.service.ts](file:///C:/Users/aa/.gemini/antigravity/scratch/ODFun/src/server/finance/reconciliation.service.ts) tracks `openingBalanceIssued` and `manualCoinSupplyIssued` cleanly inside `treasuryNetIssued` (`SUM(DEBIT) - SUM(CREDIT)` on `SYSTEM_TREASURY`), guaranteeing `treasuryNetIssued === totalUserHoldings`.
+
+
+---
+
+## Phase 4.2 Update — Real Cash Transaction Engine (`CASH` Bucket)
+
+- **Strict Financial Separation (Coins vs. Cash)**:
+  - **Cash Transaction (`CASH` / `CASH_SETTLEMENT`)**: Tracks real money received (`Cash Received / प्राप्त`) and paid (`Cash Paid / भुगतान`) between a direct parent and direct child. Stored in `cash_transactions`, `financial_transactions`, `ledger_entries` (`bucket = 'CASH'`), and `parent_child_balances.cash_net`.
+  - **Zero Automatic Coin / Wallet Side-Effects**:
+    - Recording a Cash Transaction **never** changes `accounts.available_coins`, `accounts.wallet_balance`, `accounts.exposure_locked`, `coin_net`, `pl_net`, or commissions.
+    - **Coin Allocation** (`COIN_ALLOCATION`) and **Master Admin Coin Supply** (`COIN_SUPPLY`) **never** automatically create a Cash Transaction.
+- **Single Shared Transaction Model**:
+  - One `CashTransaction` (`TXN-CASH-...`) + one balanced `FinancialTransaction` (`totalDebit === totalCredit`) + two paired `LedgerEntry` lines (`DEBIT` Payer `CASH`, `CREDIT` Receiver `CASH`) represent both sides without double-counting.
+  - Perspective (`CASH_RECEIVED` vs `CASH_PAID` vs `OVERSIGHT`) is computed dynamically from the authenticated viewer's user ID.
+- **Status & Unresolved Confirmation Rules (`Q7` & Verification)**:
+  - No two-party confirmation workflow or external payment gateway is approved yet; entries record with `status = 'RECORDED'` (explicitly labeled self-reported / unverified) and transition to `REVERSED` only via `MASTER_ADMIN` compensating ledger reversal (`POST /api/v1/ledger/reversals`).
+  - `CashTransactionStatus` (`RECORDED`, `PENDING_CONFIRMATION`, `CONFIRMED`, `REJECTED`, `REVERSED`) keeps the model extensible without inventing unapproved settlement effects.
+- **Cash Conservation & Pairwise Reconciliation**:
+  - [reconciliation.service.ts](file:///C:/Users/aa/.gemini/antigravity/scratch/ODFun/src/server/finance/reconciliation.service.ts) asserts global `CASH` bucket conservation (`SUM(CASH CREDIT) === SUM(CASH DEBIT)`), per-user `CASH` running snapshot parity, and `parent_child_balances.cash_net` parity against active `cash_transactions`.

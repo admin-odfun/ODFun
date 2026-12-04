@@ -89,3 +89,16 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 | Create Direct-Child Account (Role Restricted) | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
 | Initiate Authorized Descendant Password Reset | Global Descendants | Branch Descendants | Branch Descendants | Branch Descendants | Direct Clients | No (`403`) |
 | Self Password Change (`/api/v1/auth/password/change`) | Yes | Yes | Yes | Yes | Yes | Yes |
+
+
+---
+
+## Phase 4.2 Cash Transaction Permission Matrix Additions
+
+| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Record Cash Received / Cash Paid | Direct Child (`SUB_ADMIN`) | Direct Parent or Child | Direct Parent or Child | Direct Parent or Child | Direct Parent or Child (`CLIENT`) | No (`403`) |
+| Skip-Level / Sibling / Unrelated Branch Cash Entry | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| View Own Cash History & Opposite Perspective | Yes | Yes | Yes | Yes | Yes | Yes (Self Read-Only) |
+| View Scoped Downline Cash & Cash Reports | Global | Branch | Branch | Branch | Branch (incl. Direct Clients) | No (`403` for others) |
+| Reverse Posted Cash Transaction (`REVERSED`) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |

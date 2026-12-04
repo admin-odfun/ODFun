@@ -70,3 +70,12 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
 - **Login Screen (`/login`)**: Manual Username + Password authentication is the sole displayed login flow; Google Sign-In UI is hidden while Google OAuth is on hold. First-login users flagged `mustChangePassword = true` see an alert banner and direct prompt at `/settings/security?forcePasswordChange=1`.
 - **Master Admin Coin Wallet (`/wallet`)**: Exclusively displays **Add Coins / कॉइन्स जोड़ें**, live balance impact preview, 2-step confirmation modal, and **Coin Supply History / कॉइन सप्लाई इतिहास** (`actorRole === 'MASTER_ADMIN'`); non-admin roles never see Add Coins controls.
 - **Hierarchical User Management (`/users`)**: Mobile cards + desktop table, role/status filters, search & pagination, Create User form with locked single authorized direct-child role selector, Confirm Password validation, one-time creation confirmation card, User Details modal (`createdBy`, `createdAt`, balance), status confirmation dialog, and authorized Reset Password initiation dialog.
+
+
+---
+
+## Phase 4.2 UI & UX Updates (Cash Transactions & Reports)
+
+- **Cash Transactions Hub (`/cash-transactions`)**: Displays bilingual overview KPIs (`Cash Received / प्राप्त`, `Cash Paid / भुगतान`, `Net Cash Movement / शुद्ध कैश`, `Total Transactions`), explicit non-verified `RECORDED` disclosure and Coin Wallet separation note, search + perspective/method/status/date filters, 7 report tabs (`History`, `Cash Received`, `Cash Paid`, `Methods`, `User-wise`, `Pairwise`, `Date-wise`), mobile card list (`<768px`), and desktop table (`>=768px`).
+- **Create Shared Cash Transaction (`/cash-transactions/new`)**: Bilingual Cash Received vs Cash Paid switcher, server-filtered direct Parent/Child selector, INR amount presets, Payment Method (`Cash`, `Bank Transfer`, `UPI`, `Other`), optional External Ref / Receipt Note, Transaction Date, Live Dual-Perspective Preview showing what both participants see, and Confirmation Modal (`RECORDED` disclosure).
+- **Shared Cash Transaction Detail (`/cash-transactions/[transactionId]`)**: Shared `TXN-CASH-...` receipt view, viewer perspective badge, Payer → Receiver identities, immutable `CASH` ledger legs, audit history, and `MASTER_ADMIN` reversal trigger.

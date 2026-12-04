@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { UserRole } from "@prisma/client";
-import { Coins, GitFork, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import { Banknote, Coins, GitFork, ScrollText, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
 import {
   CricketBallSvg,
   CricketBatsCrossedSvg,
@@ -175,6 +175,13 @@ export function RoleDashboardView({
               >
                 <Coins className="h-4 w-4" />
                 Allocate Coins / कॉइन भेजें
+              </Link>
+              <Link
+                href="/cash-transactions"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-100"
+              >
+                <Banknote className="h-4 w-4" />
+                Cash / कैश
               </Link>
               <Link
                 href="/ledger"

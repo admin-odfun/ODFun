@@ -136,3 +136,17 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `POST` | `/api/v1/users/[userId]/password-reset` | Ancestor / `MASTER_ADMIN` | `requireManageTargetGuard`, rate-limit, 15-min hashed reset token, audit log |
 | `POST` | `/api/v1/auth/password/change` | Authenticated (Own) | Verifies current password, updates Argon2id hash, clears `mustChangePassword`, revokes other sessions |
 | `GET` | `/api/v1/auth/google` (& `/callback`) | On Hold (Hidden UI) | Backend preserved; returns `503 GOOGLE_OAUTH_NOT_CONFIGURED` without credentials |
+
+
+---
+
+## Phase 4.2 Implemented Real Cash Transaction APIs (`/api/v1/cash`)
+
+| Method | Path | Allowed Roles | Key Controls |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/cash/transactions` | `MASTER_ADMIN..AGENT` (`CLIENT` -> `403`) | `Idempotency-Key`, Redis limit (`30/60s`), Zod validation, direct parent/child guard, atomic shared ledger + `RECORDED` status |
+| `GET` | `/api/v1/cash/transactions` | All authenticated (branch-scoped; `CLIENT` self-only) | Filter by `perspective`, `paymentMethod`, `status`, `userId`, `search`, `from`/`to` dates, pagination |
+| `GET` | `/api/v1/cash/transactions/[transactionId]` | Scoped participants / ancestors / `MASTER_ADMIN` | Cross-branch `403`; shows shared ref, viewer perspective, `CASH` ledger legs & audit trail |
+| `GET` | `/api/v1/cash/summary` | Authenticated (branch-scoped) | Returns gross Cash Received, gross Cash Paid, Net Cash Movement, status counts & optional counterparties |
+| `GET` | `/api/v1/cash/balances` | Authenticated (branch-scoped) | Pairwise parent-child net cash movements + status disclosure |
+| `GET` | `/api/v1/cash/reports` | Authenticated (branch-scoped) | Received, Paid, Method-wise, User-wise, Pairwise, Date-wise (IST), and Status reports |

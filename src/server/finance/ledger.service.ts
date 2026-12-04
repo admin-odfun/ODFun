@@ -72,6 +72,7 @@ const REVERSIBLE_PHASE4_CATEGORIES = new Set<LedgerCategory>([
   "COIN_RECLAIM",
   "OPENING_BALANCE",
   "COIN_SUPPLY",
+  "CASH_SETTLEMENT",
 ]);
 
 export function validateBalancedPostingLines(lines: LedgerPostingLineInput[]): {
@@ -202,9 +203,11 @@ export async function postBalancedLedgerTransaction(
         ? "OPEN"
         : input.category === "COIN_SUPPLY"
           ? "SUP"
-          : input.category === "REVERSAL"
-            ? "REV"
-            : "COIN"
+          : input.category === "CASH_SETTLEMENT"
+            ? "CASH"
+            : input.category === "REVERSAL"
+              ? "REV"
+              : "COIN"
     );
 
   const transaction = await tx.financialTransaction.create({
@@ -409,6 +412,15 @@ export async function getTransactionDetailForActor(
           toUser: { select: { id: true, username: true, fullName: true, role: true } },
         },
       },
+      cashTransaction: {
+        include: {
+          parent: { select: { id: true, username: true, fullName: true, role: true } },
+          child: { select: { id: true, username: true, fullName: true, role: true } },
+          payer: { select: { id: true, username: true, fullName: true, role: true } },
+          receiver: { select: { id: true, username: true, fullName: true, role: true } },
+          creator: { select: { id: true, username: true, fullName: true, role: true } },
+        },
+      },
       ledgerEntries: {
         orderBy: { id: "asc" },
         include: {
@@ -498,6 +510,25 @@ export async function getTransactionDetailForActor(
             fromUser: txRecord.coinAllocation.fromUser,
             toUser: txRecord.coinAllocation.toUser,
             createdAt: txRecord.coinAllocation.createdAt.toISOString(),
+          }
+        : null,
+      cashTransaction: txRecord.cashTransaction
+        ? {
+            id: txRecord.cashTransaction.id,
+            transactionRef: txRecord.cashTransaction.transactionRef,
+            direction: txRecord.cashTransaction.direction,
+            status: txRecord.cashTransaction.status,
+            paymentMethod: txRecord.cashTransaction.paymentMethod,
+            externalRef: txRecord.cashTransaction.externalRef,
+            amount: formatMoney(txRecord.cashTransaction.amount, 4),
+            transactionDate: txRecord.cashTransaction.transactionDate.toISOString(),
+            notes: txRecord.cashTransaction.notes,
+            parentUser: txRecord.cashTransaction.parent,
+            childUser: txRecord.cashTransaction.child,
+            payerUser: txRecord.cashTransaction.payer,
+            receiverUser: txRecord.cashTransaction.receiver,
+            createdByUser: txRecord.cashTransaction.creator,
+            createdAt: txRecord.cashTransaction.createdAt.toISOString(),
           }
         : null,
       ledgerEntries: txRecord.ledgerEntries.map((entry) => {
@@ -627,6 +658,7 @@ export async function reverseFinancialTransaction(
         include: {
           reversedByTransaction: { select: { id: true, transactionRef: true } },
           coinAllocation: true,
+          cashTransaction: true,
           ledgerEntries: {
             orderBy: { id: "asc" },
           },
@@ -671,6 +703,8 @@ export async function reverseFinancialTransaction(
       const beforeBalances: Record<string, string> = {};
       const afterBalances: Record<string, string> = {};
       const workingBalances = new Map<string, Decimal>();
+      const touchedOperationalUsers = new Set<string>();
+      const workingCashBalances = new Map<string, Decimal>();
 
       for (const [uid, acc] of lockedAccounts.entries()) {
         const role = roleByUserId.get(uid);
@@ -680,6 +714,27 @@ export async function reverseFinancialTransaction(
         const bal = getAccountOperationalBalance(role, acc);
         beforeBalances[uid] = formatMoney(bal, 4);
         workingBalances.set(uid, bal);
+      }
+
+      if (original.ledgerEntries.some((entry) => entry.bucket === "CASH" && entry.accountScope === "USER")) {
+        const cashNetRows = await tx.$queryRaw<
+          Array<{ account_user_id: string; net_cash: Prisma.Decimal }>
+        >(Prisma.sql`
+          SELECT
+            account_user_id,
+            COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_cash
+          FROM ledger_entries
+          WHERE account_scope = 'USER'
+            AND bucket = 'CASH'
+            AND account_user_id IN (${Prisma.join(involvedUserIds.map((id) => Prisma.sql`${id}::uuid`))})
+          GROUP BY account_user_id
+        `);
+        for (const uid of involvedUserIds) {
+          workingCashBalances.set(uid, ZERO_DECIMAL);
+        }
+        for (const row of cashNetRows) {
+          workingCashBalances.set(row.account_user_id, toMoneyDecimal(row.net_cash));
+        }
       }
 
       const reversalLines: LedgerPostingLineInput[] = [];
@@ -705,11 +760,31 @@ export async function reverseFinancialTransaction(
 
         const uid = origEntry.accountUserId as string;
         const role = roleByUserId.get(uid)!;
+
+        if (origEntry.bucket === "CASH") {
+          const currentCash = workingCashBalances.get(uid) ?? ZERO_DECIMAL;
+          const nextCash =
+            reverseDir === "CREDIT" ? currentCash.plus(amt) : currentCash.minus(amt);
+          workingCashBalances.set(uid, nextCash);
+
+          reversalLines.push({
+            accountScope: "USER",
+            accountUserId: uid,
+            counterpartyUserId: origEntry.counterpartyUserId,
+            direction: reverseDir,
+            bucket: "CASH",
+            amount: amt,
+            bucketBalanceAfter: nextCash,
+            reversesEntryId: origEntry.id,
+          });
+          continue;
+        }
+
         const expectedBucket = getPrimaryBucketForRole(role);
         if (origEntry.bucket !== expectedBucket) {
           throw new FinanceValidationError(
-            "Unsupported ledger bucket for Phase 4.0 reversal.",
-            "यह लेजर बकेट Phase 4.0 रिवर्सल के लिए मान्य नहीं है।"
+            "Unsupported ledger bucket for Phase 4 reversal.",
+            "यह लेजर बकेट रिवर्सल के लिए मान्य नहीं है।"
           );
         }
 
@@ -724,6 +799,7 @@ export async function reverseFinancialTransaction(
           );
         }
 
+        touchedOperationalUsers.add(uid);
         workingBalances.set(uid, nextBal);
         afterBalances[uid] = formatMoney(nextBal, 4);
 
@@ -739,8 +815,9 @@ export async function reverseFinancialTransaction(
         });
       }
 
-      // Persist account balance updates
-      for (const [uid, nextBal] of workingBalances.entries()) {
+      // Persist account balance updates ONLY when operational COINS/WALLET buckets were touched
+      for (const uid of touchedOperationalUsers) {
+        const nextBal = workingBalances.get(uid)!;
         const role = roleByUserId.get(uid)!;
         await tx.account.update({
           where: { userId: uid },
@@ -748,6 +825,36 @@ export async function reverseFinancialTransaction(
             role === "CLIENT"
               ? { walletBalance: nextBal.toFixed(4), version: { increment: 1 } }
               : { availableCoins: nextBal.toFixed(4), version: { increment: 1 } },
+        });
+      }
+
+      // Update ParentChildBalance & CashTransaction status inversely if reversing a CashTransaction
+      if (original.cashTransaction) {
+        const cashTx = original.cashTransaction;
+        const cashAmt = toMoneyDecimal(cashTx.amount);
+        const cashNetDelta =
+          cashTx.direction === "CHILD_TO_PARENT" ? cashAmt.negated() : cashAmt;
+
+        await tx.cashTransaction.update({
+          where: { id: cashTx.id },
+          data: { status: "REVERSED" },
+        });
+
+        await tx.parentChildBalance.upsert({
+          where: {
+            parentUserId_childUserId: {
+              parentUserId: cashTx.parentUserId,
+              childUserId: cashTx.childUserId,
+            },
+          },
+          create: {
+            parentUserId: cashTx.parentUserId,
+            childUserId: cashTx.childUserId,
+            cashNet: cashNetDelta.toFixed(4),
+          },
+          update: {
+            cashNet: { increment: cashNetDelta.toFixed(4) },
+          },
         });
       }
 

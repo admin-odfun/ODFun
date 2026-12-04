@@ -34,8 +34,19 @@ export function getCategoryLabel(category: string, locale: "hi-en" | "en"): stri
     COIN_SUPPLY: { "hi-en": "Coin Supply / कॉइन सप्लाई", en: "Coin Supply" },
     COIN_ALLOCATION: { "hi-en": "Coin Allocation / कॉइन ट्रांसफर", en: "Coin Allocation" },
     COIN_RECLAIM: { "hi-en": "Coin Reclaim / कॉइन वापसी", en: "Coin Reclaim" },
+    CASH_SETTLEMENT: { "hi-en": "Cash Transaction / कैश लेन-देन", en: "Cash Transaction" },
     REVERSAL: { "hi-en": "Reversal / रिवर्सल", en: "Reversal" },
     ADJUSTMENT: { "hi-en": "Adjustment / सुधार", en: "Adjustment" },
   };
   return map[category]?.[locale] ?? category;
+}
+
+export function getPaymentMethodLabel(method: string, locale: "hi-en" | "en"): string {
+  const map: Record<string, { "hi-en": string; en: string }> = {
+    CASH: { "hi-en": "Cash / नकद", en: "Cash" },
+    BANK_TRANSFER: { "hi-en": "Bank Transfer / बैंक ट्रांसफर", en: "Bank Transfer" },
+    UPI: { "hi-en": "UPI / यूपीआई", en: "UPI" },
+    OTHER: { "hi-en": "Other / अन्य", en: "Other" },
+  };
+  return map[method]?.[locale] ?? method;
 }

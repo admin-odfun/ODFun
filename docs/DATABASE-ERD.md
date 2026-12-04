@@ -303,3 +303,11 @@ erDiagram
 
 - `USER_CREDENTIALS.must_change_password` (`boolean`, default `false`) added via incremental migration `0003_phase4_1_supply_and_users`.
 - `LedgerCategory` includes `COIN_SUPPLY` linking `SYSTEM_TREASURY` issuance to `MASTER_ADMIN` `COINS` wallet inside `FINANCIAL_TRANSACTIONS` / `LEDGER_ENTRIES`.
+
+
+---
+
+## Phase 4.2 Schema Additions (`CASH_TRANSACTIONS` & `FINANCIAL_TRANSACTIONS` Link)
+
+- `FINANCIAL_TRANSACTIONS ||--o| CASH_TRANSACTIONS : backs` (`cash_transactions.financial_transaction_id` unique FK).
+- `CASH_TRANSACTIONS` stores explicit `payer_user_id` & `receiver_user_id`, `payment_method`, `external_ref`, `transaction_date`, and extensible `status` (`RECORDED`, `PENDING_CONFIRMATION`, `CONFIRMED`, `REJECTED`, `REVERSED`), protected by `chk_cash_direction_parties` and `trg_cash_transactions_immutable`.

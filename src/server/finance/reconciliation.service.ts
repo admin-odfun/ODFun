@@ -15,7 +15,9 @@ export interface ReconciliationDiscrepancy {
     | "NEGATIVE_BALANCE"
     | "ACCOUNT_LEDGER_MISMATCH"
     | "LATEST_ENTRY_SNAPSHOT_MISMATCH"
-    | "SYSTEM_CONSERVATION_MISMATCH";
+    | "SYSTEM_CONSERVATION_MISMATCH"
+    | "CASH_CONSERVATION_MISMATCH"
+    | "CASH_PAIRWISE_NET_MISMATCH";
   entityId: string;
   details: string;
   expected: string;
@@ -67,56 +69,97 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
   }
 
   // 2. Compare every user Account primary operational balance with net ledger entries & latest snapshot
-  const [usersWithAccounts, ledgerNetRows, latestEntryRows, treasuryRows] =
-    await Promise.all([
-      prisma.user.findMany({
-        include: { account: true },
-      }),
-      prisma.$queryRaw<
-        Array<{
-          account_user_id: string;
-          bucket: string;
-          net_balance: Prisma.Decimal;
-        }>
-      >`
-        SELECT
-          account_user_id,
-          bucket::text AS bucket,
-          COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_balance
-        FROM ledger_entries
-        WHERE account_scope = 'USER' AND account_user_id IS NOT NULL
-        GROUP BY account_user_id, bucket
-      `,
-      prisma.$queryRaw<
-        Array<{
-          account_user_id: string;
-          bucket: string;
-          bucket_balance_after: Prisma.Decimal;
-        }>
-      >`
-        SELECT DISTINCT ON (account_user_id, bucket)
-          account_user_id,
-          bucket::text AS bucket,
-          bucket_balance_after
-        FROM ledger_entries
-        WHERE account_scope = 'USER' AND account_user_id IS NOT NULL
-        ORDER BY account_user_id, bucket, created_at DESC, id DESC
-      `,
-      prisma.$queryRaw<
-        Array<{
-          treasury_net_issued: Prisma.Decimal;
-          opening_balance_issued: Prisma.Decimal;
-          manual_supply_issued: Prisma.Decimal;
-        }>
-      >`
-        SELECT
-          COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END), 0) AS treasury_net_issued,
-          COALESCE(SUM(CASE WHEN category = 'OPENING_BALANCE' AND direction = 'DEBIT' THEN amount WHEN category = 'OPENING_BALANCE' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS opening_balance_issued,
-          COALESCE(SUM(CASE WHEN category = 'COIN_SUPPLY' AND direction = 'DEBIT' THEN amount WHEN category = 'COIN_SUPPLY' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS manual_supply_issued
-        FROM ledger_entries
-        WHERE account_scope = 'SYSTEM_TREASURY'
-      `,
-    ]);
+  const [
+    usersWithAccounts,
+    ledgerNetRows,
+    latestEntryRows,
+    treasuryRows,
+    cashConservationRows,
+    cashPairwiseRows,
+    pcbRows,
+  ] = await Promise.all([
+    prisma.user.findMany({
+      include: { account: true },
+    }),
+    prisma.$queryRaw<
+      Array<{
+        account_user_id: string;
+        bucket: string;
+        net_balance: Prisma.Decimal;
+      }>
+    >`
+      SELECT
+        account_user_id,
+        bucket::text AS bucket,
+        COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE -amount END), 0) AS net_balance
+      FROM ledger_entries
+      WHERE account_scope = 'USER' AND account_user_id IS NOT NULL
+      GROUP BY account_user_id, bucket
+    `,
+    prisma.$queryRaw<
+      Array<{
+        account_user_id: string;
+        bucket: string;
+        bucket_balance_after: Prisma.Decimal;
+      }>
+    >`
+      SELECT DISTINCT ON (account_user_id, bucket)
+        account_user_id,
+        bucket::text AS bucket,
+        bucket_balance_after
+      FROM ledger_entries
+      WHERE account_scope = 'USER' AND account_user_id IS NOT NULL
+      ORDER BY account_user_id, bucket, created_at DESC, id DESC
+    `,
+    prisma.$queryRaw<
+      Array<{
+        treasury_net_issued: Prisma.Decimal;
+        opening_balance_issued: Prisma.Decimal;
+        manual_supply_issued: Prisma.Decimal;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END), 0) AS treasury_net_issued,
+        COALESCE(SUM(CASE WHEN category = 'OPENING_BALANCE' AND direction = 'DEBIT' THEN amount WHEN category = 'OPENING_BALANCE' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS opening_balance_issued,
+        COALESCE(SUM(CASE WHEN category = 'COIN_SUPPLY' AND direction = 'DEBIT' THEN amount WHEN category = 'COIN_SUPPLY' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS manual_supply_issued
+      FROM ledger_entries
+      WHERE account_scope = 'SYSTEM_TREASURY'
+    `,
+    prisma.$queryRaw<
+      Array<{
+        cash_credits: Prisma.Decimal;
+        cash_debits: Prisma.Decimal;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE 0 END), 0) AS cash_credits,
+        COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END), 0) AS cash_debits
+      FROM ledger_entries
+      WHERE bucket = 'CASH'
+    `,
+    prisma.$queryRaw<
+      Array<{
+        parent_user_id: string;
+        child_user_id: string;
+        expected_cash_net: Prisma.Decimal;
+      }>
+    >`
+      SELECT
+        parent_user_id,
+        child_user_id,
+        COALESCE(SUM(CASE WHEN direction = 'CHILD_TO_PARENT' THEN amount ELSE -amount END), 0) AS expected_cash_net
+      FROM cash_transactions
+      WHERE status <> 'REVERSED'
+      GROUP BY parent_user_id, child_user_id
+    `,
+    prisma.parentChildBalance.findMany({
+      select: {
+        parentUserId: true,
+        childUserId: true,
+        cashNet: true,
+      },
+    }),
+  ]);
 
   const netMap = new Map<string, Decimal>();
   for (const row of ledgerNetRows) {
@@ -200,6 +243,63 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     });
   }
 
+  // 4. Cash bucket conservation check & pairwise parent_child_balances.cash_net parity
+  const cashCredits = toMoneyDecimal(cashConservationRows[0]?.cash_credits ?? 0);
+  const cashDebits = toMoneyDecimal(cashConservationRows[0]?.cash_debits ?? 0);
+  if (!cashCredits.eq(cashDebits)) {
+    discrepancies.push({
+      type: "CASH_CONSERVATION_MISMATCH",
+      entityId: "CASH_LEDGER_BUCKET",
+      details: "Global CASH bucket DEBIT and CREDIT totals do not balance.",
+      expected: cashCredits.toFixed(4),
+      actual: cashDebits.toFixed(4),
+    });
+  }
+
+  for (const user of usersWithAccounts) {
+    const cashKey = `${user.id}:CASH`;
+    const cashNet = netMap.get(cashKey);
+    const cashSnap = latestSnapshotMap.get(cashKey);
+    if (cashNet !== undefined && cashSnap !== undefined && !cashSnap.eq(cashNet)) {
+      discrepancies.push({
+        type: "LATEST_ENTRY_SNAPSHOT_MISMATCH",
+        entityId: user.id,
+        details: `Latest CASH ledger snapshot mismatch for ${user.username}.`,
+        expected: cashNet.toFixed(4),
+        actual: cashSnap.toFixed(4),
+      });
+    }
+  }
+
+  const expectedCashPairMap = new Map<string, Decimal>();
+  for (const row of cashPairwiseRows) {
+    expectedCashPairMap.set(
+      `${row.parent_user_id}:${row.child_user_id}`,
+      toMoneyDecimal(row.expected_cash_net)
+    );
+  }
+  const actualCashPairMap = new Map<string, Decimal>();
+  for (const row of pcbRows) {
+    actualCashPairMap.set(
+      `${row.parentUserId}:${row.childUserId}`,
+      toMoneyDecimal(row.cashNet)
+    );
+  }
+  const allPairKeys = new Set([...expectedCashPairMap.keys(), ...actualCashPairMap.keys()]);
+  for (const pairKey of allPairKeys) {
+    const expectedNet = expectedCashPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    const actualNet = actualCashPairMap.get(pairKey) ?? ZERO_DECIMAL;
+    if (!expectedNet.eq(actualNet)) {
+      discrepancies.push({
+        type: "CASH_PAIRWISE_NET_MISMATCH",
+        entityId: pairKey,
+        details: `Parent-child cash_net mismatch for pair ${pairKey}.`,
+        expected: expectedNet.toFixed(4),
+        actual: actualNet.toFixed(4),
+      });
+    }
+  }
+
   const status = discrepancies.length === 0 ? "PASS" : "DISCREPANCY";
   const summary = {
     checkedTransactions: txSums.length,
@@ -210,6 +310,8 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
     totalUserHoldings: formatMoney(totalUserHoldings, 4),
     totalCoinsHoldings: formatMoney(totalCoinsHoldings, 4),
     totalWalletHoldings: formatMoney(totalWalletHoldings, 4),
+    cashTotalVolume: formatMoney(cashCredits, 4),
+    cashConservationDiff: formatMoney(cashCredits.minus(cashDebits), 4),
     discrepancies,
   };
 

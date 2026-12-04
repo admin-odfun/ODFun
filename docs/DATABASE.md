@@ -185,3 +185,18 @@ erDiagram
 
 - **`LedgerCategory` Enum**: Added `COIN_SUPPLY` after `OPENING_BALANCE`.
 - **`user_credentials.must_change_password`**: Added `BOOLEAN NOT NULL DEFAULT false` supporting optional first-login password change enforcement cleanly without altering existing users or triggers.
+
+
+---
+
+## Phase 4.2 Migration (`0004_phase4_2_cash_transactions`) Additions
+
+- **`CashPaymentMethod` Enum**: `CASH`, `BANK_TRANSFER`, `UPI`, `OTHER`.
+- **`CashTransactionStatus` Enum**: `RECORDED`, `PENDING_CONFIRMATION`, `CONFIRMED`, `REJECTED`, `REVERSED`.
+- **`cash_transactions` Extensions**:
+  - Added unique nullable `financial_transaction_id` FK -> `financial_transactions.id`.
+  - Added `payer_user_id` & `receiver_user_id` FKs -> `users.id` with composite date indexes (`[payer_user_id, transaction_date DESC]`, `[receiver_user_id, transaction_date DESC]`, `[status, transaction_date DESC]`).
+  - Added `payment_method`, `external_ref` (`VARCHAR(120)`), `transaction_date` (`TIMESTAMPTZ`), and `status` (default `'RECORDED'`).
+  - Added SQL constraints: `chk_cash_positive_amount` (`amount > 0`), `chk_cash_distinct_parties`, and `chk_cash_direction_parties`.
+  - Added append-only immutability trigger `trg_cash_transactions_immutable` forbidding `DELETE` and allowing `UPDATE` strictly on valid transitions to `'REVERSED'`.
+- **Pairwise Convention (`parent_child_balances.cash_net`)**: Incremented (`+amount`) on `CHILD_TO_PARENT` cash flow and decremented (`-amount`) on `PARENT_TO_CHILD` cash flow; verified automatically in system reconciliation.

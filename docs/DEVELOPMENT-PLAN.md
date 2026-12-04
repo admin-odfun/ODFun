@@ -62,3 +62,10 @@
 ## Phase 4.1 Status — Master Admin Coin Supply & Hierarchical User Management
 - **Completed**: Incremental migration `0003_phase4_1_supply_and_users` (`COIN_SUPPLY` category & `user_credentials.must_change_password`), `coin-supply.service.ts` + reconciliation breakdown, `/api/v1/coins/supply*` APIs, `/wallet` Add Coins + Coin Supply History UI for `MASTER_ADMIN`, Google OAuth placed cleanly on hold (`GOOGLE_OAUTH_ENABLED = false`), enhanced `/users` provisioning/details/filter/reset UI + `/api/v1/users/[userId]/password-reset` & `/api/v1/auth/password/change`, unit/integration/E2E test suites, and documentation across all 12 files.
 - **Deferred Scope Maintained**: Cash Transaction Engine, P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, and Google OAuth credential activation remain deferred to subsequent phases.
+
+
+---
+
+## Phase 4.2 Status — Real Cash Transaction Engine (Implemented)
+- **Completed**: Incremental migration `0004_phase4_2_cash_transactions` (extensible `CashPaymentMethod` & `CashTransactionStatus` enums, shared payer/receiver FKs, `financial_transaction_id` link, CHECK constraints, and immutability trigger), `cash-transaction.service.ts` + `CASH_SETTLEMENT` reversal & `CASH` conservation reconciliation support, 5 RBAC-enforced REST APIs (`/api/v1/cash/*`), bilingual responsive UI (`/cash-transactions`, `/cash-transactions/new`, `/cash-transactions/[transactionId]`), unit/integration/E2E test suites, and documentation updates across all 10 affected `/docs/*.md` files.
+- **Unresolved Rules & Deferred Scope**: Two-party Cash Confirmation workflow (`CONFIRMED` / `REJECTED`) and `Q7` (Cash vs. Coin/P&L clearing) remain pending business confirmation (`RECORDED` disclosure enforced). P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, Payment Gateway integration, and Google OAuth remain deferred to subsequent phases.

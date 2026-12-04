@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { UserRole } from "@prisma/client";
 import {
+  Banknote,
   Coins,
   GitFork,
   Languages,
@@ -61,10 +62,11 @@ export function PortalShell({
     ...(!isClient
       ? [
           { href: "/coins", label: dict.nav.coins, icon: Coins },
+          { href: "/cash-transactions", label: dict.nav.cash, icon: Banknote },
           { href: "/users", label: dict.nav.users, icon: Users },
           { href: "/hierarchy", label: dict.nav.hierarchy, icon: GitFork },
         ]
-      : []),
+      : [{ href: "/cash-transactions", label: dict.nav.cash, icon: Banknote }]),
     { href: "/ledger", label: dict.nav.ledger, icon: ScrollText },
     { href: "/settings/security", label: dict.nav.security, icon: ShieldCheck },
   ];
@@ -111,7 +113,10 @@ export function PortalShell({
         <nav className="flex-1 space-y-1 p-3" aria-label="Sidebar Navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              item.href === "/cash-transactions"
+                ? pathname.startsWith("/cash-transactions")
+                : pathname === item.href;
             return (
               <Link
                 key={item.href}
@@ -252,7 +257,10 @@ export function PortalShell({
             <nav className="flex-1 space-y-1 p-3">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href;
+                const active =
+              item.href === "/cash-transactions"
+                ? pathname.startsWith("/cash-transactions")
+                : pathname === item.href;
                 return (
                   <Link
                     key={item.href}

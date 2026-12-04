@@ -85,6 +85,21 @@ enum CashDirection {
   PARENT_TO_CHILD
 }
 
+enum CashPaymentMethod {
+  CASH
+  BANK_TRANSFER
+  UPI
+  OTHER
+}
+
+enum CashTransactionStatus {
+  RECORDED
+  PENDING_CONFIRMATION
+  CONFIRMED
+  REJECTED
+  REVERSED
+}
+
 enum MarketType {
   MATCH
   SESSION
@@ -167,6 +182,8 @@ model User {
   coinAllocationsActor CoinAllocation[]         @relation("CoinCreator")
   cashAsParent         CashTransaction[]        @relation("CashParent")
   cashAsChild          CashTransaction[]        @relation("CashChild")
+  cashAsPayer          CashTransaction[]        @relation("CashPayer")
+  cashAsReceiver       CashTransaction[]        @relation("CashReceiver")
   cashAsActor          CashTransaction[]        @relation("CashCreator")
   ledgerAccountEntries LedgerEntry[]            @relation("LedgerAccountUser")
   ledgerCounterparties LedgerEntry[]            @relation("LedgerCounterpartyUser")
@@ -398,6 +415,7 @@ model FinancialTransaction {
   reversedByTransaction FinancialTransaction? @relation("FinancialTransactionReversal")
   ledgerEntries         LedgerEntry[]
   coinAllocation        CoinAllocation?
+  cashTransaction       CashTransaction?
 
   @@index([category, createdAt(sort: Desc)])
   @@index([referenceType, referenceId])
@@ -406,23 +424,36 @@ model FinancialTransaction {
 }
 
 model CashTransaction {
-  id             String        @id @default(uuid()) @db.Uuid
-  transactionRef String        @unique @map("transaction_ref") @db.VarChar(64)
-  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
-  parentUserId   String        @map("parent_user_id") @db.Uuid
-  childUserId    String        @map("child_user_id") @db.Uuid
-  amount         Decimal       @db.Decimal(18, 4)
-  direction      CashDirection
-  paymentMode    String?       @map("payment_mode") @db.VarChar(40)
-  notes          String?
-  createdBy      String        @map("created_by") @db.Uuid
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                     String                @id @default(uuid()) @db.Uuid
+  transactionRef         String                @unique @map("transaction_ref") @db.VarChar(64)
+  idempotencyKey         String                @unique @map("idempotency_key") @db.VarChar(128)
+  financialTransactionId String?               @unique @map("financial_transaction_id") @db.Uuid
+  parentUserId           String                @map("parent_user_id") @db.Uuid
+  childUserId            String                @map("child_user_id") @db.Uuid
+  payerUserId            String                @map("payer_user_id") @db.Uuid
+  receiverUserId         String                @map("receiver_user_id") @db.Uuid
+  amount                 Decimal               @db.Decimal(18, 4)
+  direction              CashDirection
+  paymentMethod          CashPaymentMethod     @default(CASH) @map("payment_method")
+  paymentMode            String?               @map("payment_mode") @db.VarChar(40)
+  externalRef            String?               @map("external_ref") @db.VarChar(120)
+  transactionDate        DateTime              @default(now()) @map("transaction_date") @db.Timestamptz(6)
+  status                 CashTransactionStatus @default(RECORDED)
+  notes                  String?
+  createdBy              String                @map("created_by") @db.Uuid
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  parent  User @relation("CashParent", fields: [parentUserId], references: [id])
-  child   User @relation("CashChild", fields: [childUserId], references: [id])
-  creator User @relation("CashCreator", fields: [createdBy], references: [id])
+  parent               User                  @relation("CashParent", fields: [parentUserId], references: [id])
+  child                User                  @relation("CashChild", fields: [childUserId], references: [id])
+  payer                User                  @relation("CashPayer", fields: [payerUserId], references: [id])
+  receiver             User                  @relation("CashReceiver", fields: [receiverUserId], references: [id])
+  creator              User                  @relation("CashCreator", fields: [createdBy], references: [id])
+  financialTransaction FinancialTransaction? @relation(fields: [financialTransactionId], references: [id])
 
   @@index([parentUserId, childUserId, createdAt(sort: Desc)])
+  @@index([payerUserId, transactionDate(sort: Desc)])
+  @@index([receiverUserId, transactionDate(sort: Desc)])
+  @@index([status, transactionDate(sort: Desc)])
   @@map("cash_transactions")
 }
 

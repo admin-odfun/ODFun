@@ -280,6 +280,7 @@ export function LedgerViewClient({
                 <option value="COIN_SUPPLY">COIN_SUPPLY</option>
                 <option value="COIN_ALLOCATION">COIN_ALLOCATION</option>
                 <option value="COIN_RECLAIM">COIN_RECLAIM</option>
+                <option value="CASH_SETTLEMENT">CASH_SETTLEMENT</option>
                 <option value="REVERSAL">REVERSAL</option>
               </select>
             </div>
@@ -298,6 +299,7 @@ export function LedgerViewClient({
                 <option value="">All</option>
                 <option value="COINS">COINS</option>
                 <option value="WALLET">WALLET</option>
+                <option value="CASH">CASH</option>
               </select>
             </div>
 
