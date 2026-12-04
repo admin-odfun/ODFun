@@ -44,3 +44,13 @@
   - Strict HTTPS/TLS, HSTS, CSP headers, CSRF token/Origin validation on cookie-authenticated mutations, parameterized ORM queries (SQLi prevention), strict Zod input validation.
 - **Secrets Management:**
   - Zero secrets committed to Git (`.env*` ignored in `.gitignore`); zero secrets exposed in frontend bundles or `NEXT_PUBLIC_*` env vars; Google OAuth secrets, TOTP encryption keys, and DB credentials stored in server-only environment/secret manager with rotation support.
+
+
+---
+
+## Phase 4.1 Authentication Update — Google OAuth On Hold & First-Login Password Change
+
+- **Google OAuth Deferred / On Hold**: Google Sign-In is disabled in the UI (`GOOGLE_OAUTH_ENABLED = false` on `/login`) and `/api/v1/auth/google` returns `503 GOOGLE_OAUTH_NOT_CONFIGURED` while server OAuth helper code stays dormant and unconfigured. Missing Google credentials never block login or user creation.
+- **Username + Password Primary Auth**: All accounts authenticate using Username (or registered Email) + Password verified via **Argon2id**.
+- **Optional First-Login Password Change (`must_change_password`)**: `user_credentials.must_change_password` supports marking newly provisioned accounts to redirect after sign-in to `/settings/security?forcePasswordChange=1`, clearing the flag upon `POST /api/v1/auth/password/change` (which verifies the current password, updates the Argon2id hash, revokes other sessions, and logs `PASSWORD_CHANGED`).
+- **Authorized Admin Password Reset Initiation**: Ancestors (`requireManageTargetGuard`) can trigger `POST /api/v1/users/[userId]/password-reset` to mint a 15-minute single-use `PasswordResetToken` (stored SHA-256 hashed in PostgreSQL), without ever creating or displaying plaintext passwords.

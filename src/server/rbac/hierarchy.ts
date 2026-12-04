@@ -74,6 +74,7 @@ export interface CreateChildUserInput {
   password: string;
   role: UserRole;
   preferredLocale?: "hi-en" | "en";
+  mustChangePassword?: boolean;
 }
 
 export async function createDirectChildUser(
@@ -88,6 +89,7 @@ export async function createDirectChildUser(
   role: UserRole;
   status: UserStatus;
   parentId: string | null;
+  mustChangePassword: boolean;
 }> {
   const expectedChildRole = getAllowedChildRole(actor.role);
   if (!expectedChildRole || input.role !== expectedChildRole) {
@@ -152,6 +154,7 @@ export async function createDirectChildUser(
       data: {
         userId: created.id,
         passwordHash,
+        mustChangePassword: Boolean(input.mustChangePassword),
       },
     });
 
@@ -186,13 +189,17 @@ export async function createDirectChildUser(
         role: created.role,
         parentId: created.parentId,
         status: created.status,
+        mustChangePassword: Boolean(input.mustChangePassword),
       },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
       requestId: meta.requestId,
     });
 
-    return created;
+    return {
+      ...created,
+      mustChangePassword: Boolean(input.mustChangePassword),
+    };
   });
 }
 
@@ -303,13 +310,21 @@ export async function listAuthorizedDownlineUsers(
         id: true,
         username: true,
         email: true,
+        phone: true,
         fullName: true,
         role: true,
         status: true,
         parentId: true,
+        createdBy: true,
         createdAt: true,
         parent: {
           select: { id: true, username: true, role: true },
+        },
+        creator: {
+          select: { id: true, username: true, role: true },
+        },
+        credential: {
+          select: { mustChangePassword: true, passwordUpdatedAt: true },
         },
       },
     }),

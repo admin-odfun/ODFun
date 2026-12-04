@@ -206,9 +206,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
   });
 
+  const mustChangePassword = user.credential.mustChangePassword;
   const response = NextResponse.json(
     {
       mfaRequired: false,
+      mustChangePassword,
       user: {
         id: user.id,
         username: user.username,
@@ -216,7 +218,9 @@ export async function POST(request: Request): Promise<NextResponse> {
         role: user.role,
         preferredLocale: user.preferredLocale,
       },
-      redirectTo: ROLE_DASHBOARD_PATH[user.role],
+      redirectTo: mustChangePassword
+        ? "/settings/security?forcePasswordChange=1"
+        : ROLE_DASHBOARD_PATH[user.role],
     },
     { status: 200 }
   );

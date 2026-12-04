@@ -19,6 +19,7 @@ export default async function PortalLayout({ children }: { children: React.React
         role: actor.role,
         preferredLocale: actor.preferredLocale,
         dashboardPath: ROLE_DASHBOARD_PATH[actor.role],
+        mustChangePassword: actor.mustChangePassword ?? false,
       }}
     >
       {children}

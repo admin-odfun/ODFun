@@ -154,3 +154,17 @@ If a parent grants **0%** to a child (e.g., Master `70%` grants `0%` to Super Ag
 1. Restricted strictly to `MASTER_ADMIN` (`403` for all other roles).
 2. Locks original `financial_transactions` row (`FOR UPDATE`), blocks duplicate reversals (`409 ALREADY_REVERSED`), and blocks non-reversible/chained reversals (`400`).
 3. Locks involved `USER` `accounts` in `user_id ASC` order, verifies recipient post-reversal balance remains `>= 0` (`422` if already spent), updates `accounts` and `parent_child_balances`, sets original header status to `REVERSED`, and inserts compensating `REVERSAL` transaction + `LedgerEntry` lines linked via `reverses_transaction_id` and `reverses_entry_id` + `AuditLog`.
+
+
+---
+
+## Phase 4.1 Implemented Flows — Manual Coin Supply & User Provisioning
+
+### 3. Master Admin Manual Coin Supply (`POST /api/v1/coins/supply`)
+1. Guard enforces `actor.role === 'MASTER_ADMIN'` (`403` otherwise), Redis rate-limit (`20/60s`), and mandatory `Idempotency-Key`.
+2. Validates `amount > 0` (`Decimal <= 4` decimals) and optional `reason` (`<= 500` chars).
+3. Acquires `FOR UPDATE` row lock on `MASTER_ADMIN`'s `accounts` row, credits `available_coins`, posts balanced `COIN_SUPPLY` double-entry (`SYSTEM_TREASURY DEBIT`, `MASTER_ADMIN CREDIT`), logs `COIN_SUPPLY_CREDITED` in `audit_logs`, and caches response in `idempotency_records`.
+
+### 4. Hierarchical User Creation & Reset Flows
+- **Provisioning (`POST /api/v1/users`)**: Derives parent from server session, validates `password === confirmPassword` & strength, enforces `role === DIRECT_CHILD_ROLE[actor.role]`, hashes with Argon2id (never logged/returned), stores `user_credentials.must_change_password`, writes closure paths, zero-balance `accounts`/`entitlements`, and `USER_CREATED` audit record.
+- **Reset Initiation (`POST /api/v1/users/[userId]/password-reset`)**: Enforces `requireManageTargetGuard`, validates non-suspended/non-locked target, stores hashed 15-min `PasswordResetToken`, logs `ADMIN_PASSWORD_RESET_INITIATED`, and outputs a one-time `/reset-password?token=...` path.

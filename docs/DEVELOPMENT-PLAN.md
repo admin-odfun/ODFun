@@ -55,3 +55,10 @@
 ## Phase 4.0 Status — Financial Core Foundation (Completed Implementation)
 - **Completed**: Incremental migration `0002_phase4_financial_core` (`FinancialTransaction`, `LedgerAccountScope`, `OPENING_BALANCE`, balanced & immutability DB triggers), financial services (`ledger.service.ts`, `wallet.service.ts`, `coin-allocation.service.ts`, `reconciliation.service.ts`), 10 RBAC-enforced financial API routes, bilingual mobile-first UI (`/wallet`, `/coins`, `/ledger`, `/transactions/[transactionId]`, dashboard Wallet KPI card), unit/integration/E2E test suites, and Phase 4.0 documentation updates.
 - **Scope Exclusions Maintained**: P&L Sharing Engine, Match/Session/Casino Commissions, Cash Transactions module, and Betting Settlement remain scheduled for Phase 4.1+.
+
+
+---
+
+## Phase 4.1 Status — Master Admin Coin Supply & Hierarchical User Management
+- **Completed**: Incremental migration `0003_phase4_1_supply_and_users` (`COIN_SUPPLY` category & `user_credentials.must_change_password`), `coin-supply.service.ts` + reconciliation breakdown, `/api/v1/coins/supply*` APIs, `/wallet` Add Coins + Coin Supply History UI for `MASTER_ADMIN`, Google OAuth placed cleanly on hold (`GOOGLE_OAUTH_ENABLED = false`), enhanced `/users` provisioning/details/filter/reset UI + `/api/v1/users/[userId]/password-reset` & `/api/v1/auth/password/change`, unit/integration/E2E test suites, and documentation across all 12 files.
+- **Deferred Scope Maintained**: Cash Transaction Engine, P&L Sharing, Match/Session/Casino Commissions, Betting Settlement, and Google OAuth credential activation remain deferred to subsequent phases.

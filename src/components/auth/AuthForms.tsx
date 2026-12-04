@@ -63,6 +63,8 @@ function AuthShell({
   );
 }
 
+const GOOGLE_OAUTH_ENABLED = false;
+
 export function LoginForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
   const [locale, setLocale] = useState<AppLocale>("hi-en");
@@ -172,21 +174,25 @@ export function LoginForm({ initialError }: { initialError?: string }) {
                 </Button>
               </form>
 
-              <div className="relative my-5">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-slate-200" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-slate-500">or</span>
-                </div>
-              </div>
+              {GOOGLE_OAUTH_ENABLED && (
+                <>
+                  <div className="relative my-5">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t border-slate-200" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-white px-2 text-slate-500">or</span>
+                    </div>
+                  </div>
 
-              <a
-                href="/api/v1/auth/google"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#06122E] hover:bg-slate-50"
-              >
-                {dict.auth.googleSignInBtn}
-              </a>
+                  <a
+                    href="/api/v1/auth/google"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#06122E] hover:bg-slate-50"
+                  >
+                    {dict.auth.googleSignInBtn}
+                  </a>
+                </>
+              )}
             </>
           )}
         </CardContent>

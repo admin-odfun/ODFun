@@ -295,3 +295,11 @@ erDiagram
         timestamptz created_at
     }
 ```
+
+
+---
+
+## Phase 4.1 Schema Attribute Addition
+
+- `USER_CREDENTIALS.must_change_password` (`boolean`, default `false`) added via incremental migration `0003_phase4_1_supply_and_users`.
+- `LedgerCategory` includes `COIN_SUPPLY` linking `SYSTEM_TREASURY` issuance to `MASTER_ADMIN` `COINS` wallet inside `FINANCIAL_TRANSACTIONS` / `LEDGER_ENTRIES`.

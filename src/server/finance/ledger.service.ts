@@ -71,6 +71,7 @@ const REVERSIBLE_PHASE4_CATEGORIES = new Set<LedgerCategory>([
   "COIN_ALLOCATION",
   "COIN_RECLAIM",
   "OPENING_BALANCE",
+  "COIN_SUPPLY",
 ]);
 
 export function validateBalancedPostingLines(lines: LedgerPostingLineInput[]): {
@@ -199,9 +200,11 @@ export async function postBalancedLedgerTransaction(
     generateTransactionRef(
       input.category === "OPENING_BALANCE"
         ? "OPEN"
-        : input.category === "REVERSAL"
-          ? "REV"
-          : "COIN"
+        : input.category === "COIN_SUPPLY"
+          ? "SUP"
+          : input.category === "REVERSAL"
+            ? "REV"
+            : "COIN"
     );
 
   const transaction = await tx.financialTransaction.create({

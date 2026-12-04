@@ -277,6 +277,7 @@ export function LedgerViewClient({
               >
                 <option value="">All</option>
                 <option value="OPENING_BALANCE">OPENING_BALANCE</option>
+                <option value="COIN_SUPPLY">COIN_SUPPLY</option>
                 <option value="COIN_ALLOCATION">COIN_ALLOCATION</option>
                 <option value="COIN_RECLAIM">COIN_RECLAIM</option>
                 <option value="REVERSAL">REVERSAL</option>

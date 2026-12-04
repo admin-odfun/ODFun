@@ -51,6 +51,7 @@ enum LedgerBucket {
 
 enum LedgerCategory {
   OPENING_BALANCE
+  COIN_SUPPLY
   COIN_ALLOCATION
   COIN_RECLAIM
   BET_LOCK
@@ -200,6 +201,7 @@ model UserCredential {
   userId              String    @id @map("user_id") @db.Uuid
   passwordHash        String    @map("password_hash")
   passwordUpdatedAt   DateTime  @default(now()) @map("password_updated_at") @db.Timestamptz(6)
+  mustChangePassword  Boolean   @default(false) @map("must_change_password")
   failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
   lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(6)
 

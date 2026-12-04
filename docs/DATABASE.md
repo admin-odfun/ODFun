@@ -177,3 +177,11 @@ erDiagram
   - Enforces trigger `trg_financial_transactions_immutable` (blocks `DELETE`; permits only `POSTED -> REVERSED` status transitions when all other fields are unchanged).
 - **`ledger_entries` Extensions**: Added `financial_transaction_id`, `account_scope`, made `account_user_id` nullable for `SYSTEM_TREASURY` rows, added `CHECK` constraint `chk_ledger_account_scope_integrity`, and added index `(account_user_id, bucket, created_at DESC)`.
 - **`coin_allocations` Extensions**: Added unique FK `financial_transaction_id` linking every allocation to its balanced `FinancialTransaction`.
+
+
+---
+
+## Phase 4.1 Migration (`0003_phase4_1_supply_and_users`) Additions
+
+- **`LedgerCategory` Enum**: Added `COIN_SUPPLY` after `OPENING_BALANCE`.
+- **`user_credentials.must_change_password`**: Added `BOOLEAN NOT NULL DEFAULT false` supporting optional first-login password change enforcement cleanly without altering existing users or triggers.

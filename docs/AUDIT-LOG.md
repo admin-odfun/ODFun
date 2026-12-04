@@ -33,3 +33,13 @@ Each record stores:
 - Database trigger forbids `UPDATE` and `DELETE` on `audit_logs`.
 - Passwords, password hashes, TOTP secrets, OAuth tokens, and session tokens must **never** be written into `before_state` or `after_state`.
 - **Visibility Scoping:** `Master Admin` can query all audit logs; `Sub Admin` / `Master` / `Super Agent` / `Agent` can view only branch-scoped operational audit events for their authorized descendants (and never another branch's logs).
+
+
+---
+
+## Phase 4.1 Audited Events
+
+- `COIN_SUPPLY_CREDITED`: Target `FINANCIAL_TRANSACTION`, stores `beforeState.availableCoins`, `afterState.{transactionId, transactionRef, amount, reason, availableCoins}` (zero secrets).
+- `ADMIN_PASSWORD_RESET_INITIATED`: Target `USER`, stores `targetUsername`, `targetRole`, `expiresAt` (never stores reset token or passwords).
+- `PASSWORD_CHANGED`: Target `USER`, recorded on self-service password change / first-login forced update (never stores plaintext password or hash).
+- `USER_CREATED`: Includes `mustChangePassword` boolean alongside `username`, `role`, `parentId`, `status` (zero credential data).

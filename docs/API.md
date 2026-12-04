@@ -122,3 +122,17 @@ All endpoints live under `/api/v1`, enforce JSON request/response envelopes, val
 | `GET` | `/api/v1/ledger/transactions/[transactionId]` | Authenticated (participant/branch scoped) | Upline balances masked (`isBalanceMasked: true`) for non-admin viewers |
 | `POST` | `/api/v1/ledger/reversals` | `MASTER_ADMIN` only | `Idempotency-Key`, Redis rate limit, duplicate-reversal block (`409`) |
 | `GET` / `POST` | `/api/v1/reports/reconciliation` | `MASTER_ADMIN` only | Live ledger/account/treasury verification; `POST` persists `ReconciliationRun` + `AuditLog` |
+
+
+---
+
+## Phase 4.1 Implemented Coin Supply, User Management & Auth Endpoints
+
+| Method | Path | Allowed Roles | Key Controls |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/coins/supply` | `MASTER_ADMIN` only | `Idempotency-Key`, Redis rate limit (`20/60s`), Zod positive decimal, balanced `COIN_SUPPLY` ledger |
+| `GET` | `/api/v1/coins/supply` | `MASTER_ADMIN` only | Paginated Coin Supply history + active supplied aggregate |
+| `GET` | `/api/v1/coins/supply/[transactionId]` | `MASTER_ADMIN` only | Coin Supply transaction details & ledger legs |
+| `POST` | `/api/v1/users/[userId]/password-reset` | Ancestor / `MASTER_ADMIN` | `requireManageTargetGuard`, rate-limit, 15-min hashed reset token, audit log |
+| `POST` | `/api/v1/auth/password/change` | Authenticated (Own) | Verifies current password, updates Argon2id hash, clears `mustChangePassword`, revokes other sessions |
+| `GET` | `/api/v1/auth/google` (& `/callback`) | On Hold (Hidden UI) | Backend preserved; returns `503 GOOGLE_OAUTH_NOT_CONFIGURED` without credentials |

@@ -105,10 +105,14 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
       prisma.$queryRaw<
         Array<{
           treasury_net_issued: Prisma.Decimal;
+          opening_balance_issued: Prisma.Decimal;
+          manual_supply_issued: Prisma.Decimal;
         }>
       >`
         SELECT
-          COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END), 0) AS treasury_net_issued
+          COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END), 0) AS treasury_net_issued,
+          COALESCE(SUM(CASE WHEN category = 'OPENING_BALANCE' AND direction = 'DEBIT' THEN amount WHEN category = 'OPENING_BALANCE' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS opening_balance_issued,
+          COALESCE(SUM(CASE WHEN category = 'COIN_SUPPLY' AND direction = 'DEBIT' THEN amount WHEN category = 'COIN_SUPPLY' AND direction = 'CREDIT' THEN -amount ELSE 0 END), 0) AS manual_supply_issued
         FROM ledger_entries
         WHERE account_scope = 'SYSTEM_TREASURY'
       `,
@@ -184,6 +188,8 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
 
   // 3. System conservation check: Net treasury coins issued == Sum of all user primary balances + exposure
   const treasuryIssued = toMoneyDecimal(treasuryRows[0]?.treasury_net_issued ?? 0);
+  const openingBalanceIssued = toMoneyDecimal(treasuryRows[0]?.opening_balance_issued ?? 0);
+  const manualCoinSupplyIssued = toMoneyDecimal(treasuryRows[0]?.manual_supply_issued ?? 0);
   if (!treasuryIssued.eq(totalUserHoldings)) {
     discrepancies.push({
       type: "SYSTEM_CONSERVATION_MISMATCH",
@@ -198,6 +204,8 @@ export async function runReconciliationCheck(options?: { persistRun?: boolean })
   const summary = {
     checkedTransactions: txSums.length,
     checkedAccounts: usersWithAccounts.filter((u) => u.account !== null).length,
+    openingBalanceIssued: formatMoney(openingBalanceIssued, 4),
+    manualCoinSupplyIssued: formatMoney(manualCoinSupplyIssued, 4),
     treasuryNetIssued: formatMoney(treasuryIssued, 4),
     totalUserHoldings: formatMoney(totalUserHoldings, 4),
     totalCoinsHoldings: formatMoney(totalCoinsHoldings, 4),

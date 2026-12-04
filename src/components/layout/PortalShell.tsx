@@ -30,6 +30,7 @@ export interface PortalUserSummary {
   role: UserRole;
   preferredLocale: string;
   dashboardPath: string;
+  mustChangePassword?: boolean;
 }
 
 interface NavItem {
@@ -196,11 +197,29 @@ export function PortalShell({
           </div>
         </header>
 
-        {/* Phase 3 Scope Banner */}
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+        {/* Phase Scope Banner + First-Login Password Change Alert */}
+        <div className="relative z-10 mx-auto w-full max-w-6xl space-y-2 px-4 pt-4 sm:px-6">
           <div className="rounded-xl border border-amber-300/70 bg-amber-50/90 px-4 py-2.5 text-xs font-semibold text-[#06122E]">
             {dict.phaseNote}
           </div>
+          {user.mustChangePassword && (
+            <div
+              data-testid="force-password-change-banner"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-800"
+            >
+              <span>
+                {locale === "hi-en"
+                  ? "पहली बार लॉग-इन: सुरक्षा के लिए कृपया अपना पासवर्ड बदलें / Please change your initial password."
+                  : "First-login security requirement: please update your initial password."}
+              </span>
+              <Link
+                href="/settings/security?forcePasswordChange=1"
+                className="rounded-lg bg-red-700 px-3 py-1.5 text-white hover:bg-red-800"
+              >
+                Change Password →
+              </Link>
+            </div>
+          )}
         </div>
 
         <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">{children}</main>

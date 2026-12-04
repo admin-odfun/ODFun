@@ -31,6 +31,7 @@ export function formatTimestampIST(iso: string): string {
 export function getCategoryLabel(category: string, locale: "hi-en" | "en"): string {
   const map: Record<string, { "hi-en": string; en: string }> = {
     OPENING_BALANCE: { "hi-en": "Opening Balance / ओपनिंग", en: "Opening Balance" },
+    COIN_SUPPLY: { "hi-en": "Coin Supply / कॉइन सप्लाई", en: "Coin Supply" },
     COIN_ALLOCATION: { "hi-en": "Coin Allocation / कॉइन ट्रांसफर", en: "Coin Allocation" },
     COIN_RECLAIM: { "hi-en": "Coin Reclaim / कॉइन वापसी", en: "Coin Reclaim" },
     REVERSAL: { "hi-en": "Reversal / रिवर्सल", en: "Reversal" },

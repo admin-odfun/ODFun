@@ -24,10 +24,20 @@ export async function GET(
       role: true,
       status: true,
       parentId: true,
+      createdBy: true,
       preferredLocale: true,
       createdAt: true,
       parent: {
         select: { id: true, username: true, role: true },
+      },
+      creator: {
+        select: { id: true, username: true, role: true },
+      },
+      credential: {
+        select: {
+          passwordUpdatedAt: true,
+          mustChangePassword: true,
+        },
       },
       account: {
         select: {

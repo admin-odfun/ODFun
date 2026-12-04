@@ -5,16 +5,20 @@ import {
   getWalletTransactionsForActor,
   listDirectChildrenCoinAccounts,
 } from "@/server/finance/wallet.service";
+import { listCoinSupplyHistory } from "@/server/finance/coin-supply.service";
 import { WalletViewClient } from "@/components/finance/WalletViewClient";
 
 export default async function WalletPage() {
   const actor = await requirePortalActor();
   const locale: AppLocale = actor.preferredLocale === "en" ? "en" : "hi-en";
 
-  const [wallet, txData, directChildren] = await Promise.all([
+  const [wallet, txData, directChildren, supplyData] = await Promise.all([
     getWalletSummaryForActor(actor),
     getWalletTransactionsForActor(actor, { page: 1, limit: 20 }),
     listDirectChildrenCoinAccounts(actor),
+    actor.role === "MASTER_ADMIN"
+      ? listCoinSupplyHistory(actor, { page: 1, limit: 15 })
+      : Promise.resolve(null),
   ]);
 
   return (
@@ -23,6 +27,7 @@ export default async function WalletPage() {
       initialTransactions={txData.transactions}
       initialPagination={txData.pagination}
       directChildren={directChildren}
+      initialSupplyData={supplyData}
       actorUserId={actor.userId}
       actorRole={actor.role}
       locale={locale}

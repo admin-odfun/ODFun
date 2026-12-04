@@ -28,6 +28,7 @@ export interface WalletSummary {
   coinParity: "1 Coin = ₹1";
   bucket: "COINS" | "WALLET";
   openingBalance: string;
+  coinsSupplied: string;
   coinsReceived: string;
   coinsAllocated: string;
   coinsReclaimedIn: string;
@@ -101,6 +102,7 @@ export async function getWalletSummaryForActor(
   const openingDebit = sumBy("DEBIT", "OPENING_BALANCE");
   const openingBalance = openingCredit.minus(openingDebit);
 
+  const coinsSupplied = sumBy("CREDIT", "COIN_SUPPLY").minus(sumBy("DEBIT", "COIN_SUPPLY"));
   const coinsReceived = sumBy("CREDIT", "COIN_ALLOCATION");
   const coinsAllocated = sumBy("DEBIT", "COIN_ALLOCATION");
   const coinsReclaimedIn = sumBy("CREDIT", "COIN_RECLAIM");
@@ -126,6 +128,7 @@ export async function getWalletSummaryForActor(
     coinParity: "1 Coin = ₹1",
     bucket: primaryBucket === "WALLET" ? "WALLET" : "COINS",
     openingBalance: formatMoney(openingBalance, 4),
+    coinsSupplied: formatMoney(coinsSupplied, 4),
     coinsReceived: formatMoney(coinsReceived, 4),
     coinsAllocated: formatMoney(coinsAllocated, 4),
     coinsReclaimedIn: formatMoney(coinsReclaimedIn, 4),

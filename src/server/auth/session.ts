@@ -26,6 +26,7 @@ export interface AuthenticatedActor {
   status: UserStatus;
   preferredLocale: string;
   parentId: string | null;
+  mustChangePassword?: boolean;
 }
 
 export function extractRequestMeta(headers: Headers): RequestMeta {
@@ -128,6 +129,11 @@ export async function getAuthenticatedActorFromToken(
           status: true,
           preferredLocale: true,
           parentId: true,
+          credential: {
+            select: {
+              mustChangePassword: true,
+            },
+          },
         },
       },
     },
@@ -170,6 +176,7 @@ export async function getAuthenticatedActorFromToken(
     status: session.user.status,
     preferredLocale: session.user.preferredLocale,
     parentId: session.user.parentId,
+    mustChangePassword: session.user.credential?.mustChangePassword ?? false,
   };
 }
 

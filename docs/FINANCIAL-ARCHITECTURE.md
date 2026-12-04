@@ -116,3 +116,18 @@ Automated reconciliation job verifies:
 - **Open Questions Q1 & Q2 Status**:
   - **Q1 (Coin Reclaim / Withdrawal)** remains **OPEN** (`Pending Q1 confirmation` per `BUSINESS-LOGIC.md` & `API.md`). Schema enums preserve `COIN_RECLAIM` / `RECLAIM` cleanly for future confirmation, while `executeCoinOperation` & `/coins` UI enforce allocation-only (`RECLAIM_PENDING_CONFIRMATION`) until approved.
   - **Q2 (Master Admin Coin Supply)** remains **OPEN** for production UI/API minting rules. Only development/testing seed (`prisma/seed.ts` -> `ensureDevSeedOpeningBalance`) initializes `masteradmin` with a balanced `SYSTEM_TREASURY DEBIT -> masteradmin CREDIT` (`OPENING_BALANCE`) transaction.
+
+
+---
+
+## Phase 4.1 Update — Master Admin Manual Coin Supply (`COIN_SUPPLY`)
+
+- **Q2 Resolution (Master Admin Coin Supply)**: Confirmed exclusive `MASTER_ADMIN` manual Coin Supply (`COIN_SUPPLY`). Only `MASTER_ADMIN` can mint Coins into their own wallet via `POST /api/v1/coins/supply`. All other roles (`SUB_ADMIN..CLIENT`) receive `403 FORBIDDEN`.
+- **Accounting Treatment**:
+  - Posts a balanced `FinancialTransaction` (`category = 'COIN_SUPPLY'`, ref prefix `TXN-SUP-...`, `idempotencyKey`) with two immutable `LedgerEntry` lines:
+    1. `SYSTEM_TREASURY` (`account_scope = 'SYSTEM_TREASURY'`, `account_user_id = NULL`) — `DEBIT` (`COINS`)
+    2. `MASTER_ADMIN` (`account_scope = 'USER'`, `account_user_id = masterAdmin.id`) — `CREDIT` (`COINS`, updating `accounts.available_coins` atomically under `FOR UPDATE`)
+  - Does **not** create a `CashTransaction`.
+  - Distinguishable from both `OPENING_BALANCE` (dev/test seed) and `COIN_ALLOCATION` (parent-to-direct-child transfers).
+  - Compensating reversals are supported strictly by `MASTER_ADMIN` via `POST /api/v1/ledger/reversals` provided `available_coins >= amount`.
+- **Reconciliation Treatment**: [reconciliation.service.ts](file:///C:/Users/aa/.gemini/antigravity/scratch/ODFun/src/server/finance/reconciliation.service.ts) tracks `openingBalanceIssued` and `manualCoinSupplyIssued` cleanly inside `treasuryNetIssued` (`SUM(DEBIT) - SUM(CREDIT)` on `SYSTEM_TREASURY`), guaranteeing `treasuryNetIssued === totalUserHoldings`.

@@ -75,7 +75,14 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const user = await prisma.user.findUnique({
     where: { id: result.userId },
-    select: { id: true, username: true, fullName: true, role: true, preferredLocale: true },
+    select: {
+      id: true,
+      username: true,
+      fullName: true,
+      role: true,
+      preferredLocale: true,
+      credential: { select: { mustChangePassword: true } },
+    },
   });
 
   if (!user) {
@@ -106,10 +113,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
   });
 
+  const mustChangePassword = user.credential?.mustChangePassword ?? false;
   const response = NextResponse.json({
     verified: true,
-    user,
-    redirectTo: ROLE_DASHBOARD_PATH[user.role],
+    mustChangePassword,
+    user: {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullName,
+      role: user.role,
+      preferredLocale: user.preferredLocale,
+    },
+    redirectTo: mustChangePassword
+      ? "/settings/security?forcePasswordChange=1"
+      : ROLE_DASHBOARD_PATH[user.role],
   });
   setSessionCookie(response, session.rawToken, session.expiresAt);
   response.cookies.set(MFA_CHALLENGE_COOKIE_NAME, "", {

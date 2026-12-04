@@ -104,6 +104,7 @@ export function TransactionDetailClient({
     actorRole === "MASTER_ADMIN" &&
     tx.status === "POSTED" &&
     (tx.category === "COIN_ALLOCATION" ||
+      tx.category === "COIN_SUPPLY" ||
       tx.category === "COIN_RECLAIM" ||
       tx.category === "OPENING_BALANCE");
 

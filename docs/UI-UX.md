@@ -61,3 +61,12 @@ OD Fun is **mobile-first by mandate** (`360px` baseline up to `1440px+` desktop)
   - **Empty:** Helpful bilingual message + contextual CTA (e.g., *"Abhi koi transaction nahi hai / No transactions yet"*).
   - **Error:** Clear error banner with retry button & request ID.
   - **Confirmation Dialogs:** Mandatory modal summary before any Coin Allocation, Entitlement change, User Suspend/Lock, Cash Settlement, or Ledger Reversal.
+
+
+---
+
+## Phase 4.1 UI & UX Updates
+
+- **Login Screen (`/login`)**: Manual Username + Password authentication is the sole displayed login flow; Google Sign-In UI is hidden while Google OAuth is on hold. First-login users flagged `mustChangePassword = true` see an alert banner and direct prompt at `/settings/security?forcePasswordChange=1`.
+- **Master Admin Coin Wallet (`/wallet`)**: Exclusively displays **Add Coins / कॉइन्स जोड़ें**, live balance impact preview, 2-step confirmation modal, and **Coin Supply History / कॉइन सप्लाई इतिहास** (`actorRole === 'MASTER_ADMIN'`); non-admin roles never see Add Coins controls.
+- **Hierarchical User Management (`/users`)**: Mobile cards + desktop table, role/status filters, search & pagination, Create User form with locked single authorized direct-child role selector, Confirm Password validation, one-time creation confirmation card, User Details modal (`createdBy`, `createdAt`, balance), status confirmation dialog, and authorized Reset Password initiation dialog.

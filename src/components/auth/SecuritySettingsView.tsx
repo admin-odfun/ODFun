@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import type { UserRole } from "@prisma/client";
-import { ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { KeyRound, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { dictionaries, type AppLocale } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,13 +30,23 @@ export function SecuritySettingsView({
   locale,
   initialMfaEnabled,
   role,
+  mustChangePassword = false,
 }: {
   locale: AppLocale;
   initialMfaEnabled: boolean;
   role: UserRole;
+  mustChangePassword?: boolean;
 }) {
+  const router = useRouter();
   const dict = dictionaries[locale];
   const [mfaEnabled, setMfaEnabled] = useState(initialMfaEnabled);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [pwdLoading, setPwdLoading] = useState(false);
+  const [pwdError, setPwdError] = useState<string | null>(null);
+  const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+  const [pendingForceChange, setPendingForceChange] = useState(mustChangePassword);
   const [setupData, setSetupData] = useState<{
     manualSecret: string;
     qrDataUrl: string;
@@ -122,12 +133,126 @@ export function SecuritySettingsView({
     }
   }
 
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwdError(null);
+    setPwdSuccess(null);
+    if (newPassword !== confirmNewPassword) {
+      setPwdError(
+        locale === "hi-en"
+          ? "नया पासवर्ड और पुष्टि मेल नहीं खाते।"
+          : "New password and confirmation do not match."
+      );
+      return;
+    }
+    setPwdLoading(true);
+    try {
+      const res = await fetch("/api/v1/auth/password/change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmNewPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPwdError(
+          json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to update password."
+        );
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPendingForceChange(false);
+      setPwdSuccess(
+        locale === "hi-en"
+          ? "पासवर्ड सफलतापूर्वक बदल गया है और अन्य सत्र हटा दिए गए हैं।"
+          : "Password updated successfully and other active sessions revoked."
+      );
+      await refreshSecurityData();
+      router.refresh();
+    } finally {
+      setPwdLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-extrabold sm:text-2xl">{dict.security.title}</h1>
         <p className="text-sm text-slate-600">{dict.roles[role]}</p>
       </div>
+
+      {/* Password Change Section */}
+      <Card className={pendingForceChange ? "border-red-300 bg-red-50/30" : undefined}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-[#0D47A1]" />
+            {locale === "hi-en" ? "पासवर्ड बदलें / Change Password" : "Change Password"}
+          </CardTitle>
+          <CardDescription>
+            {pendingForceChange
+              ? locale === "hi-en"
+                ? "कृपया अपना पहला लॉग-इन पासवर्ड अभी बदलें (कम से कम 10 अक्षर, Uppercase + Lowercase + Digit)।"
+                : "Required first-login password update (min 10 chars, uppercase, lowercase, digit)."
+              : locale === "hi-en"
+                ? "अपना वर्तमान पासवर्ड अपडेट करें। बदलने पर अन्य सक्रिय डिवाइस सत्र समाप्त हो जाएंगे।"
+                : "Update your account password. Changing it revokes all other device sessions."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {pwdError && (
+            <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
+              {pwdError}
+            </div>
+          )}
+          {pwdSuccess && (
+            <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">
+              {pwdSuccess}
+            </div>
+          )}
+          <form onSubmit={handleChangePassword} className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="change-current-pwd">Current Password</Label>
+              <Input
+                id="change-current-pwd"
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="change-new-pwd">New Password</Label>
+              <Input
+                id="change-new-pwd"
+                type="password"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="change-confirm-pwd">Confirm New Password</Label>
+              <Input
+                id="change-confirm-pwd"
+                type="password"
+                required
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-3 flex justify-end">
+              <Button type="submit" disabled={pwdLoading}>
+                {pwdLoading ? "Updating..." : "Update Password / पासवर्ड अपडेट करें"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* 2FA Section */}
       <Card>

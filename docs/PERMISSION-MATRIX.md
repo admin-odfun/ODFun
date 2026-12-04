@@ -76,3 +76,16 @@ Every permission listed below **must be enforced on the backend/API layer** (`re
 | View Scoped Immutable Ledger | Global | Branch | Branch | Branch | Branch | Self Wallet Only |
 | Reverse Posted Financial Transaction | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
 | Run & Inspect System Reconciliation | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+
+
+---
+
+## Phase 4.1 Permission Matrix Additions
+
+| Capability | `MASTER_ADMIN` | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Manual Coin Supply (Add Coins to Own Wallet) | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| View Coin Supply History & Details | Yes | No (`403`) | No (`403`) | No (`403`) | No (`403`) | No (`403`) |
+| Create Direct-Child Account (Role Restricted) | `SUB_ADMIN` | `MASTER` | `SUPER_AGENT` | `AGENT` | `CLIENT` | No (`403`) |
+| Initiate Authorized Descendant Password Reset | Global Descendants | Branch Descendants | Branch Descendants | Branch Descendants | Direct Clients | No (`403`) |
+| Self Password Change (`/api/v1/auth/password/change`) | Yes | Yes | Yes | Yes | Yes | Yes |

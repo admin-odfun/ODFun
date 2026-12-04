@@ -6,7 +6,7 @@ const DEV_PASSWORD = process.env.SEED_DEV_PASSWORD || "OdFunDev@2026!";
 test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
   test("public landing & login render cleanly without horizontal overflow", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("OD Fun")).toBeVisible();
+    await expect(page.getByText("OD Fun —").first()).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
@@ -31,7 +31,9 @@ test.describe("OD Fun Phase 3 — Auth, MFA, RBAC & Responsive Flows", () => {
 
     // Navigate to Users & Hierarchy
     await page.goto("/users");
+    await page.getByTestId("users-search-input").fill("subadmin_a");
     await expect(page.locator("text=subadmin_a >> visible=true").first()).toBeVisible();
+    await page.getByTestId("users-search-input").fill("subadmin_b");
     await expect(page.locator("text=subadmin_b >> visible=true").first()).toBeVisible();
 
     await page.goto("/hierarchy");

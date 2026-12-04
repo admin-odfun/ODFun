@@ -139,7 +139,7 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language / भाषा",
     },
     phaseNote:
-      "Phase 4.0 Financial Core Active: Auth, MFA, 6-Level RBAC, Immutable Double-Entry Ledger, Coin Wallet & Direct-Child Coin Allocation सक्रिय हैं।",
+      "Phase 4.1 Active: Master Admin Coin Supply, 6-Level RBAC User Provisioning, Immutable Double-Entry Ledger & Coin Wallet सक्रिय हैं (Google OAuth होल्ड पर है)।",
   },
   en: {
     brand: "OD Fun",
@@ -209,6 +209,6 @@ export const dictionaries: Record<AppLocale, Dictionary> = {
       languageLabel: "Interface Language",
     },
     phaseNote:
-      "Phase 4.0 Financial Core Active: Authentication, MFA, 6-level RBAC, Immutable Double-Entry Ledger, Coin Wallet, and Coin Allocation are active.",
+      "Phase 4.1 Active: Master Admin Coin Supply, Hierarchical User Provisioning, Immutable Double-Entry Ledger, Coin Wallet & Coin Allocation are active (Google OAuth on hold).",
   },
 };

@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import Decimal from "decimal.js";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
   CheckCircle2,
   Coins,
   Filter,
+  PlusCircle,
   RefreshCw,
   ScrollText,
   Wallet,
@@ -53,11 +56,30 @@ interface DirectChildAccount {
   availableBalance: string;
 }
 
+interface CoinSupplyHistoryItem {
+  transactionId: string;
+  transactionRef: string;
+  category: string;
+  status: string;
+  amount: string;
+  description: string | null;
+  createdBy: { id: string; username: string; fullName: string; role: string } | null;
+  reversedByTransaction: { id: string; transactionRef: string } | null;
+  createdAt: string;
+}
+
+interface InitialSupplyData {
+  items: CoinSupplyHistoryItem[];
+  totalActiveSupplied: string;
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export function WalletViewClient({
   initialWallet,
   initialTransactions,
   initialPagination,
   directChildren,
+  initialSupplyData = null,
   actorUserId,
   actorRole,
   locale,
@@ -66,6 +88,7 @@ export function WalletViewClient({
   initialTransactions: WalletTxItem[];
   initialPagination: { page: number; limit: number; total: number; totalPages: number };
   directChildren: DirectChildAccount[];
+  initialSupplyData?: InitialSupplyData | null;
   actorUserId: string;
   actorRole: string;
   locale: "hi-en" | "en";
@@ -81,7 +104,45 @@ export function WalletViewClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Master Admin Manual Coin Supply UI state (never active for other roles)
+  const isMasterAdmin = actorRole === "MASTER_ADMIN";
+  const [supplyData, setSupplyData] = useState<InitialSupplyData | null>(initialSupplyData);
+  const [supplyOpen, setSupplyOpen] = useState(false);
+  const [supplyStep, setSupplyStep] = useState<"FORM" | "CONFIRM">("FORM");
+  const [supplyAmount, setSupplyAmount] = useState("");
+  const [supplyReason, setSupplyReason] = useState("");
+  const [supplyKey, setSupplyKey] = useState("");
+  const [supplySubmitting, setSupplySubmitting] = useState(false);
+  const [supplyError, setSupplyError] = useState<string | null>(null);
+  const [supplyReceipt, setSupplyReceipt] = useState<{
+    transactionId: string;
+    transactionRef: string;
+    amount: string;
+  } | null>(null);
+
   const isHi = locale !== "en";
+
+  const supplyPreview = useMemo(() => {
+    const clean = supplyAmount.trim();
+    if (!clean || !/^\d+(?:\.\d{1,4})?$/.test(clean)) {
+      return { valid: false, parsed: null, balanceAfter: null };
+    }
+    const amt = new Decimal(clean);
+    if (amt.lte(0)) {
+      return { valid: false, parsed: null, balanceAfter: null };
+    }
+    const current = new Decimal(initialWallet.availableBalance);
+    return {
+      valid: true,
+      parsed: amt,
+      balanceAfter: (selectedUserId === actorUserId
+        ? new Decimal(wallet.availableBalance)
+        : current
+      )
+        .plus(amt)
+        .toFixed(4),
+    };
+  }, [supplyAmount, wallet.availableBalance, initialWallet.availableBalance, selectedUserId, actorUserId]);
 
   async function fetchWalletData(
     nextUserId: string,
@@ -134,6 +195,83 @@ export function WalletViewClient({
     }
   }
 
+  async function refreshSupplyHistory(page = 1) {
+    if (!isMasterAdmin) return;
+    const res = await fetch(`/api/v1/coins/supply?page=${page}&limit=15`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const json = (await res.json()) as InitialSupplyData;
+      setSupplyData(json);
+    }
+  }
+
+  function handleOpenAddCoins() {
+    setSupplyError(null);
+    setSupplyAmount("");
+    setSupplyReason("");
+    setSupplyStep("FORM");
+    setSupplyKey(crypto.randomUUID());
+    setSupplyOpen(true);
+  }
+
+  function handleReviewSupply(e: React.FormEvent) {
+    e.preventDefault();
+    setSupplyError(null);
+    if (!supplyPreview.valid || !supplyPreview.parsed) {
+      setSupplyError(
+        isHi
+          ? "कृपया 0 से अधिक मान्य राशि दर्ज करें (अधिकतम 4 दशमलव)।"
+          : "Enter a valid positive coin amount (up to 4 decimals)."
+      );
+      return;
+    }
+    setSupplyKey(crypto.randomUUID());
+    setSupplyStep("CONFIRM");
+  }
+
+  async function handleConfirmSupply() {
+    if (!supplyPreview.parsed) return;
+    setSupplySubmitting(true);
+    setSupplyError(null);
+    try {
+      const res = await fetch("/api/v1/coins/supply", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": supplyKey,
+        },
+        body: JSON.stringify({
+          amount: supplyPreview.parsed.toFixed(4),
+          reason: supplyReason.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          json?.error?.messageHiEn ?? json?.error?.message ?? "Failed to add coins"
+        );
+      }
+
+      setSupplyOpen(false);
+      setSupplyReceipt({
+        transactionId: json.supply.transactionId,
+        transactionRef: json.supply.transactionRef,
+        amount: json.supply.amount,
+      });
+      setSelectedUserId(actorUserId);
+      await Promise.all([
+        fetchWalletData(actorUserId, 1),
+        refreshSupplyHistory(1),
+      ]);
+    } catch (err) {
+      setSupplyStep("FORM");
+      setSupplyError(err instanceof Error ? err.message : "Failed to add coins");
+    } finally {
+      setSupplySubmitting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Wallet Hero Banner */}
@@ -162,6 +300,18 @@ export function WalletViewClient({
                   : "Ledger Balanced"
                 : "Discrepancy Alert"}
             </Badge>
+            {isMasterAdmin && (
+              <Button
+                type="button"
+                variant="default"
+                data-testid="open-add-coins-btn"
+                onClick={handleOpenAddCoins}
+                className="bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                <PlusCircle className="h-4 w-4" />
+                {isHi ? "कॉइन्स जोड़ें / Add Coins" : "Add Coins"}
+              </Button>
+            )}
             {actorRole !== "CLIENT" && (
               <Link
                 href="/coins"
@@ -220,6 +370,28 @@ export function WalletViewClient({
         </Card>
       )}
 
+      {supplyReceipt && isMasterAdmin && (
+        <div
+          data-testid="coin-supply-success"
+          className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
+            <span>
+              {isHi ? "वॉलेट में कॉइन्स जोड़े गए:" : "Coins added to wallet:"}{" "}
+              {formatIndianCurrencyString(supplyReceipt.amount)} • Ref:{" "}
+              <span className="font-mono font-bold">{supplyReceipt.transactionRef}</span>
+            </span>
+          </div>
+          <Link
+            href={`/transactions/${supplyReceipt.transactionId}`}
+            className="font-bold text-emerald-800 underline"
+          >
+            {isHi ? "विवरण देखें / View Details" : "View Transaction"} →
+          </Link>
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -256,7 +428,13 @@ export function WalletViewClient({
         <Card className="border-t-4 border-t-[#0D47A1]">
           <CardHeader className="pb-1">
             <CardTitle className="text-xs font-bold text-slate-600">
-              {isHi ? "ओपनिंग / Opening" : "Opening Balance"}
+              {wallet.user.role === "MASTER_ADMIN"
+                ? isHi
+                  ? "सप्लाई / Supply + Opening"
+                  : "Supply & Opening"
+                : isHi
+                  ? "ओपनिंग / Opening"
+                  : "Opening Balance"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -264,8 +442,19 @@ export function WalletViewClient({
               data-testid="wallet-opening-balance"
               className="text-lg font-extrabold tabular-nums text-[#06122E]"
             >
-              {formatIndianCurrencyString(wallet.openingBalance)}
+              {formatIndianCurrencyString(
+                wallet.user.role === "MASTER_ADMIN"
+                  ? new Decimal(wallet.openingBalance)
+                      .plus(new Decimal(wallet.coinsSupplied ?? "0"))
+                      .toFixed(4)
+                  : wallet.openingBalance
+              )}
             </p>
+            {wallet.user.role === "MASTER_ADMIN" && (
+              <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                Manual Supply: {formatIndianCurrencyString(wallet.coinsSupplied ?? "0")}
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -385,6 +574,7 @@ export function WalletViewClient({
               >
                 <option value="">{isHi ? "सभी / All" : "All Categories"}</option>
                 <option value="OPENING_BALANCE">Opening Balance</option>
+                <option value="COIN_SUPPLY">Coin Supply</option>
                 <option value="COIN_ALLOCATION">Coin Allocation</option>
                 <option value="COIN_RECLAIM">Coin Reclaim</option>
                 <option value="REVERSAL">Reversal</option>
@@ -642,6 +832,238 @@ export function WalletViewClient({
           )}
         </CardContent>
       </Card>
+
+      {/* Master Admin Exclusive Coin Supply History */}
+      {isMasterAdmin && supplyData && (
+        <Card data-testid="coin-supply-history-card">
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>
+                {isHi ? "कॉइन सप्लाई इतिहास / Coin Supply History" : "Master Admin Coin Supply History"}
+              </CardTitle>
+              <CardDescription>
+                Active Net Supplied: {formatIndianCurrencyString(supplyData.totalActiveSupplied)}
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void refreshSupplyHistory(1)}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {supplyData.items.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                {isHi
+                  ? "अभी तक कोई मैनुअल कॉइन सप्लाई दर्ज नहीं हुई है।"
+                  : "No manual Coin Supply additions recorded yet."}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {supplyData.items.map((item) => (
+                  <div
+                    key={item.transactionId}
+                    className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="success">COIN_SUPPLY</Badge>
+                        {item.status === "REVERSED" && <Badge variant="warning">REVERSED</Badge>}
+                        <span className="font-mono text-xs font-bold text-[#06122E]">
+                          {item.transactionRef}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">
+                        {item.description ?? "Manual Coin Supply"} • Actor:{" "}
+                        <span className="font-semibold">
+                          @{item.createdBy?.username ?? "masteradmin"}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {formatTimestampIST(item.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                      <p className="text-base font-black tabular-nums text-emerald-700">
+                        +{formatIndianCurrencyString(item.amount)}
+                      </p>
+                      <Link
+                        href={`/transactions/${item.transactionId}`}
+                        className="text-xs font-bold text-[#0D47A1] hover:underline"
+                      >
+                        Details →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Master Admin Add Coins Modal */}
+      {isMasterAdmin && supplyOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-coins-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <h2
+              id="add-coins-modal-title"
+              className="flex items-center gap-2 text-lg font-black text-[#06122E]"
+            >
+              {supplyStep === "CONFIRM" ? (
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+              ) : (
+                <PlusCircle className="h-5 w-5 text-emerald-600" />
+              )}
+              {supplyStep === "CONFIRM"
+                ? isHi
+                  ? "कॉइन सप्लाई की पुष्टि करें / Confirm Add Coins"
+                  : "Confirm Coin Supply"
+                : isHi
+                  ? "वॉलेट में कॉइन्स जोड़ें / Add Coins"
+                  : "Add Coins to Wallet"}
+            </h2>
+
+            {supplyError && (
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {supplyError}
+              </div>
+            )}
+
+            {supplyStep === "FORM" ? (
+              <form onSubmit={handleReviewSupply} className="mt-4 space-y-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+                  <div className="flex justify-between font-bold text-slate-600">
+                    <span>Current Available Balance</span>
+                    <span className="tabular-nums text-[#06122E]">
+                      {formatIndianCurrencyString(initialWallet.availableBalance)}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="supply-amount-input">
+                    {isHi ? "राशि (कॉइन्स / ₹) / Amount" : "Amount (1 Coin = ₹1)"}
+                  </Label>
+                  <Input
+                    id="supply-amount-input"
+                    type="text"
+                    inputMode="decimal"
+                    required
+                    placeholder="e.g. 50000"
+                    value={supplyAmount}
+                    onChange={(e) => setSupplyAmount(e.target.value)}
+                  />
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {["10000", "50000", "100000", "500000"].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setSupplyAmount(preset)}
+                        className="min-h-[32px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#06122E] hover:bg-amber-100"
+                      >
+                        +{Number(preset).toLocaleString("en-IN")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="supply-reason-input">
+                    {isHi ? "कारण / नोट (वैकल्पिक)" : "Reason / Note (Optional)"}
+                  </Label>
+                  <Input
+                    id="supply-reason-input"
+                    type="text"
+                    maxLength={500}
+                    placeholder="e.g. Tournament liquidity top-up"
+                    value={supplyReason}
+                    onChange={(e) => setSupplyReason(e.target.value)}
+                  />
+                </div>
+
+                {supplyPreview.valid && supplyPreview.balanceAfter && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-bold">
+                    <div className="flex justify-between text-emerald-900">
+                      <span>New Available Balance Preview</span>
+                      <span className="tabular-nums">
+                        {formatIndianCurrencyString(supplyPreview.balanceAfter)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button type="button" variant="outline" onClick={() => setSupplyOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="gold" data-testid="review-supply-btn">
+                    Review Balance Impact
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Target Account</span>
+                    <span className="font-bold text-[#06122E]">@{initialWallet.user.username}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Amount to Add</span>
+                    <span className="font-black tabular-nums text-emerald-700">
+                      +{formatIndianCurrencyString(supplyPreview.parsed?.toFixed(4) ?? "0")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-200 pt-2">
+                    <span className="font-bold text-slate-700">Balance After</span>
+                    <span className="font-black tabular-nums text-[#0D47A1]">
+                      {formatIndianCurrencyString(supplyPreview.balanceAfter ?? "0")}
+                    </span>
+                  </div>
+                  {supplyReason.trim() && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-500">Note</span>
+                      <span className="max-w-[200px] truncate text-slate-800">
+                        {supplyReason.trim()}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSupplyStep("FORM")}
+                    disabled={supplySubmitting}
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="gold"
+                    data-testid="confirm-add-coins-btn"
+                    onClick={() => void handleConfirmSupply()}
+                    disabled={supplySubmitting}
+                  >
+                    {supplySubmitting ? "Saving..." : "Confirm & Add Coins"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

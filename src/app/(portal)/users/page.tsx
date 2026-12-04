@@ -12,6 +12,8 @@ export default async function UsersPage() {
   return (
     <UsersManagementView
       locale={actor.preferredLocale === "en" ? "en" : ("hi-en" as AppLocale)}
+      actorRole={actor.role}
+      actorUsername={actor.username}
       allowedChildRole={getAllowedChildRole(actor.role)}
     />
   );

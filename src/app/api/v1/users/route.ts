@@ -10,20 +10,27 @@ import {
   listAuthorizedDownlineUsers,
 } from "@/server/rbac/hierarchy";
 
-const createUserSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(64)
-    .regex(/^[a-zA-Z0-9_.-]+$/, "Username may only contain letters, digits, _, ., -"),
-  email: z.string().trim().email().optional().nullable(),
-  phone: z.string().trim().min(6).max(20).optional().nullable(),
-  fullName: z.string().trim().min(2).max(120),
-  password: passwordPolicySchema,
-  role: z.nativeEnum(UserRole),
-  preferredLocale: z.enum(["hi-en", "en"]).optional(),
-});
+const createUserSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(3)
+      .max(64)
+      .regex(/^[a-zA-Z0-9_.-]+$/, "Username may only contain letters, digits, _, ., -"),
+    email: z.string().trim().email().optional().nullable(),
+    phone: z.string().trim().min(6).max(20).optional().nullable(),
+    fullName: z.string().trim().min(2).max(120),
+    password: passwordPolicySchema,
+    confirmPassword: z.string().min(1).max(128).optional(),
+    role: z.nativeEnum(UserRole),
+    preferredLocale: z.enum(["hi-en", "en"]).optional(),
+    mustChangePassword: z.boolean().optional(),
+  })
+  .refine((d) => d.confirmPassword === undefined || d.password === d.confirmPassword, {
+    message: "Initial password and confirm password do not match.",
+    path: ["confirmPassword"],
+  });
 
 export async function GET(request: Request): Promise<NextResponse> {
   const guard = await requireAuthGuard(request, [
@@ -59,9 +66,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     limit: Number.isFinite(limit) ? limit : 20,
   });
 
+  const allowedChildRole = getAllowedChildRole(guard.ctx.actor.role);
   return NextResponse.json({
     ...result,
-    allowedChildRole: getAllowedChildRole(guard.ctx.actor.role),
+    allowedChildRole,
+    allowedRoles: allowedChildRole ? [allowedChildRole] : [],
   });
 }
 
@@ -94,7 +103,20 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const created = await createDirectChildUser(guard.ctx.actor, parsed.data, guard.ctx.meta);
+    const created = await createDirectChildUser(
+      guard.ctx.actor,
+      {
+        username: parsed.data.username,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        fullName: parsed.data.fullName,
+        password: parsed.data.password,
+        role: parsed.data.role,
+        preferredLocale: parsed.data.preferredLocale,
+        mustChangePassword: parsed.data.mustChangePassword,
+      },
+      guard.ctx.meta
+    );
     return NextResponse.json({ user: created }, { status: 201 });
   } catch (err) {
     if (err instanceof HierarchyForbiddenError) {
